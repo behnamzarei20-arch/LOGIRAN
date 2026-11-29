@@ -125,6 +125,8 @@ function LoadCard({ load, onOpen, onOffer }: { load:Load; onOpen:()=>void; onOff
   const showUrgent = load.isUrgent ?? (labelSeed % 4 === 0);
   const showNew = load.isNew ?? (labelSeed % 3 === 0);
   const hasFeatures = Boolean(load.rubari || load.barbari || load.freeCall);
+  // Demo-only position for the price indicator. Replace with the real 15-day
+  // route average calculation once published shipment/offer data is available.
   const hasPriceIndex = typeof load.priceIndex === 'number' && Number.isFinite(load.priceIndex);
   const priceIndex = hasPriceIndex ? Math.max(0, Math.min(100, load.priceIndex as number)) : 0;
   return <div className="w-full overflow-hidden rounded-md border border-gray-400 bg-white shadow-sm">
@@ -148,11 +150,15 @@ function LoadCard({ load, onOpen, onOffer }: { load:Load; onOpen:()=>void; onOff
       <div className="border-b border-gray-300 py-2 text-center">
         <div className="inline-flex max-w-full flex-col items-center">
           <b className="inline-block text-2xl font-black leading-8 text-gray-950">{money(load.price)} تومان</b>
-          {hasPriceIndex && <div className="mt-3 w-full" aria-hidden="true">
-            <div className="relative h-2 overflow-visible rounded-full bg-slate-100 shadow-inner">
-              <div className="absolute inset-0 rounded-full bg-gradient-to-l from-primary-700 via-primary-500 to-sky-200" />
-              <span className="absolute top-1/2 h-4 w-4 -translate-y-1/2 rounded-full border-[3px] border-white bg-primary-700 shadow-[0_1px_5px_rgba(15,23,42,0.28)]" style={{right:`calc(${priceIndex}% - 8px)`}} />
+          {hasPriceIndex && <div className="mt-3 w-full min-w-48" aria-label="شاخص نمایشی قیمت نسبت به میانگین ۱۵ روز اخیر همان مسیر">
+            <div className="relative h-7 overflow-visible" aria-hidden="true">
+              <div className="absolute inset-x-0 top-3 h-2 rounded-full bg-gradient-to-r from-yellow-400 via-amber-300 to-amber-500 shadow-inner" />
+              <span className="absolute top-0 h-0 w-0 -translate-x-1/2 border-x-[7px] border-t-[10px] border-x-transparent border-t-amber-600 drop-shadow-sm" style={{left:`${priceIndex}%`}} />
             </div>
+            <div className="flex items-center justify-between text-[10px] font-bold text-amber-800">
+              <span>کمتر از میانگین</span><span>بیشتر از میانگین</span>
+            </div>
+            <div className="mt-1 text-[9px] font-medium text-gray-400">نمونه نمایشی · مبنا: میانگین ۱۵ روز اخیر مسیر</div>
           </div>}
         </div>
       </div>
