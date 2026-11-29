@@ -125,6 +125,8 @@ function LoadCard({ load, onOpen, onOffer }: { load:Load; onOpen:()=>void; onOff
   const showUrgent = load.isUrgent ?? (labelSeed % 4 === 0);
   const showNew = load.isNew ?? (labelSeed % 3 === 0);
   const hasFeatures = Boolean(load.rubari || load.barbari || load.freeCall);
+  // Demo-only position for the price indicator. Replace with the real 15-day
+  // route average calculation once published shipment/offer data is available.
   const hasPriceIndex = typeof load.priceIndex === 'number' && Number.isFinite(load.priceIndex);
   const priceIndex = hasPriceIndex ? Math.max(0, Math.min(100, load.priceIndex as number)) : 0;
   return <div className="w-full overflow-hidden rounded-md border border-gray-400 bg-white shadow-sm">
@@ -148,11 +150,35 @@ function LoadCard({ load, onOpen, onOffer }: { load:Load; onOpen:()=>void; onOff
       <div className="border-b border-gray-300 py-2 text-center">
         <div className="inline-flex max-w-full flex-col items-center">
           <b className="inline-block text-2xl font-black leading-8 text-gray-950">{money(load.price)} تومان</b>
-          {hasPriceIndex && <div className="mt-3 w-full" aria-hidden="true">
-            <div className="relative h-2 overflow-visible rounded-full bg-slate-100 shadow-inner">
-              <div className="absolute inset-0 rounded-full bg-gradient-to-l from-primary-700 via-primary-500 to-sky-200" />
-              <span className="absolute top-1/2 h-4 w-4 -translate-y-1/2 rounded-full border-[3px] border-white bg-primary-700 shadow-[0_1px_5px_rgba(15,23,42,0.28)]" style={{right:`calc(${priceIndex}% - 8px)`}} />
-            </div>
+          {hasPriceIndex && <div
+            className="relative mt-3 aspect-[302/90] w-[302px] max-w-full"
+            role="img"
+            aria-label="شاخص نمایشی قیمت نسبت به میانگین ۱۵ روز اخیر همان مسیر"
+          >
+            <img
+              src={`${import.meta.env.BASE_URL}price-index.svg`}
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 h-full w-full"
+            />
+            <span
+              className="absolute bg-white"
+              aria-hidden="true"
+              style={{left:'41.9%',top:'44.4%',width:'4%',height:'14%'}}
+            />
+            <span
+              className="absolute -translate-x-1/2"
+              aria-hidden="true"
+              style={{
+                left:`${((62.577 + (210.386 - 62.577) * priceIndex / 100) / 302) * 100}%`,
+                top:'44.4%',
+                width:'3.3%',
+                height:'12.2%',
+                backgroundColor:`hsl(${Math.round(priceIndex * 1.2)} 85% 42%)`,
+                clipPath:'polygon(0 0, 100% 0, 50% 100%)',
+                filter:'drop-shadow(0 1px 2px rgba(0,0,0,0.28))'
+              }}
+            />
           </div>}
         </div>
       </div>
