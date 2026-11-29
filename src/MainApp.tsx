@@ -1216,11 +1216,11 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
       </section>
 
       <div ref={frequentMenuRef} className="mt-1 w-full shrink-0" dir="rtl">
-        {frequentRoutesOpen && <div className="grid grid-cols-3 gap-2">
-          {frequentRoutes.map(route=><button key={route.from+'-'+route.to} type="button" onClick={()=>{setFrequentRoute({from:route.from,to:route.to});setFrequentRoutesOpen(false);go('frequent-route');}} className="flex min-h-[58px] flex-col items-center justify-center gap-1 rounded-xl bg-slate-50 px-1.5 py-2 text-[11px] font-black text-slate-800 shadow-sm active:bg-amber-50">
+        <div className="grid min-h-[58px] grid-cols-3 gap-2">
+          {frequentRoutesOpen ? frequentRoutes.map(route=><button key={route.from+'-'+route.to} type="button" onClick={()=>{setFrequentRoute({from:route.from,to:route.to});setFrequentRoutesOpen(false);go('frequent-route');}} className="flex min-h-[58px] flex-col items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-1.5 py-2 text-[11px] font-black text-slate-800 shadow-sm active:bg-amber-50">
             <span>{route.from}</span><ArrowLeft className="h-3 w-3 text-amber-600"/><span>{route.to}</span>
-          </button>)}
-        </div>}
+          </button>) : <div className="col-span-3 min-h-[58px]" aria-hidden="true"/>}
+        </div>
         <div className="mt-2 flex justify-start">
           <button type="button" onClick={()=>setFrequentRoutesOpen(value=>!value)} aria-expanded={frequentRoutesOpen} aria-label="مسیرهای پرتکرار" className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-amber-700 shadow-md transition-transform active:scale-95">
             <Route className="h-5 w-5"/>
