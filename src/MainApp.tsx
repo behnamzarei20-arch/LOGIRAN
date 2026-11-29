@@ -389,6 +389,7 @@ const [walletTransactions] = useState<Array<{id:string; type:'increase'|'decreas
     return saved.filter((x:any) => x && (x.type === 'increase' || x.type === 'decrease') && Number.isFinite(Number(x.amount)) && Number.isFinite(Number(x.at))).map((x:any) => ({id:String(x.id || x.at),type:x.type,amount:Number(x.amount),at:Number(x.at),title:String(x.title || (x.source === 'gift' ? 'هدیه افزایش موجودی' : x.type === 'increase' ? 'افزایش موجودی' : 'کاهش موجودی')),description:typeof x.description === 'string' ? x.description : '',source:typeof x.source === 'string' ? x.source : ''}));
   } catch { return []; }
 });
+const [selectedSubscriptionPlan, setSelectedSubscriptionPlan] = useState<'monthly'|'two-month'|'three-month'>('monthly');
 const [identityStatus, setIdentityStatus] = useState<IdentityVerificationStatus>(() => readDemoVerificationStatus(profile?.id));
 const identityVerified = identityStatus === 'verified';
 const identityPending = identityStatus === 'pending';
@@ -875,7 +876,7 @@ useEffect(() => { window.localStorage.setItem('bbberah_contact_history_v2', JSON
   }), [loads, origin, originProvince, originCounty, destination, destinationProvince, destinationCounty, nearbyUserLocation]);
   const title:Record<Page,string> = {
     home:'لوجیران', search:'جستجوی بار', nearby:'اطراف من', calls:'تماس‌های من', profile:'پروفایل', features:'امکانات',
-    account:'اطلاعات حساب', verification:'احراز هویت', 'verification-intro':'چرا احراز هویت ضروری است؟', vehicle:'خودروی من', 'vehicle-dashboard':'خودروی من', 'vehicle-select':'نوع خودرو', wallet:'کیف پول', transactions:'تراکنش‌ها',
+    account:'اطلاعات حساب', verification:'احراز هویت', 'verification-intro':'چرا احراز هویت ضروری است؟', vehicle:'خودروی من', 'vehicle-dashboard':'خودروی من', 'vehicle-select':'نوع خودرو', wallet:'اشتراک', transactions:'تراکنش‌ها',
     support:'پشتیبانی', rules:'قوانین و مقررات', notifications:'اعلان‌ها', display:'تنظیمات ظاهری', 'cargo-detail':'جزئیات بار',
 offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد', 'vehicle-loader':'ویژگی کاربری', 'trailer-select':'نوع کاربری را انتخاب کنید', 'jooft-usage':'نوع کاربری خودرو خود را انتخاب کنید', 'jooft-feature':'ویژگی کاربری', 'tak-usage':'نوع کاربری خودرو خود را انتخاب کنید', 'tak-feature':'ویژگی کاربری', 'komionet-usage':'نوع بارگیر خود را انتخاب کنید', 'komionet-feature':'ویژگی بارگیر خود را انتخاب کنید', 'van-usage':'نوع کاربری خود را انتخاب کنید', 'van-feature':'ویژگی بارگیر خود را انتخاب کنید', 'flatbed-size':'ویژگی کاربری', report:'گزارش تخلف', shipment:'سفر جاری', 'origin-select':'انتخاب مبدأ', 'destination-select':'انتخاب مقصد', 'destination-all':'انتخاب شهر مقصد', 'frequent-route':'بارهای مسیر', 'contact-report':'نتیجه تماس', 'nearby-destination-select':'انتخاب مقصد', 'nearby-results':'اطراف من'
   };
@@ -987,7 +988,7 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
     const wideItems = [
       { title:'احراز هویت', icon:ShieldCheck, action:()=>go('account'), tone:'text-[#176B55]' },
       { title:'خودروی من', icon:CarFront, action:()=>go('vehicle-dashboard'), tone:'text-[#D97706]' },
-      { title:'کیف پول', icon:CreditCard, action:()=>go('wallet'), tone:'text-[#1769AA]' },
+      { title:'اشتراک', icon:Award, action:()=>go('wallet'), tone:'text-[#D97706]' },
     ];
     const compactItems = [
       { title:'تراکنش‌ها', icon:ReceiptText, action:()=>go('transactions'), tone:'text-[#1769AA]' },
@@ -1003,8 +1004,8 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
     const renderMenuCard = (item: typeof wideItems[number] | typeof compactItems[number], compact=false) => {
       const Icon=item.icon;
       const isWide = !compact;
-      const status = item.title === 'احراز هویت' ? identityLabel : item.title === 'خودروی من' ? (vehicleSaved ? 'ثبت شده' : 'ثبت نشده') : item.title === 'کیف پول' ? `${money(walletBalance)} تومان` : '';
-      const statusTone = item.title === 'احراز هویت' ? identityTone : item.title === 'خودروی من' ? (vehicleSaved ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-gray-200 bg-gray-100 text-gray-600') : 'border-blue-100 bg-blue-50 text-blue-700';
+      const status = item.title === 'احراز هویت' ? identityLabel : item.title === 'خودروی من' ? (vehicleSaved ? 'ثبت شده' : 'ثبت نشده') : item.title === 'اشتراک' ? 'خرید بسته' : '';
+      const statusTone = item.title === 'احراز هویت' ? identityTone : item.title === 'خودروی من' ? (vehicleSaved ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-gray-200 bg-gray-100 text-gray-600') : item.title === 'اشتراک' ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-blue-100 bg-blue-50 text-blue-700';
       return <button key={item.title} type="button" onClick={item.action} className={`flex h-[72px] min-h-[72px] w-full min-w-0 items-center rounded-xl border border-[#D9E2EC] bg-white px-3 text-[#032E5C] shadow-sm transition-colors hover:border-[#032E5C]/35 hover:bg-[#F7F9FC] active:scale-[0.99] ${isWide ? 'justify-between text-right' : 'justify-center gap-2 text-center'} text-[18px]`}>
         {isWide ? <>
           <span className="flex min-w-0 items-center gap-2 text-right">
@@ -1927,32 +1928,80 @@ const ProfilePage = () => <div className="space-y-3">
       })() : <Card><CardBody className="p-5"><div className="flex items-center gap-3"><Truck className="w-7 h-7 text-primary-600"/><div><b>سفر جاری</b><p className="text-xs text-gray-400 mt-1">در حال حاضر حمل توافق‌شده‌ای برای تعیین تکلیف ندارید.</p></div></div></CardBody></Card>}
     </div>;
     if (page==='wallet') {
-      const walletItems = [
-        ...walletTransactions.map(item => ({id:item.id, type:item.type, amount:item.amount, at:item.at, title:item.title, description:item.description || (item.source === 'gift' ? 'هدیه افزایش موجودی از طرف اپلیکیشن' : ''), gift:item.source === 'gift'})),
-        ...shipmentHistory.filter(item => item.outcome === 'carried' && item.commission > 0).map(item => {
-          const load = loads.find(l=>l.id===item.loadId);
-          return {id:'commission-'+item.loadId+'-'+item.at, type:'decrease' as const, amount:item.commission, at:item.at, title:'کسر کمیسیون حمل', description:load ? load.from+' ← '+load.to : 'کمیسیون بار', gift:false};
-        })
-      ].sort((a,b)=>b.at-a.at);
-      return <div className="space-y-3">
-        <Card><CardBody className="p-5 text-center"><CircleDollarSign className="w-8 h-8 mx-auto text-primary-600"/><p className="text-sm text-gray-400 mt-2">موجودی کیف پول</p><b className={`text-2xl block mt-1 ${walletBalance < 0 ? 'text-red-600' : 'text-gray-900'}`}>{money(walletBalance)} تومان</b><Button className="w-full mt-3" onClick={()=>notify('درگاه پرداخت در فاز دوم متصل می‌شود.')}>افزایش موجودی</Button></CardBody></Card>
+      const subscriptionPlans = [
+        { id:'monthly' as const, duration:'یک‌ماهه', contacts:120, price:480000, durationMonths:1 },
+        { id:'two-month' as const, duration:'دوماهه', contacts:250, price:890000, durationMonths:2 },
+        { id:'three-month' as const, duration:'سه‌ماهه', contacts:390, price:1290000, durationMonths:3 },
+      ];
+      const selectedPlan = subscriptionPlans.find(plan => plan.id === selectedSubscriptionPlan) || subscriptionPlans[0];
+      return <div dir="rtl" className="space-y-4 pb-4">
+        <Card><CardBody className="p-4">
+          <div className="flex items-center gap-3">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-50 text-amber-700"><Award className="h-7 w-7"/></span>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-base font-black text-gray-900">وضعیت اشتراک</h2>
+              <p className="mt-1 text-xs font-medium leading-5 text-gray-500">اطلاعات اشتراک پس از راه‌اندازی پرداخت و فعال‌سازی در این بخش نمایش داده می‌شود.</p>
+            </div>
+            <span className="shrink-0 rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1 text-[11px] font-bold text-gray-600">فعال‌سازی نشده</span>
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <div className="rounded-xl bg-gray-50 p-3">
+              <span className="block text-xs font-medium text-gray-500">تماس باقی‌مانده</span>
+              <b className="mt-1 block text-lg font-black text-gray-800">—</b>
+            </div>
+            <div className="rounded-xl bg-gray-50 p-3">
+              <span className="block text-xs font-medium text-gray-500">تاریخ پایان اشتراک</span>
+              <b className="mt-1 block text-sm font-black text-gray-800">—</b>
+            </div>
+          </div>
+        </CardBody></Card>
+
         <div className="space-y-2">
-          <h3 className="px-1 text-sm font-black text-gray-700">تاریخچه تراکنش‌ها</h3>
-          {walletItems.length===0 ? <Card><CardBody className="p-4"><Empty title="تراکنشی ثبت نشده" text="سوابق افزایش و کاهش موجودی کیف پول در این بخش نمایش داده می‌شود."/></CardBody></Card> : walletItems.map(item => {
-            const incoming = item.type === 'increase';
-            const color = incoming ? 'text-emerald-600' : 'text-red-600';
-            return <Card key={item.id}><CardBody className="px-3 py-3">
-              <div className="flex items-center gap-3">
-                <WalletMovementIcon type={item.gift ? 'gift' : incoming ? 'increase' : 'decrease'}/>
-                <div className="min-w-0 flex-1">
-                  <b className="block truncate text-sm font-black text-gray-900">{item.title}</b>
-                  <div className="mt-1 flex items-center gap-1 text-[11px] text-gray-500"><Clock3 className="h-3.5 w-3.5 shrink-0"/><span>{new Date(item.at).toLocaleDateString('fa-IR')}</span></div>
-                  {item.description && <p className="mt-1 line-clamp-2 text-xs leading-5 text-gray-600">{item.description}</p>}
-                </div>
-                <b className={`shrink-0 text-sm font-black ${color}`} dir="rtl"><span>{money(item.amount)}</span><span>{incoming?'+':'−'}</span><span className="text-[10px]">تومان</span></b>
-              </div>
-            </CardBody></Card>;
-          })}
+          <div className="flex items-end justify-between gap-2 px-1">
+            <div>
+              <h3 className="text-base font-black text-gray-900">انتخاب بسته اشتراک</h3>
+              <p className="mt-1 text-xs text-gray-500">مدت بیشتر، هزینه ماهانه کمتر</p>
+            </div>
+            <span className="text-[11px] font-bold text-gray-400">قیمت ویژه شروع لوجیران</span>
+          </div>
+          <div className="space-y-3">
+            {subscriptionPlans.map(plan => {
+              const selected = selectedSubscriptionPlan === plan.id;
+              return <button key={plan.id} type="button" aria-pressed={selected} onClick={()=>setSelectedSubscriptionPlan(plan.id)} className={`flex w-full items-center gap-3 rounded-2xl border-2 px-4 py-4 text-right transition-colors ${selected ? 'border-[#078F83] bg-[#EFFAF8] shadow-sm' : 'border-gray-200 bg-white hover:border-gray-300'}`}>
+                <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${selected ? 'border-[#078F83] bg-[#078F83] text-white' : 'border-gray-300 bg-white'}`}>{selected && <CheckCircle2 className="h-4 w-4"/>}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-base font-black text-gray-900">اشتراک {plan.duration}</span>
+                  <span className={`mt-2 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-black ${selected ? 'bg-[#D8F2ED] text-[#087D72]' : 'bg-gray-100 text-gray-600'}`}><Phone className="h-3.5 w-3.5"/>{money(plan.contacts)} تماس</span>
+                </span>
+                <span className="shrink-0 text-left">
+                  <b className="block text-base font-black text-gray-900">{money(plan.price)}</b>
+                  <span className="mt-1 block text-[11px] font-bold text-gray-500">تومان</span>
+                </span>
+              </button>;
+            })}
+          </div>
+        </div>
+
+        <Card><CardBody className="space-y-2 p-4">
+          <h3 className="font-black text-gray-900">راهنمای اشتراک</h3>
+          <div className="space-y-2 text-xs font-medium leading-6 text-gray-600">
+            <p>مدت اشتراک از زمان فعال‌سازی پس از پرداخت موفق آغاز می‌شود.</p>
+            <p>تاریخ پایان اشتراک بر اساس مدت بسته خریداری‌شده و زمان فعال‌سازی محاسبه خواهد شد.</p>
+            <p>تعداد تماس باقی‌مانده و تاریخ پایان اعتبار، پس از اتصال سامانه اشتراک در همین صفحه قابل مشاهده خواهد بود.</p>
+            <p>خرید اشتراک امکان استفاده از قابلیت تماس را فراهم می‌کند و به معنی تضمین دریافت بار یا انجام معامله نیست.</p>
+          </div>
+        </CardBody></Card>
+
+        <div className="sticky bottom-2 rounded-2xl border border-gray-200 bg-white p-3 shadow-lg">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <div>
+              <span className="block text-xs font-bold text-gray-500">بسته انتخاب‌شده: {selectedPlan.duration} · {money(selectedPlan.contacts)} تماس</span>
+              <b className="mt-1 block text-lg font-black text-[#087D72]">{money(selectedPlan.price)} تومان</b>
+            </div>
+            <span className="text-xs font-bold text-gray-500">مبلغ قابل پرداخت</span>
+          </div>
+          <Button className="w-full h-14 text-base font-black" onClick={()=>notify('بسته انتخاب شد. اتصال درگاه پرداخت در مرحله بعد انجام می‌شود.')}>ادامه و پرداخت</Button>
+          <p className="mt-2 text-center text-[10px] font-medium text-gray-400">پرداخت آنلاین پس از اتصال درگاه فعال خواهد شد.</p>
         </div>
       </div>;
     }
@@ -2225,6 +2274,7 @@ const ProfilePage = () => <div className="space-y-3">
   const pageHelpText:Partial<Record<Page,string>> = {
     calls:'در این صفحه سوابق تماس‌ها و پیشنهادهای قیمت خود را یکجا می‌بینید.',
     profile:'از این بخش می‌توانید به اطلاعات حساب و امکانات کاربری دسترسی داشته باشید.',
+    wallet:'وضعیت اشتراک، تعداد تماس و مدت اعتبار بسته خود را در این بخش پیگیری و بسته جدید انتخاب کنید.',
     account:'در این بخش اطلاعات شخصی و وضعیت احراز هویت نمایش داده می‌شود.',
     notifications:'اعلان‌های برنامه را ببینید و وضعیت خوانده‌شدن هر پیام را مشخص کنید.',
     display:'از این بخش می‌توانید حالت نمایش روز، شب یا خودکار را انتخاب کنید.',
