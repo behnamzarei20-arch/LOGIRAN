@@ -1045,15 +1045,14 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
         <button type="button" aria-label="بستن تنظیمات" tabIndex={settingsOpen ? 0 : -1} onClick={()=>{setDraftDisplayMode(displayMode);setSettingsOpen(false)}} className="absolute inset-0 bg-transparent"/>
         <section dir="rtl" role="dialog" aria-modal="true" aria-label="تنظیمات نمایش برنامه" className={`relative z-10 w-full max-w-lg rounded-t-[28px] border border-[#D9E2EC] bg-white px-4 pb-[calc(env(safe-area-inset-bottom)+20px)] pt-4 shadow-[0_-8px_32px_rgba(3,46,92,0.16)] transition-transform duration-300 [transition-timing-function:cubic-bezier(.22,.75,.25,1)] ${settingsOpen ? 'translate-y-0' : 'translate-y-full'}`}>
           <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-gray-300" aria-hidden="true"/>
-          <div className="mb-2 flex items-center justify-between">
-            <h3 className="text-base font-black text-[#032E5C]">حالت نمایش برنامه</h3>
-            <button type="button" onClick={()=>{setDraftDisplayMode(displayMode);setSettingsOpen(false)}} aria-label="بستن" className="flex h-9 w-9 items-center justify-center rounded-xl bg-gray-100 text-gray-600"><X className="h-5 w-5"/></button>
+          <div className="relative mb-3 flex items-center justify-center">
+            <h3 className="text-center text-base font-black text-[#032E5C]">حالت نمایش برنامه</h3>
+            <button type="button" onClick={()=>{setDraftDisplayMode(displayMode);setSettingsOpen(false)}} aria-label="بستن" className="absolute left-0 flex h-9 w-9 items-center justify-center rounded-xl bg-gray-100 text-gray-600"><X className="h-5 w-5"/></button>
           </div>
-          <p className="mb-3 text-center text-xs font-medium text-gray-500">حالت موردنظر را انتخاب کنید و برای ثبت، تأیید را بزنید.</p>
           <div className="grid w-full gap-2">
             {([['auto','حالت خودکار',Monitor],['day','حالت روز',Sun],['night','حالت شب',Moon]] as const).map(([mode,label,Icon])=><button type="button" key={mode} aria-pressed={draftDisplayMode===mode} onClick={()=>setDraftDisplayMode(mode)} className={`flex min-h-[60px] w-full items-center gap-3 rounded-xl border-2 px-4 py-3 text-right transition-colors ${draftDisplayMode===mode?'border-[#032E5C] bg-blue-50':'border-gray-200 bg-white'}`}><span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 ${draftDisplayMode===mode?'border-[#032E5C] bg-[#032E5C] text-white':'border-gray-400 bg-white'}`}>{draftDisplayMode===mode&&<CheckCircle2 className="h-4 w-4"/>}</span><Icon className="h-5 w-5 shrink-0 text-[#032E5C]"/><span className="flex-1 font-bold text-gray-800">{label}</span></button>)}
           </div>
-          <button type="button" onClick={()=>{setDisplayMode(draftDisplayMode);setSettingsOpen(false);notify('تنظیمات نمایش ثبت شد.')}} className="mt-3 flex h-[72px] min-h-[72px] w-full items-center justify-center rounded-xl border border-[#D9E2EC] bg-[#032E5C] px-3 text-lg font-black text-white shadow-sm">تأیید و ثبت</button>
+          <button type="button" onClick={()=>{setDisplayMode(draftDisplayMode);setSettingsOpen(false);notify('تنظیمات نمایش ثبت شد.')}} className="mt-3 flex h-[72px] min-h-[72px] w-full items-center justify-center rounded-xl border border-[#F59E0B] bg-[#FBBF24] px-3 text-lg font-black text-[#032E5C] shadow-sm transition-colors hover:bg-[#F59E0B]">ثبت</button>
         </section>
       </div>
       {showLogoutConfirm && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 px-4" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setShowLogoutConfirm(false)}}>
