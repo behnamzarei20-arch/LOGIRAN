@@ -150,17 +150,35 @@ function LoadCard({ load, onOpen, onOffer }: { load:Load; onOpen:()=>void; onOff
       <div className="border-b border-gray-300 py-2 text-center">
         <div className="inline-flex max-w-full flex-col items-center">
           <b className="inline-block text-2xl font-black leading-8 text-gray-950">{money(load.price)} تومان</b>
-          {hasPriceIndex && <div className="mt-3 flex w-full min-w-56 items-center gap-2.5" aria-label="شاخص نمایشی قیمت نسبت به میانگین ۱۵ روز اخیر همان مسیر">
-            <Coins className="h-10 w-10 shrink-0 text-yellow-500" strokeWidth={2.5} aria-hidden="true" />
-            <div className="relative h-12 min-w-0 flex-1" aria-hidden="true">
-              <div className="absolute inset-x-0 top-5 h-2.5 rounded-full bg-gradient-to-r from-yellow-400 via-lime-400 to-emerald-500 shadow-inner" />
-              <span className="absolute top-0 h-0 w-0 -translate-x-1/2 border-x-[9px] border-t-[15px] border-x-transparent border-t-lime-500 drop-shadow-sm" style={{left:`${priceIndex}%`}} />
-            </div>
-            <div className="relative flex h-11 w-12 shrink-0 items-end justify-center text-emerald-600" aria-hidden="true">
-              <Coins className="absolute bottom-0 left-0 h-7 w-7" strokeWidth={2.5} />
-              <Coins className="absolute bottom-2 right-0 h-8 w-8" strokeWidth={2.5} />
-              <Coins className="absolute bottom-0 right-0 h-7 w-7" strokeWidth={2.5} />
-            </div>
+          {hasPriceIndex && <div
+            className="relative mt-3 aspect-[302/90] w-[302px] max-w-full"
+            role="img"
+            aria-label="شاخص نمایشی قیمت نسبت به میانگین ۱۵ روز اخیر همان مسیر"
+          >
+            <img
+              src={`${import.meta.env.BASE_URL}price-index.svg`}
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 h-full w-full"
+            />
+            <span
+              className="absolute bg-white"
+              aria-hidden="true"
+              style={{left:'41.9%',top:'44.4%',width:'4%',height:'14%'}}
+            />
+            <span
+              className="absolute -translate-x-1/2"
+              aria-hidden="true"
+              style={{
+                left:`${((62.577 + (210.386 - 62.577) * priceIndex / 100) / 302) * 100}%`,
+                top:'44.4%',
+                width:'3.3%',
+                height:'12.2%',
+                backgroundColor:`hsl(${Math.round(priceIndex * 1.2)} 85% 42%)`,
+                clipPath:'polygon(0 0, 100% 0, 50% 100%)',
+                filter:'drop-shadow(0 1px 2px rgba(0,0,0,0.28))'
+              }}
+            />
           </div>}
         </div>
       </div>
