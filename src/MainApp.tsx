@@ -155,8 +155,8 @@ function LoadCard({ load, onOpen, onOffer }: { load:Load; onOpen:()=>void; onOff
               <div className="absolute inset-x-0 top-3 h-2 rounded-full bg-gradient-to-r from-yellow-400 via-amber-300 to-amber-500 shadow-inner" />
               <span className="absolute top-0 h-0 w-0 -translate-x-1/2 border-x-[7px] border-t-[10px] border-x-transparent border-t-amber-600 drop-shadow-sm" style={{left:`${priceIndex}%`}} />
             </div>
-            <div className="flex items-center justify-between text-[10px] font-bold text-amber-800">
-              <span>کمتر از میانگین</span><span>بیشتر از میانگین</span>
+            <div dir="ltr" className="flex items-center justify-between text-[10px] font-bold text-amber-800">
+              <span>کمتر از میانگین</span><span>میانگین</span><span>بیشتر از میانگین</span>
             </div>
             <div className="mt-1 text-[9px] font-medium text-gray-400">نمونه نمایشی · مبنا: میانگین ۱۵ روز اخیر مسیر</div>
           </div>}
