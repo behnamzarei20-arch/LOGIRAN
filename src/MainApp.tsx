@@ -1934,25 +1934,15 @@ const ProfilePage = () => <div className="space-y-3">
         { id:'three-month' as const, duration:'سه‌ماهه', contacts:390, price:1290000, durationMonths:3 },
       ];
       const selectedPlan = subscriptionPlans.find(plan => plan.id === selectedSubscriptionPlan) || subscriptionPlans[0];
-      return <div dir="rtl" className="space-y-4 pb-4">
-        <Card><CardBody className="p-4">
-          <div className="flex items-center gap-3">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-50 text-amber-700"><Award className="h-7 w-7"/></span>
-            <div className="min-w-0 flex-1">
-              <h2 className="text-base font-black text-gray-900">وضعیت اشتراک</h2>
-              <p className="mt-1 text-xs font-medium leading-5 text-gray-500">اطلاعات اشتراک پس از راه‌اندازی پرداخت و فعال‌سازی در این بخش نمایش داده می‌شود.</p>
-            </div>
-            <span className="shrink-0 rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1 text-[11px] font-bold text-gray-600">فعال‌سازی نشده</span>
+      return <div dir="rtl" className="space-y-4 pb-[calc(220px+env(safe-area-inset-bottom))]">
+        <Card><CardBody className="space-y-3 p-4">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-base font-black text-gray-900">وضعیت اشتراک</h2>
+            <span className="shrink-0 rounded-full border border-orange-200 bg-orange-50 px-2.5 py-1 text-[11px] font-bold text-orange-800">فعال‌سازی نشده</span>
           </div>
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <div className="rounded-xl bg-gray-50 p-3">
-              <span className="block text-xs font-medium text-gray-500">تماس باقی‌مانده</span>
-              <b className="mt-1 block text-lg font-black text-gray-800">—</b>
-            </div>
-            <div className="rounded-xl bg-gray-50 p-3">
-              <span className="block text-xs font-medium text-gray-500">تاریخ پایان اشتراک</span>
-              <b className="mt-1 block text-sm font-black text-gray-800">—</b>
-            </div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-bold text-gray-600">
+            <span>تماس باقی‌مانده: <b className="text-gray-900">—</b></span>
+            <span>تاریخ پایان: <b className="text-gray-900">—</b></span>
           </div>
         </CardBody></Card>
 
@@ -1967,11 +1957,11 @@ const ProfilePage = () => <div className="space-y-3">
           <div className="space-y-3">
             {subscriptionPlans.map(plan => {
               const selected = selectedSubscriptionPlan === plan.id;
-              return <button key={plan.id} type="button" aria-pressed={selected} onClick={()=>setSelectedSubscriptionPlan(plan.id)} className={`flex w-full items-center gap-3 rounded-2xl border-2 px-4 py-4 text-right transition-colors ${selected ? 'border-[#078F83] bg-[#EFFAF8] shadow-sm' : 'border-gray-200 bg-white hover:border-gray-300'}`}>
-                <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${selected ? 'border-[#078F83] bg-[#078F83] text-white' : 'border-gray-300 bg-white'}`}>{selected && <CheckCircle2 className="h-4 w-4"/>}</span>
+              return <button key={plan.id} type="button" aria-pressed={selected} onClick={()=>setSelectedSubscriptionPlan(plan.id)} className={`flex w-full items-center gap-3 rounded-2xl border-2 px-4 py-4 text-right transition-colors ${selected ? 'border-[#FB9817] bg-[#FFF7ED] shadow-sm' : 'border-gray-200 bg-white hover:border-gray-300'}`}>
+                <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${selected ? 'border-[#FB9817] bg-[#FB9817] text-white' : 'border-gray-300 bg-white'}`}>{selected && <CheckCircle2 className="h-4 w-4"/>}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-base font-black text-gray-900">اشتراک {plan.duration}</span>
-                  <span className={`mt-2 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-black ${selected ? 'bg-[#D8F2ED] text-[#087D72]' : 'bg-gray-100 text-gray-600'}`}><Phone className="h-3.5 w-3.5"/>{money(plan.contacts)} تماس</span>
+                  <span className={`mt-2 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-black ${selected ? 'bg-orange-100 text-orange-800' : 'bg-gray-100 text-gray-600'}`}><Phone className="h-3.5 w-3.5"/>{money(plan.contacts)} تماس</span>
                 </span>
                 <span className="shrink-0 text-left">
                   <b className="block text-base font-black text-gray-900">{money(plan.price)}</b>
@@ -1983,7 +1973,7 @@ const ProfilePage = () => <div className="space-y-3">
         </div>
 
         <Card><CardBody className="space-y-2 p-4">
-          <h3 className="font-black text-gray-900">راهنمای اشتراک</h3>
+          <h3 className="flex items-center gap-2 font-black text-gray-900"><Globe2 className="h-4 w-4 text-[#032E5C]"/>راهنمای اشتراک</h3>
           <div className="space-y-2 text-xs font-medium leading-6 text-gray-600">
             <p>مدت اشتراک از زمان فعال‌سازی پس از پرداخت موفق آغاز می‌شود.</p>
             <p>تاریخ پایان اشتراک بر اساس مدت بسته خریداری‌شده و زمان فعال‌سازی محاسبه خواهد شد.</p>
@@ -1992,11 +1982,11 @@ const ProfilePage = () => <div className="space-y-3">
           </div>
         </CardBody></Card>
 
-        <div className="sticky bottom-2 rounded-2xl border border-gray-200 bg-white p-3 shadow-lg">
+        <div className="fixed inset-x-0 bottom-[calc(72px+env(safe-area-inset-bottom))] z-40 mx-auto w-full max-w-lg rounded-2xl border border-orange-200 bg-white p-3 shadow-[0_8px_30px_rgba(3,46,92,0.22)]">
           <div className="mb-3 flex items-center justify-between gap-3">
             <div>
               <span className="block text-xs font-bold text-gray-500">بسته انتخاب‌شده: {selectedPlan.duration} · {money(selectedPlan.contacts)} تماس</span>
-              <b className="mt-1 block text-lg font-black text-[#087D72]">{money(selectedPlan.price)} تومان</b>
+              <b className="mt-1 block text-lg font-black text-[#032E5C]">{money(selectedPlan.price)} تومان</b>
             </div>
             <span className="text-xs font-bold text-gray-500">مبلغ قابل پرداخت</span>
           </div>
