@@ -150,15 +150,17 @@ function LoadCard({ load, onOpen, onOffer }: { load:Load; onOpen:()=>void; onOff
       <div className="border-b border-gray-300 py-2 text-center">
         <div className="inline-flex max-w-full flex-col items-center">
           <b className="inline-block text-2xl font-black leading-8 text-gray-950">{money(load.price)} تومان</b>
-          {hasPriceIndex && <div className="mt-3 w-full min-w-48" aria-label="شاخص نمایشی قیمت نسبت به میانگین ۱۵ روز اخیر همان مسیر">
-            <div className="relative h-7 overflow-visible" aria-hidden="true">
-              <div className="absolute inset-x-0 top-3 h-2 rounded-full bg-gradient-to-r from-yellow-400 via-amber-300 to-amber-500 shadow-inner" />
-              <span className="absolute top-0 h-0 w-0 -translate-x-1/2 border-x-[7px] border-t-[10px] border-x-transparent border-t-amber-600 drop-shadow-sm" style={{left:`${priceIndex}%`}} />
+          {hasPriceIndex && <div className="mt-3 flex w-full min-w-56 items-center gap-2.5" aria-label="شاخص نمایشی قیمت نسبت به میانگین ۱۵ روز اخیر همان مسیر">
+            <Coins className="h-10 w-10 shrink-0 text-yellow-500" strokeWidth={2.5} aria-hidden="true" />
+            <div className="relative h-12 min-w-0 flex-1" aria-hidden="true">
+              <div className="absolute inset-x-0 top-5 h-2.5 rounded-full bg-gradient-to-r from-yellow-400 via-lime-400 to-emerald-500 shadow-inner" />
+              <span className="absolute top-0 h-0 w-0 -translate-x-1/2 border-x-[9px] border-t-[15px] border-x-transparent border-t-lime-500 drop-shadow-sm" style={{left:`${priceIndex}%`}} />
             </div>
-            <div dir="ltr" className="flex items-center justify-between text-[10px] font-bold text-amber-800">
-              <span>کمتر از میانگین</span><span>میانگین</span><span>بیشتر از میانگین</span>
+            <div className="relative flex h-11 w-12 shrink-0 items-end justify-center text-emerald-600" aria-hidden="true">
+              <Coins className="absolute bottom-0 left-0 h-7 w-7" strokeWidth={2.5} />
+              <Coins className="absolute bottom-2 right-0 h-8 w-8" strokeWidth={2.5} />
+              <Coins className="absolute bottom-0 right-0 h-7 w-7" strokeWidth={2.5} />
             </div>
-            <div className="mt-1 text-[9px] font-medium text-gray-400">نمونه نمایشی · مبنا: میانگین ۱۵ روز اخیر مسیر</div>
           </div>}
         </div>
       </div>
