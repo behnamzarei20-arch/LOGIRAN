@@ -154,10 +154,9 @@ function LoadCard({ load, onOpen, onOffer }: { load:Load; onOpen:()=>void; onOff
           <span className="block text-sm font-bold text-gray-600">استان {cityProvinceName(load.from)}</span>
         </div>
         <div className="flex w-24 shrink-0 flex-col items-center gap-1">
-          <div className="flex w-full items-center">
-            <div className="flex-1 border-t-2 border-solid border-primary-700"/>
-            <ArrowLeft className="h-5 w-5 shrink-0 text-primary-700" strokeWidth={3} aria-hidden="true"/>
-          </div>
+          <svg className="h-5 w-full text-primary-700" viewBox="0 0 96 20" fill="none" aria-hidden="true">
+            <path d="M94 10H8L16 2M8 10L16 18" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
           <span className="text-sm font-bold text-gray-600">{fa(load.routeDistance)} کیلومتر</span>
         </div>
         <div className="min-w-0 flex-1 text-center">
