@@ -124,23 +124,25 @@ function LoadCard({ load, onOpen, onOffer }: { load:Load; onOpen:()=>void; onOff
   const showNew = load.isNew ?? (labelSeed % 3 === 0);
   const hasFeatures = Boolean(load.rubari || load.barbari || load.freeCall);
   return <div className="w-full overflow-hidden rounded-md border border-gray-400 bg-white shadow-sm">
-      <div className="border-b border-gray-300 px-3 py-2 text-center">
-        <b className="block text-2xl font-black leading-8 text-gray-950">{money(load.price)} تومان</b>
-        <div className="mt-1 flex min-h-8 items-center justify-between gap-2 text-sm font-bold">
-          <div className="flex min-w-0 items-center gap-1.5 text-gray-600">
-            <Clock3 className="h-4 w-4 shrink-0" aria-hidden="true"/>
-            <span>{publishedTime}</span>
-          </div>
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
-            {showUrgent && <span className="rounded-md bg-red-50 px-2 py-1 text-sm font-black text-red-700">فوری</span>}
-            {showNew && <span className="rounded-md bg-emerald-50 px-2 py-1 text-sm font-black text-emerald-700">جدید</span>}
-          </div>
+      <div className="flex min-h-11 items-center justify-between gap-2 border-b border-gray-300 bg-primary-50 px-3 py-2.5 text-base font-bold">
+        <div className="flex min-w-0 items-center gap-1.5 text-gray-600">
+          <Clock3 className="h-5 w-5 shrink-0" aria-hidden="true"/>
+          <span>{publishedTime}</span>
         </div>
-        {hasFeatures && <div className="mt-1 flex min-h-8 flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-gray-100 pt-2 text-sm font-bold text-gray-800">
-          {load.rubari && <span className="inline-flex items-center gap-1"><Package className="h-4 w-4 text-primary-600" aria-hidden="true"/>روباری</span>}
-          {load.barbari && <span className="inline-flex items-center gap-1"><Truck className="h-4 w-4 text-primary-600" aria-hidden="true"/>باربری</span>}
-          {load.freeCall && <span className="inline-flex items-center gap-1"><PhoneCall className="h-4 w-4 text-primary-600" aria-hidden="true"/>تماس رایگان</span>}
-        </div>}
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+          {showUrgent && <span className="rounded-md bg-red-50 px-2.5 py-1.5 text-base font-black text-red-700">فوری</span>}
+          {showNew && <span className="rounded-md bg-emerald-50 px-2.5 py-1.5 text-base font-black text-emerald-700">جدید</span>}
+        </div>
+      </div>
+
+      {hasFeatures && <div className="flex min-h-10 flex-wrap items-center justify-center gap-x-4 gap-y-2 border-b border-gray-300 px-3 py-2 text-base font-bold text-gray-800">
+        {load.rubari && <span className="inline-flex items-center gap-1"><Package className="h-5 w-5 text-primary-600" aria-hidden="true"/>روباری</span>}
+        {load.barbari && <span className="inline-flex items-center gap-1"><Truck className="h-5 w-5 text-primary-600" aria-hidden="true"/>باربری</span>}
+        {load.freeCall && <span className="inline-flex items-center gap-1"><PhoneCall className="h-4 w-4 text-primary-600" aria-hidden="true"/>تماس رایگان</span>}
+      </div>}
+
+      <div className="border-b border-gray-300 py-2 text-center">
+        <b className="block text-2xl font-black leading-8 text-gray-950">{money(load.price)} تومان</b>
       </div>
 
       <div className="flex items-center gap-2 border-b border-gray-300 px-2.5 py-2" dir="rtl">
@@ -153,7 +155,7 @@ function LoadCard({ load, onOpen, onOffer }: { load:Load; onOpen:()=>void; onOff
         </div>
         <div className="flex w-24 shrink-0 flex-col items-center gap-1">
           <div className="flex w-full items-center">
-            <div className="flex-1 border-t-2 border-dotted border-primary-400"/>
+            <div className="flex-1 border-t-2 border-solid border-primary-400"/>
             <ArrowLeft className="-mr-1 h-5 w-5 shrink-0 text-primary-700" strokeWidth={3} aria-hidden="true"/>
           </div>
           <span className="text-sm font-bold text-gray-600">{fa(load.routeDistance)} کیلومتر</span>
