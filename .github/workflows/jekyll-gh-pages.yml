@@ -53,12 +53,12 @@ jobs:
 
           const path = 'dist/admin-preview/index.html';
           let html = await readFile(path, 'utf8');
-          html = html.replace(/<link rel="manifest"[^>]*>\\s*/i, '');
-          html = html.replace(/<script>\\s*if\\s*\\("serviceWorker" in navigator\\)[\\s\\S]*?<\\/script>\\s*/i, '');
+          html = html.replace(/<link rel="manifest"[^>]*>\s*/i, '');
+          html = html.replace(/<script>\s*if\s*\("serviceWorker" in navigator\)[\s\S]*?<\/script>\s*/i, '');
           html = html.replace(/<link rel="icon"[^>]*>/i, '<link rel="icon" type="image/svg+xml" href="/LOGIRAN/admin-preview/admin-icon.svg" />');
-          html = html.replace(/<title>[^<]*<\\/title>/i, '<title>LOGIRAN Admin</title>');
+          html = html.replace(/<title>[^<]*<\/title>/i, '<title>LOGIRAN Admin</title>');
 
-          if (/rel="manifest"/i.test(html) || /serviceWorker\\.register/i.test(html)) {
+          if (/rel="manifest"/i.test(html) || /serviceWorker\.register/i.test(html)) {
             throw new Error('Admin preview still contains app installation or service-worker bootstrap markup.');
           }
           await writeFile(path, html);
