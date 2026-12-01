@@ -155,8 +155,8 @@ function LoadCard({ load, onOpen, onOffer }: { load:Load; onOpen:()=>void; onOff
         </div>
         <div className="flex w-24 shrink-0 flex-col items-center gap-1">
           <div className="flex w-full items-center">
-            <div className="flex-1 border-t-2 border-solid border-primary-400"/>
-            <ArrowLeft className="-mr-1 h-5 w-5 shrink-0 text-primary-700" strokeWidth={3} aria-hidden="true"/>
+            <div className="flex-1 border-t-2 border-solid border-primary-700"/>
+            <ArrowLeft className="h-5 w-5 shrink-0 text-primary-700" strokeWidth={3} aria-hidden="true"/>
           </div>
           <span className="text-sm font-bold text-gray-600">{fa(load.routeDistance)} کیلومتر</span>
         </div>
@@ -169,15 +169,23 @@ function LoadCard({ load, onOpen, onOffer }: { load:Load; onOpen:()=>void; onOff
         </div>
       </div>
 
-      <div className="flex items-center justify-start gap-3 border-b border-gray-300 px-3 py-3 text-right text-base">
-        <Package className="h-6 w-6 shrink-0 text-primary-600" aria-hidden="true"/>
-        <b className="text-base font-black text-gray-950">{load.type}</b>
+      <div className="flex items-center justify-between px-3 py-3 text-right text-base" dir="rtl">
+        <div className="flex min-w-0 items-center gap-2">
+          <Package className="h-6 w-6 shrink-0 text-primary-600" aria-hidden="true"/>
+          <b className="text-base font-black text-gray-950">{load.type}</b>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <WeightIcon className="h-6 w-6 text-primary-600" aria-hidden="true"/>
+          <b className="text-base font-black text-gray-950">{fa((load.weight / 1000).toLocaleString('en-US', { maximumFractionDigits: 1 }))} تن</b>
+        </div>
       </div>
 
-      <button type="button" onClick={onOpen} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#F5A623] px-4 py-3 text-lg font-black text-slate-950 shadow-md shadow-amber-200/60 transition-colors hover:bg-amber-500 active:bg-amber-600">
-        <PhoneCall className="h-5 w-5" aria-hidden="true"/>
-        تماس | جزئیات
-      </button>
+      <div className="px-3 pb-3 pt-2">
+        <button type="button" onClick={onOpen} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#F5A623] px-4 py-3 text-lg font-black text-slate-950 shadow-md shadow-amber-200/60 transition-colors hover:bg-amber-500 active:bg-amber-600">
+          <PhoneCall className="h-5 w-5" aria-hidden="true"/>
+          تماس | جزئیات
+        </button>
+      </div>
     </div>;
 }
 function Empty({ title, text, action }: {title:string;text:string;action?:()=>void}) {
