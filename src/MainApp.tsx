@@ -104,8 +104,6 @@ function Toast({ message, onClose }: { message:string; onClose:()=>void }) {
 }
 
 function LoadCard({ load, onOpen, onOffer }: { load:Load; onOpen:()=>void; onOffer:()=>void }) {
-  const weightTons = load.weight / 1000;
-  const formattedWeightTons = fa(Number.isInteger(weightTons) ? weightTons : weightTons.toFixed(1)).replace(".", "/");
   const publishedAt = load.publishedAt ? new Date(load.publishedAt) : null;
   const publishedTime = (() => {
     if (!publishedAt || Number.isNaN(publishedAt.getTime())) {
@@ -125,62 +123,24 @@ function LoadCard({ load, onOpen, onOffer }: { load:Load; onOpen:()=>void; onOff
   const showUrgent = load.isUrgent ?? (labelSeed % 4 === 0);
   const showNew = load.isNew ?? (labelSeed % 3 === 0);
   const hasFeatures = Boolean(load.rubari || load.barbari || load.freeCall);
-  // Demo-only position for the price indicator. Replace with the real 15-day
-  // route average calculation once published shipment/offer data is available.
-  const hasPriceIndex = typeof load.priceIndex === 'number' && Number.isFinite(load.priceIndex);
-  const priceIndex = hasPriceIndex ? Math.max(0, Math.min(100, load.priceIndex as number)) : 0;
   return <div className="w-full overflow-hidden rounded-md border border-gray-400 bg-white shadow-sm">
-      <div className="flex min-h-11 items-center justify-between gap-2 border-b border-gray-300 bg-primary-50 px-3 py-2.5 text-base font-bold">
-        <div className="flex min-w-0 items-center gap-1.5 text-gray-600">
-          <Clock3 className="h-5 w-5 shrink-0" aria-hidden="true"/>
-          <span>{publishedTime}</span>
+      <div className="border-b border-gray-300 px-3 py-2 text-center">
+        <b className="block text-2xl font-black leading-8 text-gray-950">{money(load.price)} تومان</b>
+        <div className="mt-1 flex min-h-8 items-center justify-between gap-2 text-sm font-bold">
+          <div className="flex min-w-0 items-center gap-1.5 text-gray-600">
+            <Clock3 className="h-4 w-4 shrink-0" aria-hidden="true"/>
+            <span>{publishedTime}</span>
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+            {showUrgent && <span className="rounded-md bg-red-50 px-2 py-1 text-sm font-black text-red-700">فوری</span>}
+            {showNew && <span className="rounded-md bg-emerald-50 px-2 py-1 text-sm font-black text-emerald-700">جدید</span>}
+          </div>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
-          {showUrgent && <span className="rounded-md bg-red-50 px-2.5 py-1.5 text-base font-black text-red-700">فوری</span>}
-          {showNew && <span className="rounded-md bg-emerald-50 px-2.5 py-1.5 text-base font-black text-emerald-700">جدید</span>}
-        </div>
-      </div>
-
-      {hasFeatures && <div className="flex min-h-10 flex-wrap items-center justify-center gap-x-4 gap-y-2 border-b border-gray-300 px-3 py-2 text-base font-bold text-gray-800">
-        {load.rubari && <span className="inline-flex items-center gap-1"><Package className="h-5 w-5 text-primary-600" aria-hidden="true"/>روباری</span>}
-        {load.barbari && <span className="inline-flex items-center gap-1"><Truck className="h-5 w-5 text-primary-600" aria-hidden="true"/>باربری</span>}
-        {load.freeCall && <span className="inline-flex items-center gap-1"><PhoneCall className="h-4 w-4 text-primary-600" aria-hidden="true"/>تماس رایگان</span>}
-      </div>}
-
-      <div className="border-b border-gray-300 py-2 text-center">
-        <div className="inline-flex max-w-full flex-col items-center">
-          <b className="inline-block text-2xl font-black leading-8 text-gray-950">{money(load.price)} تومان</b>
-          {hasPriceIndex && <div
-            className="relative mt-3 aspect-[302/90] w-[302px] max-w-full"
-            role="img"
-            aria-label="شاخص نمایشی قیمت نسبت به میانگین ۱۵ روز اخیر همان مسیر"
-          >
-            <img
-              src={`${import.meta.env.BASE_URL}price-index.svg`}
-              alt=""
-              aria-hidden="true"
-              className="absolute inset-0 h-full w-full"
-            />
-            <span
-              className="absolute bg-white"
-              aria-hidden="true"
-              style={{left:'41.9%',top:'44.4%',width:'4%',height:'14%'}}
-            />
-            <span
-              className="absolute -translate-x-1/2"
-              aria-hidden="true"
-              style={{
-                left:`${((62.577 + (210.386 - 62.577) * priceIndex / 100) / 302) * 100}%`,
-                top:'44.4%',
-                width:'3.3%',
-                height:'12.2%',
-                backgroundColor:`hsl(${Math.round(priceIndex * 1.2)} 85% 42%)`,
-                clipPath:'polygon(0 0, 100% 0, 50% 100%)',
-                filter:'drop-shadow(0 1px 2px rgba(0,0,0,0.28))'
-              }}
-            />
-          </div>}
-        </div>
+        {hasFeatures && <div className="mt-1 flex min-h-8 flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-gray-100 pt-2 text-sm font-bold text-gray-800">
+          {load.rubari && <span className="inline-flex items-center gap-1"><Package className="h-4 w-4 text-primary-600" aria-hidden="true"/>روباری</span>}
+          {load.barbari && <span className="inline-flex items-center gap-1"><Truck className="h-4 w-4 text-primary-600" aria-hidden="true"/>باربری</span>}
+          {load.freeCall && <span className="inline-flex items-center gap-1"><PhoneCall className="h-4 w-4 text-primary-600" aria-hidden="true"/>تماس رایگان</span>}
+        </div>}
       </div>
 
       <div className="flex items-center gap-2 border-b border-gray-300 px-2.5 py-2" dir="rtl">
@@ -193,8 +153,8 @@ function LoadCard({ load, onOpen, onOffer }: { load:Load; onOpen:()=>void; onOff
         </div>
         <div className="flex w-24 shrink-0 flex-col items-center gap-1">
           <div className="flex w-full items-center">
-            <div className="flex-1 border-t-2 border-dashed border-primary-400"/>
-            <ArrowLeft className="h-5 w-5 shrink-0 text-primary-700" strokeWidth={3} aria-hidden="true"/>
+            <div className="flex-1 border-t-2 border-dotted border-primary-400"/>
+            <ArrowLeft className="-mr-1 h-5 w-5 shrink-0 text-primary-700" strokeWidth={3} aria-hidden="true"/>
           </div>
           <span className="text-sm font-bold text-gray-600">{fa(load.routeDistance)} کیلومتر</span>
         </div>
@@ -207,15 +167,15 @@ function LoadCard({ load, onOpen, onOffer }: { load:Load; onOpen:()=>void; onOff
         </div>
       </div>
 
-      <div className="text-base">
-        <div className="flex items-center justify-start gap-3 border-b border-gray-300 px-3 py-3 text-right"><Package className="h-6 w-6 shrink-0 text-primary-600" aria-hidden="true"/><b className="text-base font-black text-gray-950">{load.type}</b></div>
-        <div className="flex items-center justify-start gap-3 border-b border-gray-300 px-3 py-3 text-right"><WeightIcon className="h-6 w-6 shrink-0 text-primary-600" aria-hidden="true"/><b className="text-base font-black text-gray-950">{formattedWeightTons} تن</b></div>
-        <div className="flex items-start justify-start gap-3 border-b border-gray-300 px-3 py-3 text-right"><FileText className="mt-1 h-6 w-6 shrink-0 text-primary-600" aria-hidden="true"/><p className="min-w-0 text-right text-base font-bold leading-7 text-gray-900">{load.description}</p></div>
+      <div className="flex items-center justify-start gap-3 border-b border-gray-300 px-3 py-3 text-right text-base">
+        <Package className="h-6 w-6 shrink-0 text-primary-600" aria-hidden="true"/>
+        <b className="text-base font-black text-gray-950">{load.type}</b>
       </div>
 
-      <Button size="full" onClick={onOpen} className="h-12 min-h-0 w-full rounded-none border-0 bg-accent-500 py-1.5 text-lg font-black text-white shadow-none hover:bg-accent-600">
-        <PhoneCall className="ml-2 h-5 w-5" aria-hidden="true"/> تماس برای هماهنگی
-      </Button>
+      <button type="button" onClick={onOpen} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#F5A623] px-4 py-3 text-lg font-black text-slate-950 shadow-md shadow-amber-200/60 transition-colors hover:bg-amber-500 active:bg-amber-600">
+        <PhoneCall className="h-5 w-5" aria-hidden="true"/>
+        تماس | جزئیات
+      </button>
     </div>;
 }
 function Empty({ title, text, action }: {title:string;text:string;action?:()=>void}) {
