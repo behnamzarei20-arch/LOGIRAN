@@ -44,6 +44,25 @@ jobs:
         env:
           VITE_ENABLE_ADMIN_DEMO_DATA: 'true'
         run: npm run build -- --base=/LOGIRAN/admin-preview/ --outDir dist/admin-preview
+      - name: Prepare admin preview for a browser home-screen shortcut
+        shell: bash
+        run: |
+          cp public/admin-icon.svg dist/admin-preview/admin-icon.svg
+          node --input-type=module <<'NODE'
+          import { readFile, writeFile } from 'node:fs/promises';
+
+          const path = 'dist/admin-preview/index.html';
+          let html = await readFile(path, 'utf8');
+          html = html.replace(/<link rel="manifest"[^>]*>\\s*/i, '');
+          html = html.replace(/<script>\\s*if\\s*\\("serviceWorker" in navigator\\)[\\s\\S]*?<\\/script>\\s*/i, '');
+          html = html.replace(/<link rel="icon"[^>]*>/i, '<link rel="icon" type="image/svg+xml" href="/LOGIRAN/admin-preview/admin-icon.svg" />');
+          html = html.replace(/<title>[^<]*<\\/title>/i, '<title>LOGIRAN Admin</title>');
+
+          if (/rel="manifest"/i.test(html) || /serviceWorker\\.register/i.test(html)) {
+            throw new Error('Admin preview still contains app installation or service-worker bootstrap markup.');
+          }
+          await writeFile(path, html);
+          NODE
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload Pages artifact
