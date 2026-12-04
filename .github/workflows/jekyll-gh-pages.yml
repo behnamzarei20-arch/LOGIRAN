@@ -46,6 +46,23 @@ jobs:
         shell: bash
         run: |
           cp public/icon.svg dist/driver/driver-icon.svg
+          python -m pip install --quiet Pillow
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image, ImageDraw
+
+          output = Path("dist/driver")
+          for size, filename in [(192, "driver-icon-192.png"), (512, "driver-icon-512.png"), (512, "driver-icon-maskable-512.png")]:
+              image = Image.new("RGB", (size, size), "#032E5C")
+              draw = ImageDraw.Draw(image)
+              s = size / 512
+              draw.rounded_rectangle((int(104*s), int(340*s), int(408*s), int(382*s)), radius=int(18*s), fill="#FB9817")
+              draw.rounded_rectangle((int(142*s), int(132*s), int(204*s), int(342*s)), radius=int(10*s), fill="#FFFFFF")
+              draw.rounded_rectangle((int(142*s), int(282*s), int(336*s), int(342*s)), radius=int(10*s), fill="#FFFFFF")
+              draw.rounded_rectangle((int(306*s), int(168*s), int(370*s), int(282*s)), radius=int(10*s), fill="#FB9817")
+              draw.ellipse((int(311*s), int(112*s), int(365*s), int(166*s)), fill="#FB9817")
+              image.save(output / filename, format="PNG", optimize=True)
+          PY
           node --input-type=module <<'NODE'
           import { readFile, writeFile } from 'node:fs/promises';
 
@@ -72,7 +89,14 @@ jobs:
             orientation: 'portrait',
             background_color: '#FFFFFF',
             theme_color: '#FFFFFF',
-            icons: [{ src: '/LOGIRAN/driver/driver-icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }]
+            prefer_related_applications: false,
+            display_override: ['standalone'],
+            icons: [
+              { src: '/LOGIRAN/driver/driver-icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+              { src: '/LOGIRAN/driver/driver-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+              { src: '/LOGIRAN/driver/driver-icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+              { src: '/LOGIRAN/driver/driver-icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }
+            ]
           }, null, 2));
 
           await writeFile('dist/driver/sw.js', `const CACHE_NAME = "logiran-driver-v1";
@@ -102,6 +126,34 @@ jobs:
           });
           `);
           NODE
+      - name: Validate isolated driver PWA manifest and icons
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from PIL import Image
+
+          root = Path('dist/driver')
+          manifest = json.loads((root / 'manifest.webmanifest').read_text())
+          assert manifest['id'] == '/LOGIRAN/driver/'
+          assert manifest['start_url'] == '/LOGIRAN/driver/'
+          assert manifest['scope'] == '/LOGIRAN/driver/'
+          assert manifest['display'] == 'standalone'
+          assert manifest['prefer_related_applications'] is False
+          required = {'driver-icon-192.png': (192, 'any'), 'driver-icon-512.png': (512, 'any'), 'driver-icon-maskable-512.png': (512, 'maskable')}
+          for filename, (size, purpose) in required.items():
+              icon = next(item for item in manifest['icons'] if item['src'].endswith(filename))
+              assert icon['sizes'] == f'{size}x{size}' and icon['purpose'] == purpose
+              with Image.open(root / filename) as image:
+                  assert image.size == (size, size)
+                  image.verify()
+          html = (root / 'index.html').read_text()
+          assert '/LOGIRAN/driver/manifest.webmanifest' in html
+          assert '/LOGIRAN/driver/sw.js' in html
+          assert 'scope: "/LOGIRAN/driver/"' in html
+          print('Driver PWA manifest, scope, service worker and PNG icons validated.')
+          PY
       - name: Build isolated admin UI preview
         env:
           VITE_ENABLE_ADMIN_DEMO_DATA: 'true'
