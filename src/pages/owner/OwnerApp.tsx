@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { App as CapacitorApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
+import { dispatchBack, registerBackHandler } from '@/navigation/backManager';
 import { ArrowRight, Bell, Headset, Home, PackagePlus, ClipboardList, UserRound, CheckCircle2, X, ChevronLeft, Save } from 'lucide-react';
 
 type OwnerLoad = {
@@ -17,6 +20,54 @@ const label='mb-2 block text-sm font-bold text-slate-600';
 
 export default function OwnerApp(){
   const [page,setPage]=useState<'home'|'create'|'history'|'profile'|'support'|'notifications'>('home');
+  const pageRef=useRef(page);
+  pageRef.current=page;
+  const handleBackNavigation=useCallback(()=>{
+    if(pageRef.current==='home'){
+      if(Capacitor.isNativePlatform()&&Capacitor.getPlatform()==='android'){
+        void CapacitorApp.exitApp().catch(()=>{});
+        return true;
+      }
+      return false;
+    }
+    pageRef.current='home';
+    setPage('home');
+    window.scrollTo({top:0,behavior:'auto'});
+    if(!Capacitor.isNativePlatform()||Capacitor.getPlatform()==='ios'){
+      window.history.replaceState({ownerPage:'home',ownerGuard:true},'','#home');
+    }
+    return true;
+  },[]);
+  const backHandlerRef=useRef(handleBackNavigation);
+  backHandlerRef.current=handleBackNavigation;
+  useEffect(()=>registerBackHandler(()=>backHandlerRef.current(),0),[]);
+  useEffect(()=>{
+    if(!Capacitor.isNativePlatform()||Capacitor.getPlatform()!=='android')return;
+    let disposed=false;
+    let listener:{remove:()=>Promise<void>}|undefined;
+    CapacitorApp.addListener('backButton',()=>{
+      if(!dispatchBack())backHandlerRef.current();
+    }).then(item=>{if(disposed)void item.remove();else listener=item;}).catch(()=>{});
+    return()=>{disposed=true;if(listener)void listener.remove();};
+  },[]);
+  useEffect(()=>{
+    if(Capacitor.isNativePlatform()&&Capacitor.getPlatform()!=='ios')return;
+    if(window.history.state?.ownerGuard!==true){
+      window.history.pushState({ownerPage:'home',ownerGuard:true},'','#home');
+    }
+    const onPopState=(event:PopStateEvent)=>{
+      if(pageRef.current!=='home'){
+        pageRef.current='home';
+        setPage('home');
+        window.history.pushState({ownerPage:'home',ownerGuard:true},'','#home');
+        window.scrollTo({top:0,behavior:'auto'});
+        return;
+      }
+      if((event.state as {ownerGuard?:boolean}|null)?.ownerGuard===true)window.history.back();
+    };
+    window.addEventListener('popstate',onPopState);
+    return()=>window.removeEventListener('popstate',onPopState);
+  },[]);
   const [loads,setLoads]=useState<OwnerLoad[]>(readLoads);
   const [notice,setNotice]=useState('');
   const [phone,setPhone]=useState(()=>localStorage.getItem('logiran-owner-phone-v1')||'');
