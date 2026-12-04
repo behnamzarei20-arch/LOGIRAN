@@ -48,7 +48,7 @@ export default function OwnerApp(){
         <button onClick={()=>go('notifications')} aria-label="اعلان‌ها" className="relative grid h-10 w-10 place-items-center rounded-xl text-[#032E5C] hover:bg-slate-50"><Bell size={22}/></button>
       </div>
     </header>
-    <main className="mx-auto w-full max-w-lg px-4 pb-8 pt-4">
+    <main className="mx-auto w-full max-w-lg px-4 pb-24 pt-4">
       {page==='home'&&<>
         <section className="relative mb-5 overflow-hidden rounded-[26px] bg-gradient-to-l from-[#032E5C] via-[#074477] to-[#0B6680] p-5 text-white shadow-lg">
           <div className="absolute -left-8 -top-10 h-40 w-40 rounded-full border-[18px] border-white/10"/>
