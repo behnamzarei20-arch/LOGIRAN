@@ -185,11 +185,11 @@ jobs:
           const base = '/LOGIRAN/admin-preview/';
           const htmlPath = 'dist/admin-preview/index.html';
           let html = await readFile(htmlPath, 'utf8');
-          html = html.replace(/<link rel="manifest"[^>]*>\s*/i, '<link rel="manifest" href="' + base + 'manifest.webmanifest" />\\n');
+          html = html.replace(/<link rel="manifest"[^>]*>\s*/i, '<link rel="manifest" href="' + base + 'manifest.webmanifest" />\n');
           html = html.replace('navigator.serviceWorker.register("/LOGIRAN/sw.js", {', 'navigator.serviceWorker.register("' + base + 'sw.js", {');
           html = html.replace('scope: "/LOGIRAN/",', 'scope: "' + base + '",');
           html = html.replace(/<link rel="icon"[^>]*>/i, '<link rel="icon" type="image/svg+xml" href="' + base + 'admin-icon.svg" />');
-          html = html.replace(/<title>[^<]*<\\/title>/i, '<title>LOGIRAN Admin</title>');
+          html = html.replace(/<title>[^<]*<\/title>/i, '<title>LOGIRAN Admin</title>');
 
           if (!html.includes(base + 'manifest.webmanifest') || !html.includes(base + 'sw.js') || !html.includes('scope: "' + base + '"')) {
             throw new Error('Admin preview is missing its isolated manifest or service-worker scope.');
