@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Bell, Headset, Home, PackagePlus, ClipboardList, UserRound, MapPin, Truck, Weight, Phone, CalendarDays, CheckCircle2, X, ChevronLeft, LogOut, Save } from 'lucide-react';
+import { ArrowRight, Bell, Headset, Home, PackagePlus, ClipboardList, UserRound, CheckCircle2, X, ChevronLeft, Save } from 'lucide-react';
 
 type OwnerLoad = {
   id:string; title:string; from:string; to:string; type:string; vehicle:string;
@@ -36,7 +36,7 @@ export default function OwnerApp(){
     if(!from.trim()||!to.trim()||!goods.trim()||!weight||(!freeWeight&&Number(weight)<=0)||!price||Number(price)<=0){setNotice('مبدأ، مقصد، کالا، وزن و کرایه را کامل کنید.');return}
     const now=Date.now();
     const item:OwnerLoad={id:`owner-${now}-${Math.random().toString(36).slice(2,7)}`,title:`${goods.trim()} ${from.trim()} به ${to.trim()}`,from:from.trim(),to:to.trim(),type:goods.trim(),vehicle,weight:freeWeight?0:Number(weight)*1000,price:Number(price),pickup:pickup.trim()||'زمان بارگیری با هماهنگی',delivery:'با هماهنگی',status:'open',distance:0,routeDistance:0,description:`${loadMode} · ${priceMode} · ${description.trim()}`,phone:phone.trim(),publishedAt:now,isNew:true,rubari:loadMode==='روباری',barbari:loadMode==='دربستی',freeCall:false,priceIndex:0,priceMode};
-    setLoads(prev=>[item,...prev]);setFrom('');setTo('');setGoods('');setWeight('');setPrice('');setDescription('');setPickup('');setFreeWeight(false);setNotice('اعلام بار ثبت شد و در فهرست بارهای رانندگان قرار گرفت.');go('history');
+    localStorage.setItem('logiran-owner-phone-v1',phone.trim());setLoads(prev=>[item,...prev]);setFrom('');setTo('');setGoods('');setWeight('');setPrice('');setDescription('');setPickup('');setFreeWeight(false);setNotice('اعلام بار ثبت شد و در فهرست بارهای رانندگان قرار گرفت.');go('history');
   };
   const finish=(id:string)=>{setLoads(prev=>prev.map(x=>x.id===id?{...x,status:'delivered'}:x));setNotice('وضعیت اعلام بار به پایان‌یافته تغییر کرد.');};
   const title=page==='create'?'اعلام بار جدید':page==='history'?'تاریخچه اعلام بار':page==='profile'?'پروفایل صاحب کالا':page==='support'?'پشتیبانی':page==='notifications'?'اعلان‌ها':'';
