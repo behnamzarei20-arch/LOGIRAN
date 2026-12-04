@@ -5,7 +5,7 @@ type OwnerLoad = {
   id:string; title:string; from:string; to:string; type:string; vehicle:string;
   weight:number; price:number; pickup:string; delivery:string; status:'open'|'delivered';
   distance:number; routeDistance:number; description:string; phone:string; publishedAt:number;
-  isNew:boolean; rubari:boolean; barbari:boolean; freeCall:boolean; priceIndex:number;
+  isNew:boolean; rubari:boolean; barbari:boolean; freeCall:boolean; priceIndex:number; priceMode:'سرویسی'|'تنی';
 };
 const STORAGE_KEY='logiran-owner-loads-v1';
 const readLoads=():OwnerLoad[]=>{try{const v=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]');return Array.isArray(v)?v:[]}catch{return[]}};
@@ -35,7 +35,7 @@ export default function OwnerApp(){
     if(!phone.trim()||!/^09\d{9}$/.test(phone.trim())){setNotice('شماره تماس معتبر وارد کنید.');return}
     if(!from.trim()||!to.trim()||!goods.trim()||!weight||(!freeWeight&&Number(weight)<=0)||!price||Number(price)<=0){setNotice('مبدأ، مقصد، کالا، وزن و کرایه را کامل کنید.');return}
     const now=Date.now();
-    const item:OwnerLoad={id:`owner-${now}-${Math.random().toString(36).slice(2,7)}`,title:`${goods.trim()} ${from.trim()} به ${to.trim()}`,from:from.trim(),to:to.trim(),type:goods.trim(),vehicle,weight:freeWeight?0:Number(weight)*1000,price:Number(price),pickup:pickup.trim()||'زمان بارگیری با هماهنگی',delivery:'با هماهنگی',status:'open',distance:0,routeDistance:0,description:`${loadMode} · ${priceMode} · ${description.trim()}`,phone:phone.trim(),publishedAt:now,isNew:true,rubari:loadMode==='روباری',barbari:loadMode==='دربستی',freeCall:false,priceIndex:0};
+    const item:OwnerLoad={id:`owner-${now}-${Math.random().toString(36).slice(2,7)}`,title:`${goods.trim()} ${from.trim()} به ${to.trim()}`,from:from.trim(),to:to.trim(),type:goods.trim(),vehicle,weight:freeWeight?0:Number(weight)*1000,price:Number(price),pickup:pickup.trim()||'زمان بارگیری با هماهنگی',delivery:'با هماهنگی',status:'open',distance:0,routeDistance:0,description:`${loadMode} · ${priceMode} · ${description.trim()}`,phone:phone.trim(),publishedAt:now,isNew:true,rubari:loadMode==='روباری',barbari:loadMode==='دربستی',freeCall:false,priceIndex:0,priceMode};
     setLoads(prev=>[item,...prev]);setFrom('');setTo('');setGoods('');setWeight('');setPrice('');setDescription('');setPickup('');setFreeWeight(false);setNotice('اعلام بار ثبت شد و در فهرست بارهای رانندگان قرار گرفت.');go('history');
   };
   const finish=(id:string)=>{setLoads(prev=>prev.map(x=>x.id===id?{...x,status:'delivered'}:x));setNotice('وضعیت اعلام بار به پایان‌یافته تغییر کرد.');};
