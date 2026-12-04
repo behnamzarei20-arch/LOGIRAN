@@ -154,6 +154,98 @@ jobs:
           assert 'scope: "/LOGIRAN/driver/"' in html
           print('Driver PWA manifest, scope, service worker and PNG icons validated.')
           PY
+      - name: Build isolated cargo owner app
+        run: npm run build -- --base=/LOGIRAN/owner/ --outDir dist/owner
+      - name: Prepare isolated cargo owner PWA
+        shell: bash
+        run: |
+          cp public/icon.svg dist/owner/owner-icon.svg
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image, ImageDraw
+          output = Path("dist/owner")
+          for size, filename in [(192, "owner-icon-192.png"), (512, "owner-icon-512.png"), (512, "owner-icon-maskable-512.png")]:
+              image = Image.new("RGB", (size, size), "#032E5C")
+              draw = ImageDraw.Draw(image)
+              s = size / 512
+              draw.rounded_rectangle((int(82*s), int(82*s), int(430*s), int(430*s)), radius=int(64*s), fill="#FFFFFF")
+              draw.rounded_rectangle((int(140*s), int(170*s), int(372*s), int(226*s)), radius=int(18*s), fill="#032E5C")
+              draw.rounded_rectangle((int(140*s), int(260*s), int(270*s), int(370*s)), radius=int(18*s), fill="#FB9817")
+              draw.rounded_rectangle((int(292*s), int(260*s), int(372*s), int(370*s)), radius=int(18*s), fill="#032E5C")
+              image.save(output / filename, format="PNG", optimize=True)
+          PY
+          node --input-type=module <<'NODE'
+          import { readFile, writeFile } from 'node:fs/promises';
+          const base = '/LOGIRAN/owner/';
+          const htmlPath = 'dist/owner/index.html';
+          let html = await readFile(htmlPath, 'utf8');
+          html = html.replace(/<link rel="manifest"[^>]*>\s*/i, '<link rel="manifest" href="' + base + 'manifest.webmanifest" />\n');
+          html = html.replace('navigator.serviceWorker.register("/LOGIRAN/sw.js", {', 'navigator.serviceWorker.register("' + base + 'sw.js", {');
+          html = html.replace('scope: "/LOGIRAN/",', 'scope: "' + base + '",');
+          html = html.replace(/<link rel="icon"[^>]*>/i, '<link rel="icon" type="image/svg+xml" href="' + base + 'owner-icon.svg" />');
+          html = html.replace(/<title>[^<]*<\/title>/i, '<title>LOGIRAN Cargo Owner</title>');
+          if (!html.includes(base + 'manifest.webmanifest') || !html.includes(base + 'sw.js') || !html.includes('scope: "' + base + '"')) throw new Error('Owner PWA HTML setup failed.');
+          await writeFile(htmlPath, html);
+          await writeFile('dist/owner/manifest.webmanifest', JSON.stringify({
+            id: base, name: 'LOGIRAN صاحبان کالا', short_name: 'صاحب کالا',
+            description: 'نسخه صاحبان کالا لوجیران', lang: 'fa', dir: 'rtl',
+            start_url: base, scope: base, display: 'standalone', orientation: 'portrait',
+            background_color: '#F5F7FA', theme_color: '#032E5C', prefer_related_applications: false,
+            icons: [
+              {src:base+'owner-icon-192.png',sizes:'192x192',type:'image/png',purpose:'any'},
+              {src:base+'owner-icon-512.png',sizes:'512x512',type:'image/png',purpose:'any'},
+              {src:base+'owner-icon-maskable-512.png',sizes:'512x512',type:'image/png',purpose:'maskable'},
+              {src:base+'owner-icon.svg',sizes:'any',type:'image/svg+xml',purpose:'any'}
+            ]
+          }, null, 2));
+          await writeFile('dist/owner/sw.js', `const CACHE_NAME = "logiran-owner-v1";
+          const OWNER_SCOPE = "/LOGIRAN/owner/";
+          self.addEventListener("install", (event) => {
+            event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.add(OWNER_SCOPE).catch(() => undefined)).then(() => self.skipWaiting()));
+          });
+          self.addEventListener("activate", (event) => {
+            event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key.startsWith("logiran-owner-") && key !== CACHE_NAME).map((key) => caches.delete(key)))).then(() => self.clients.claim()));
+          });
+          self.addEventListener("fetch", (event) => {
+            const request = event.request, url = new URL(request.url);
+            if (request.method !== "GET" || url.origin !== self.location.origin || !url.pathname.startsWith(OWNER_SCOPE)) return;
+            if (request.mode === "navigate") {
+              event.respondWith(fetch(new Request(request, {cache:"no-store"})).then((response) => {
+                if (response.ok) caches.open(CACHE_NAME).then((cache) => cache.put(OWNER_SCOPE+"index.html", response.clone()));
+                return response;
+              }).catch(() => caches.match(OWNER_SCOPE+"index.html")));
+              return;
+            }
+            event.respondWith(fetch(request).then((response) => {
+              if (response.ok) caches.open(CACHE_NAME).then((cache) => cache.put(request, response.clone()));
+              return response;
+            }).catch(() => caches.match(request)));
+          });
+          `);
+          NODE
+      - name: Validate isolated cargo owner PWA
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from PIL import Image
+          root = Path('dist/owner')
+          manifest = json.loads((root / 'manifest.webmanifest').read_text())
+          assert manifest['id'] == '/LOGIRAN/owner/'
+          assert manifest['start_url'] == '/LOGIRAN/owner/'
+          assert manifest['scope'] == '/LOGIRAN/owner/'
+          assert manifest['display'] == 'standalone'
+          for name, size in [('owner-icon-192.png',192),('owner-icon-512.png',512),('owner-icon-maskable-512.png',512)]:
+              with Image.open(root / name) as image:
+                  assert image.size == (size,size)
+                  image.verify()
+          html = (root / 'index.html').read_text()
+          assert '/LOGIRAN/owner/manifest.webmanifest' in html
+          assert '/LOGIRAN/owner/sw.js' in html
+          assert 'scope: "/LOGIRAN/owner/"' in html
+          print('Owner PWA manifest, scope, service worker and PNG icons validated.')
+          PY
       - name: Build isolated admin UI preview
         env:
           VITE_ENABLE_ADMIN_DEMO_DATA: 'true'

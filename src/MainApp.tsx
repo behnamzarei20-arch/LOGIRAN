@@ -32,6 +32,7 @@ type Load = {
   distance: number; routeDistance: number; description: string; phone: string;
   publishedAt?: number | string; isUrgent?: boolean; isNew?: boolean;
   rubari?: boolean; barbari?: boolean; freeCall?: boolean; priceIndex?: number;
+  priceMode?: 'سرویسی' | 'تنی';
 };
 
 type GeoPoint = { lat:number; lon:number };
@@ -142,7 +143,7 @@ function LoadCard({ load, onOpen, onOffer }: { load:Load; onOpen:()=>void; onOff
       </div>}
 
       <div className="border-b border-gray-300 py-2 text-center">
-        <b className="block text-2xl font-black leading-8 text-gray-950">{money(load.price)} تومان</b>
+        <b className="block text-2xl font-black leading-8 text-gray-950">{money(load.price)} تومان{load.priceMode === 'تنی' ? ' / تن' : ''}</b>
       </div>
 
       <div className="flex items-center gap-2 border-b border-gray-300 px-2.5 py-2" dir="rtl">
@@ -175,7 +176,7 @@ function LoadCard({ load, onOpen, onOffer }: { load:Load; onOpen:()=>void; onOff
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <WeightIcon className="h-6 w-6 text-primary-600" aria-hidden="true"/>
-          <b className="text-base font-black text-gray-950">{fa((load.weight / 1000).toLocaleString('en-US', { maximumFractionDigits: 1 }))} تن</b>
+          <b className="text-base font-black text-gray-950">{load.weight === 0 ? 'تناژ آزاد' : fa((load.weight / 1000).toLocaleString('en-US', { maximumFractionDigits: 1 })) + ' تن'}</b>
         </div>
       </div>
 
@@ -290,11 +291,31 @@ export function MainApp() {
   }, []);
   const demoPublicationAges = [3, 15, 30, 60, 120, 180, 240, 15, 30, 60, 120, 180, 240, 5, 45, 90];
   const demoPriceIndexes = [72, 64, 83, 51, 76, 69, 58, 81, 62, 74, 68, 55, 77, 60, 88, 71];
-  const [loads, setLoads] = useState<Load[]>([...seedLoads, ...searchOnlyLoads].map((load, index) => ({
-    ...load,
-    publishedAt: load.publishedAt ?? Date.now() - demoPublicationAges[index % demoPublicationAges.length] * 60_000,
-    priceIndex: load.priceIndex ?? demoPriceIndexes[index % demoPriceIndexes.length],
-  })));
+  const [loads, setLoads] = useState<Load[]>(() => {
+    const demo = [...seedLoads, ...searchOnlyLoads].map((load, index) => ({
+      ...load,
+      publishedAt: load.publishedAt ?? Date.now() - demoPublicationAges[index % demoPublicationAges.length] * 60_000,
+      priceIndex: load.priceIndex ?? demoPriceIndexes[index % demoPriceIndexes.length],
+    }));
+    try {
+      const ownerLoads = JSON.parse(window.localStorage.getItem('logiran-owner-loads-v1') || '[]');
+      if (!Array.isArray(ownerLoads)) return demo;
+      return [...demo, ...ownerLoads.filter((load: any) => load && typeof load.id === 'string' && load.id.startsWith('owner-'))];
+    } catch { return demo; }
+  });
+  useEffect(() => {
+    const syncOwnerLoads = (event: StorageEvent) => {
+      if (event.key !== 'logiran-owner-loads-v1') return;
+      let ownerLoads: Load[] = [];
+      try {
+        const parsed = JSON.parse(event.newValue || '[]');
+        if (Array.isArray(parsed)) ownerLoads = parsed.filter((load: any) => load && typeof load.id === 'string' && load.id.startsWith('owner-'));
+      } catch { /* Ignore malformed cross-app data. */ }
+      setLoads(current => [...current.filter(load => !load.id.startsWith('owner-')), ...ownerLoads]);
+    };
+    window.addEventListener('storage', syncOwnerLoads);
+    return () => window.removeEventListener('storage', syncOwnerLoads);
+  }, []);
   const [selected, setSelected] = useState<Load|null>(null);
   const [origin, setOrigin] = useState('');
   const [originText, setOriginText] = useState('');
