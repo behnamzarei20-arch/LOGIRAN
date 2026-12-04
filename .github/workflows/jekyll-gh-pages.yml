@@ -46,6 +46,7 @@ jobs:
         shell: bash
         run: |
           cp public/icon.svg dist/driver/driver-icon.svg
+          python -m pip install --quiet Pillow
           python - <<'PY'
           from pathlib import Path
           from PIL import Image, ImageDraw
