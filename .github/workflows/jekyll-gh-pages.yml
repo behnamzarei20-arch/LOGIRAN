@@ -158,25 +158,123 @@ jobs:
         env:
           VITE_ENABLE_ADMIN_DEMO_DATA: 'true'
         run: npm run build -- --base=/LOGIRAN/admin-preview/ --outDir dist/admin-preview
-      - name: Prepare admin preview for a browser home-screen shortcut
+      - name: Prepare isolated admin preview PWA
         shell: bash
         run: |
           cp public/admin-icon.svg dist/admin-preview/admin-icon.svg
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image, ImageDraw
+
+          output = Path("dist/admin-preview")
+          for size, filename in [(192, "admin-icon-192.png"), (512, "admin-icon-512.png"), (512, "admin-icon-maskable-512.png")]:
+              image = Image.new("RGB", (size, size), "#032E5C")
+              draw = ImageDraw.Draw(image)
+              s = size / 512
+              # Distinct admin dashboard mark, centered in the adaptive-icon safe zone.
+              draw.rounded_rectangle((int(92*s), int(112*s), int(420*s), int(400*s)), radius=int(34*s), fill="#FFFFFF")
+              draw.rounded_rectangle((int(124*s), int(148*s), int(388*s), int(202*s)), radius=int(12*s), fill="#FB9817")
+              draw.rounded_rectangle((int(124*s), int(230*s), int(238*s), int(366*s)), radius=int(14*s), fill="#032E5C")
+              draw.rounded_rectangle((int(260*s), int(230*s), int(388*s), int(286*s)), radius=int(12*s), fill="#FB9817")
+              draw.rounded_rectangle((int(260*s), int(310*s), int(388*s), int(366*s)), radius=int(12*s), fill="#032E5C")
+              image.save(output / filename, format="PNG", optimize=True)
+          PY
           node --input-type=module <<'NODE'
           import { readFile, writeFile } from 'node:fs/promises';
 
-          const path = 'dist/admin-preview/index.html';
-          let html = await readFile(path, 'utf8');
-          html = html.replace(/<link rel="manifest"[^>]*>\s*/i, '');
-          html = html.replace(/<script>[\s\S]*?serviceWorker\.register[\s\S]*?<\/script>\s*/i, '');
-          html = html.replace(/<link rel="icon"[^>]*>/i, '<link rel="icon" type="image/svg+xml" href="/LOGIRAN/admin-preview/admin-icon.svg" />');
+          const base = '/LOGIRAN/admin-preview/';
+          const htmlPath = 'dist/admin-preview/index.html';
+          let html = await readFile(htmlPath, 'utf8');
+          html = html.replace(/<link rel="manifest"[^>]*>\s*/i, '<link rel="manifest" href="' + base + 'manifest.webmanifest" />\n');
+          html = html.replace('navigator.serviceWorker.register("/LOGIRAN/sw.js", {', 'navigator.serviceWorker.register("' + base + 'sw.js", {');
+          html = html.replace('scope: "/LOGIRAN/",', 'scope: "' + base + '",');
+          html = html.replace(/<link rel="icon"[^>]*>/i, '<link rel="icon" type="image/svg+xml" href="' + base + 'admin-icon.svg" />');
           html = html.replace(/<title>[^<]*<\/title>/i, '<title>LOGIRAN Admin</title>');
 
-          if (/rel="manifest"/i.test(html) || /serviceWorker\.register/i.test(html)) {
-            throw new Error('Admin preview still contains app installation or service-worker bootstrap markup.');
+          if (!html.includes(base + 'manifest.webmanifest') || !html.includes(base + 'sw.js') || !html.includes('scope: "' + base + '"')) {
+            throw new Error('Admin preview is missing its isolated manifest or service-worker scope.');
           }
-          await writeFile(path, html);
+          await writeFile(htmlPath, html);
+
+          await writeFile('dist/admin-preview/manifest.webmanifest', JSON.stringify({
+            id: base,
+            name: 'LOGIRAN پنل مدیریت',
+            short_name: 'مدیریت لوجیران',
+            description: 'پنل مدیریت لوجیران',
+            lang: 'fa',
+            dir: 'rtl',
+            start_url: base,
+            scope: base,
+            display: 'standalone',
+            orientation: 'any',
+            background_color: '#FFFFFF',
+            theme_color: '#032E5C',
+            prefer_related_applications: false,
+            display_override: ['standalone'],
+            icons: [
+              { src: base + 'admin-icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+              { src: base + 'admin-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+              { src: base + 'admin-icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+              { src: base + 'admin-icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }
+            ]
+          }, null, 2));
+
+          await writeFile('dist/admin-preview/sw.js', `const CACHE_NAME = "logiran-admin-preview-v1";
+          const ADMIN_SCOPE = "/LOGIRAN/admin-preview/";
+          self.addEventListener("install", (event) => {
+            event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll([ADMIN_SCOPE, ADMIN_SCOPE + "index.html"])));
+            self.skipWaiting();
+          });
+          self.addEventListener("activate", (event) => {
+            event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key.startsWith("logiran-admin-preview-") && key !== CACHE_NAME).map((key) => caches.delete(key)))).then(() => self.clients.claim()));
+          });
+          self.addEventListener("fetch", (event) => {
+            const request = event.request;
+            const url = new URL(request.url);
+            if (request.method !== "GET" || url.origin !== self.location.origin || !url.pathname.startsWith(ADMIN_SCOPE)) return;
+            if (request.mode === "navigate") {
+              event.respondWith(fetch(new Request(request, { cache: "no-store" })).then((response) => {
+                if (response.ok) caches.open(CACHE_NAME).then((cache) => cache.put(ADMIN_SCOPE + "index.html", response.clone()));
+                return response;
+              }).catch(() => caches.match(ADMIN_SCOPE + "index.html")));
+              return;
+            }
+            event.respondWith(fetch(request).then((response) => {
+              if (response.ok) caches.open(CACHE_NAME).then((cache) => cache.put(request, response.clone()));
+              return response;
+            }).catch(() => caches.match(request)));
+          });
+          `);
           NODE
+      - name: Validate isolated admin preview PWA manifest and icons
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from PIL import Image
+
+          root = Path('dist/admin-preview')
+          manifest = json.loads((root / 'manifest.webmanifest').read_text())
+          assert manifest['id'] == '/LOGIRAN/admin-preview/'
+          assert manifest['start_url'] == '/LOGIRAN/admin-preview/'
+          assert manifest['scope'] == '/LOGIRAN/admin-preview/'
+          assert manifest['display'] == 'standalone'
+          assert manifest['prefer_related_applications'] is False
+          required = {'admin-icon-192.png': (192, 'any'), 'admin-icon-512.png': (512, 'any'), 'admin-icon-maskable-512.png': (512, 'maskable')}
+          for filename, (size, purpose) in required.items():
+              icon = next(item for item in manifest['icons'] if item['src'].endswith(filename))
+              assert icon['sizes'] == f'{size}x{size}' and icon['purpose'] == purpose
+              with Image.open(root / filename) as image:
+                  assert image.size == (size, size)
+                  image.verify()
+          html = (root / 'index.html').read_text()
+          assert '/LOGIRAN/admin-preview/manifest.webmanifest' in html
+          assert '/LOGIRAN/admin-preview/sw.js' in html
+          assert 'scope: "/LOGIRAN/admin-preview/"' in html
+          assert 'serviceWorker.register' in html
+          print('Admin PWA manifest, scope, service worker and PNG icons validated.')
+          PY
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload Pages artifact
