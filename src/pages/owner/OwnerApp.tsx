@@ -1,0 +1,101 @@
+import { useEffect, useMemo, useState } from 'react';
+import { ArrowRight, Bell, Headset, Home, PackagePlus, ClipboardList, UserRound, MapPin, Truck, Weight, Phone, CalendarDays, CheckCircle2, X, ChevronLeft, LogOut, Save } from 'lucide-react';
+
+type OwnerLoad = {
+  id:string; title:string; from:string; to:string; type:string; vehicle:string;
+  weight:number; price:number; pickup:string; delivery:string; status:'open'|'delivered';
+  distance:number; routeDistance:number; description:string; phone:string; publishedAt:number;
+  isNew:boolean; rubari:boolean; barbari:boolean; freeCall:boolean; priceIndex:number;
+};
+const STORAGE_KEY='logiran-owner-loads-v1';
+const readLoads=():OwnerLoad[]=>{try{const v=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]');return Array.isArray(v)?v:[]}catch{return[]}};
+const fa=(v:string|number)=>String(v).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+const money=(v:string|number)=>new Intl.NumberFormat('fa-IR').format(Number(v)||0);
+const logo=`${import.meta.env.BASE_URL}1000049799.svg`;
+const field='w-full min-w-0 rounded-2xl border border-slate-200 bg-white px-4 py-4 text-right text-base text-slate-800 outline-none transition focus:border-[#FB9817] focus:ring-4 focus:ring-orange-100 placeholder:text-slate-400';
+const label='mb-2 block text-sm font-bold text-slate-600';
+
+export default function OwnerApp(){
+  const [page,setPage]=useState<'home'|'create'|'history'|'profile'|'support'|'notifications'>('home');
+  const [loads,setLoads]=useState<OwnerLoad[]>(readLoads);
+  const [notice,setNotice]=useState('');
+  const [phone,setPhone]=useState(()=>localStorage.getItem('logiran-owner-phone-v1')||'');
+  const [name,setName]=useState(()=>localStorage.getItem('logiran-owner-name-v1')||'');
+  const [from,setFrom]=useState(''),[to,setTo]=useState(''),[vehicle,setVehicle]=useState('تریلی'),[goods,setGoods]=useState('');
+  const [weight,setWeight]=useState(''),[freeWeight,setFreeWeight]=useState(false),[price,setPrice]=useState(''),[description,setDescription]=useState('');
+  const [loadMode,setLoadMode]=useState<'دربستی'|'روباری'>('دربستی');
+  const [priceMode,setPriceMode]=useState<'سرویسی'|'تنی'>('سرویسی');
+  const [pickup,setPickup]=useState('');
+  useEffect(()=>{localStorage.setItem(STORAGE_KEY,JSON.stringify(loads));},[loads]);
+  useEffect(()=>{if(!notice)return;const t=window.setTimeout(()=>setNotice(''),2600);return()=>window.clearTimeout(t)},[notice]);
+  const activeLoads=useMemo(()=>loads.filter(x=>x.status==='open'),[loads]);
+  const go=(next:typeof page)=>{setPage(next);window.scrollTo({top:0,behavior:'smooth'})};
+  const back=()=>go('home');
+  const publish=()=>{
+    if(!phone.trim()||!/^09\d{9}$/.test(phone.trim())){setNotice('شماره تماس معتبر وارد کنید.');return}
+    if(!from.trim()||!to.trim()||!goods.trim()||!weight||(!freeWeight&&Number(weight)<=0)||!price||Number(price)<=0){setNotice('مبدأ، مقصد، کالا، وزن و کرایه را کامل کنید.');return}
+    const now=Date.now();
+    const item:OwnerLoad={id:`owner-${now}-${Math.random().toString(36).slice(2,7)}`,title:`${goods.trim()} ${from.trim()} به ${to.trim()}`,from:from.trim(),to:to.trim(),type:goods.trim(),vehicle,weight:freeWeight?0:Number(weight)*1000,price:Number(price),pickup:pickup.trim()||'زمان بارگیری با هماهنگی',delivery:'با هماهنگی',status:'open',distance:0,routeDistance:0,description:`${loadMode} · ${priceMode} · ${description.trim()}`,phone:phone.trim(),publishedAt:now,isNew:true,rubari:loadMode==='روباری',barbari:loadMode==='دربستی',freeCall:false,priceIndex:0};
+    setLoads(prev=>[item,...prev]);setFrom('');setTo('');setGoods('');setWeight('');setPrice('');setDescription('');setPickup('');setFreeWeight(false);setNotice('اعلام بار ثبت شد و در فهرست بارهای رانندگان قرار گرفت.');go('history');
+  };
+  const finish=(id:string)=>{setLoads(prev=>prev.map(x=>x.id===id?{...x,status:'delivered'}:x));setNotice('وضعیت اعلام بار به پایان‌یافته تغییر کرد.');};
+  const title=page==='create'?'اعلام بار جدید':page==='history'?'تاریخچه اعلام بار':page==='profile'?'پروفایل صاحب کالا':page==='support'?'پشتیبانی':page==='notifications'?'اعلان‌ها':'';
+  return <div dir="rtl" className="min-h-[100dvh] w-full overflow-x-hidden bg-[#F5F7FA] pb-8 text-slate-800">
+    <header className="sticky top-0 z-30 border-b border-slate-100 bg-white/95 backdrop-blur">
+      <div className="relative mx-auto flex h-[68px] w-full max-w-lg items-center justify-between px-4">
+        <button onClick={()=>go('support')} aria-label="پشتیبانی" className="grid h-10 w-10 place-items-center rounded-xl text-[#032E5C] hover:bg-slate-50"><Headset size={23}/></button>
+        <button onClick={back} aria-label="خانه" className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"><img src={logo} alt="لوجیران" className="h-12 w-[150px] object-contain"/></button>
+        <button onClick={()=>go('notifications')} aria-label="اعلان‌ها" className="relative grid h-10 w-10 place-items-center rounded-xl text-[#032E5C] hover:bg-slate-50"><Bell size={22}/></button>
+      </div>
+    </header>
+    <main className="mx-auto w-full max-w-lg px-4 pb-8 pt-4">
+      {page==='home'&&<>
+        <section className="relative mb-5 overflow-hidden rounded-[26px] bg-gradient-to-l from-[#032E5C] via-[#074477] to-[#0B6680] p-5 text-white shadow-lg">
+          <div className="absolute -left-8 -top-10 h-40 w-40 rounded-full border-[18px] border-white/10"/>
+          <p className="text-sm font-medium text-white/75">سامانه هوشمند ارتباط در حمل‌ونقل</p>
+          <h1 className="mt-2 text-2xl font-black leading-9">بار خود را آسان و سریع اعلام کنید</h1>
+          <p className="mt-2 max-w-[85%] text-sm leading-6 text-white/80">رانندگان مناسب مسیرتان، آگهی بار شما را در لوجیران مشاهده می‌کنند.</p>
+          <button onClick={()=>go('create')} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#FB9817] px-5 py-3 font-black text-[#032E5C] shadow">ثبت اعلام بار <ChevronLeft size={18}/></button>
+        </section>
+        <div className="space-y-3">
+          <button onClick={()=>go('create')} className="flex min-h-[92px] w-full items-center gap-4 rounded-2xl border border-slate-100 bg-white p-4 text-right shadow-sm active:scale-[.99]">
+            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-orange-50 text-[#E88708]"><PackagePlus size={29}/></span><span className="min-w-0 flex-1"><b className="block text-lg">اعلام بار کنید</b><small className="mt-1 block text-slate-500">ثبت مبدأ، مقصد، نوع بار و کرایه</small></span><ChevronLeft className="text-slate-400"/>
+          </button>
+          <button onClick={()=>go('history')} className="flex min-h-[92px] w-full items-center gap-4 rounded-2xl border border-slate-100 bg-white p-4 text-right shadow-sm active:scale-[.99]">
+            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-blue-50 text-[#1769AA]"><ClipboardList size={28}/></span><span className="min-w-0 flex-1"><b className="block text-lg">تاریخچه اعلام بار</b><small className="mt-1 block text-slate-500">{fa(activeLoads.length)} آگهی فعال از {fa(loads.length)} اعلام بار</small></span><ChevronLeft className="text-slate-400"/>
+          </button>
+          <button onClick={()=>go('profile')} className="flex min-h-[92px] w-full items-center gap-4 rounded-2xl border border-slate-100 bg-white p-4 text-right shadow-sm active:scale-[.99]">
+            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-emerald-50 text-emerald-700"><UserRound size={28}/></span><span className="min-w-0 flex-1"><b className="block text-lg">پروفایل</b><small className="mt-1 block text-slate-500">اطلاعات و شماره تماس صاحب کالا</small></span><ChevronLeft className="text-slate-400"/>
+          </button>
+        </div>
+      </>}
+      {page!=='home'&&<div className="mb-5 flex items-center gap-3"><button onClick={back} className="grid h-10 w-10 place-items-center rounded-xl border border-slate-200 bg-white"><ArrowRight size={20}/></button><h1 className="text-xl font-black">{title}</h1></div>}
+      {page==='create'&&<div className="space-y-5">
+        <section className="rounded-2xl bg-white p-4 shadow-sm">
+          <label className={label}>شماره تماس جهت هماهنگی</label><input className={field} type="tel" inputMode="tel" dir="ltr" placeholder="09123456789" value={phone} onChange={e=>setPhone(e.target.value)}/>
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2"><div><label className={label}>شهر مبدأ</label><input className={field} placeholder="مثلاً تهران" value={from} onChange={e=>setFrom(e.target.value)}/></div><div><label className={label}>شهر مقصد</label><input className={field} placeholder="مثلاً مشهد" value={to} onChange={e=>setTo(e.target.value)}/></div></div>
+        </section>
+        <section className="rounded-2xl bg-white p-4 shadow-sm">
+          <div className="mb-4 grid grid-cols-2 rounded-2xl bg-slate-100 p-1">{(['روباری','دربستی'] as const).map(x=><button key={x} onClick={()=>setLoadMode(x)} className={`rounded-xl py-3 font-bold ${loadMode===x?'bg-white text-[#032E5C] shadow-sm':'text-slate-500'}`}>{x}</button>)}</div>
+          <label className={label}>نوع وسیله نقلیه</label><select className={field} value={vehicle} onChange={e=>setVehicle(e.target.value)}>{['تریلی','جفت','تک','کامیونت','نیسان و وانت','خاور','کامیون'].map(x=><option key={x}>{x}</option>)}</select>
+          <div className="mt-4"><label className={label}>نوع کالا</label><input className={field} placeholder="مثلاً مواد غذایی، مصالح، کالای تجاری" value={goods} onChange={e=>setGoods(e.target.value)}/></div>
+          <div className="mt-4 flex items-end gap-3"><div className="min-w-0 flex-1"><label className={label}>وزن بار (تن)</label><input className={field} type="number" min="0" step="0.1" placeholder="وزن بار" value={weight} onChange={e=>setWeight(e.target.value)} disabled={freeWeight}/></div><label className="flex shrink-0 items-center gap-2 pb-4 text-sm font-bold"><input type="checkbox" checked={freeWeight} onChange={e=>setFreeWeight(e.target.checked)} className="h-5 w-5 accent-[#FB9817]"/>تناژ آزاد</label></div>
+        </section>
+        <section className="rounded-2xl bg-white p-4 shadow-sm">
+          <div className="mb-4 flex items-center justify-between gap-2"><b>کرایه بار</b><span className="text-xs text-slate-400">مبلغ به تومان</span></div>
+          <div className="mb-3 grid grid-cols-2 rounded-2xl bg-slate-100 p-1">{(['سرویسی','تنی'] as const).map(x=><button key={x} onClick={()=>setPriceMode(x)} className={`rounded-xl py-3 font-bold ${priceMode===x?'bg-white text-[#032E5C] shadow-sm':'text-slate-500'}`}>{x}</button>)}</div>
+          <input className={field} type="number" min="1" placeholder={priceMode==='تنی'?'کرایه هر تن':'کرایه کل بار'} value={price} onChange={e=>setPrice(e.target.value)}/>
+          <div className="mt-4"><label className={label}>زمان بارگیری (اختیاری)</label><input className={field} placeholder="مثلاً فردا صبح" value={pickup} onChange={e=>setPickup(e.target.value)}/></div>
+        </section>
+        <section className="rounded-2xl bg-white p-4 shadow-sm"><label className={label}>توضیحات برای راننده</label><textarea className={field+' min-h-28 resize-y'} placeholder="توضیحات تکمیلی بار، شرایط بارگیری و..." value={description} onChange={e=>setDescription(e.target.value)}/></section>
+        <button onClick={publish} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#00A991] text-lg font-black text-white shadow-lg shadow-emerald-100"><Save size={20}/> ثبت اعلام بار</button>
+      </div>}
+      {page==='history'&&<div className="space-y-3">{loads.length===0?<div className="rounded-2xl bg-white p-8 text-center text-slate-500">هنوز اعلام باری ثبت نکرده‌اید.</div>:loads.map(x=><article key={x.id} className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm"><div className="flex items-start justify-between gap-2"><b className="min-w-0 text-base">{x.from} ← {x.to}</b><span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${x.status==='open'?'bg-emerald-50 text-emerald-700':'bg-slate-100 text-slate-500'}`}>{x.status==='open'?'فعال':'پایان‌یافته'}</span></div><p className="mt-2 text-sm text-slate-500">{x.type} · {x.vehicle} · {x.weight?fa(x.weight/1000)+' تن':'تناژ آزاد'}</p><p className="mt-2 font-black text-[#032E5C]">{money(x.price)} تومان</p><p className="mt-1 text-xs text-slate-400">{new Intl.DateTimeFormat('fa-IR',{dateStyle:'medium',timeStyle:'short'}).format(x.publishedAt)}</p>{x.status==='open'&&<button onClick={()=>finish(x.id)} className="mt-3 w-full rounded-xl border border-slate-200 py-2.5 text-sm font-bold text-slate-600">پایان اعلام بار</button>}</article>)}</div>}
+      {page==='profile'&&<div className="space-y-4 rounded-2xl bg-white p-4 shadow-sm"><div><label className={label}>نام صاحب کالا / شرکت</label><input className={field} value={name} onChange={e=>setName(e.target.value)} placeholder="نام و نام خانوادگی یا نام شرکت"/></div><div><label className={label}>شماره تماس</label><input className={field} dir="ltr" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="09123456789"/></div><button onClick={()=>{localStorage.setItem('logiran-owner-name-v1',name);localStorage.setItem('logiran-owner-phone-v1',phone);setNotice('پروفایل ذخیره شد.')}} className="w-full rounded-xl bg-[#032E5C] py-3 font-bold text-white">ذخیره اطلاعات</button></div>}
+      {page==='support'&&<div className="rounded-2xl bg-white p-5 text-center shadow-sm"><Headset className="mx-auto text-[#032E5C]" size={38}/><h2 className="mt-3 font-black">پشتیبانی لوجیران</h2><p className="mt-2 text-sm leading-7 text-slate-500">راه ارتباط با پشتیبانی در نسخه بعدی تکمیل می‌شود.</p></div>}
+      {page==='notifications'&&<div className="rounded-2xl bg-white p-5 text-center shadow-sm"><Bell className="mx-auto text-[#032E5C]" size={36}/><p className="mt-3 text-sm text-slate-500">در حال حاضر اعلان جدیدی ندارید.</p></div>}
+    </main>
+    {notice&&<div role="status" className="fixed bottom-4 left-4 right-4 z-50 mx-auto flex max-w-lg items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white shadow-xl"><CheckCircle2 size={18} className="shrink-0 text-emerald-400"/><span className="flex-1">{notice}</span><button onClick={()=>setNotice('')} aria-label="بستن"><X size={16}/></button></div>}
+    <nav className="fixed bottom-0 inset-x-0 z-20 border-t border-slate-100 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"><div className="mx-auto grid h-16 max-w-lg grid-cols-4 px-2">{[['home','خانه',Home],['create','اعلام بار',PackagePlus],['history','تاریخچه',ClipboardList],['profile','پروفایل',UserRound]].map(([p,l,I])=>{const Icon=I as typeof Home;return <button key={p as string} onClick={()=>go(p as typeof page)} className={`flex flex-col items-center justify-center gap-1 text-[11px] font-bold ${page===p?'text-[#E88708]':'text-slate-400'}`}><Icon size={20}/>{String(l)}</button>})}</div></nav>
+  </div>;
+}
