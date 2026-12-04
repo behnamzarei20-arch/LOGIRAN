@@ -183,7 +183,7 @@ jobs:
           html = html.replace('navigator.serviceWorker.register("/LOGIRAN/sw.js", {', 'navigator.serviceWorker.register("' + base + 'sw.js", {');
           html = html.replace('scope: "/LOGIRAN/",', 'scope: "' + base + '",');
           html = html.replace(/<link rel="icon"[^>]*>/i, '<link rel="icon" type="image/svg+xml" href="' + base + 'owner-icon.svg" />');
-          html = html.replace(/<title>[^<]*<\\/title>/i, '<title>LOGIRAN Cargo Owner</title>');
+          html = html.replace(/<title>[^<]*<\/title>/i, '<title>LOGIRAN Cargo Owner</title>');
           if (!html.includes(base + 'manifest.webmanifest') || !html.includes(base + 'sw.js') || !html.includes('scope: "' + base + '"')) throw new Error('Owner PWA HTML setup failed.');
           await writeFile(htmlPath, html);
           await writeFile('dist/owner/manifest.webmanifest', JSON.stringify({
