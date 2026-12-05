@@ -119,16 +119,25 @@ function LoadCard({ load, onOpen, onOffer }: { load:Load; onOpen:()=>void; onOff
   const hasRubari = Boolean(load.rubari);
   return <div className="w-full overflow-hidden rounded-md border border-gray-400 bg-white shadow-sm">
       <div className="flex min-h-11 items-center justify-between gap-2 border-b border-gray-300 bg-primary-50 px-3 py-2.5 text-base font-bold">
-        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-          {hasIdentity && <span className="inline-flex items-center gap-1 rounded-xl border border-[#B8E5DE] bg-[#EAF8F5] px-3 py-1.5 text-sm font-bold text-[#087E70]">
-            {load.publisherType || 'کاربر'}
-            {load.publisherRating != null && <span className="inline-flex items-center gap-1 border-r border-[#B8E5DE] pr-2"><Star className="h-3.5 w-3.5 fill-current" aria-hidden="true"/>{fa(load.publisherRating.toFixed(1))}</span>}
-          </span>}
+        <div className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-gray-600" dir="rtl">
+          {Number.isFinite(publishedAt) && <span>انتشار: {new Date(publishedAt).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })}</span>}
         </div>
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
-          {hasRubari && <span className="inline-flex items-center rounded-xl border border-[#B8E5DE] bg-[#EAF8F5] px-3 py-1.5 text-sm font-bold text-[#087E70]">روباری</span>}
           {showUrgent && <span className="rounded-md bg-[#C90019] px-2.5 py-1.5 text-sm font-black text-white">فوری</span>}
           {showNew && <span className="rounded-md bg-[#07834F] px-2.5 py-1.5 text-sm font-black text-white">جدید</span>}
+        </div>
+      </div>
+
+      <div className="flex min-h-12 items-center justify-between gap-2 border-b border-gray-300 px-3 py-2" dir="rtl">
+        <div className="flex min-w-0 flex-1 items-center justify-start">
+          {hasIdentity && <span className="inline-flex max-w-full items-center gap-1.5 rounded-xl border border-[#B8E5DE] bg-[#EAF8F5] px-3 py-1.5 text-sm font-bold text-[#087E70]">
+            {load.publisherType === 'باربری' ? <Store className="h-4 w-4 shrink-0" aria-hidden="true"/> : <User className="h-4 w-4 shrink-0" aria-hidden="true"/>}
+            <span className="truncate">{load.publisherType || 'کاربر'}</span>
+            {load.publisherRating != null && <span className="inline-flex shrink-0 items-center gap-1 border-r border-[#B8E5DE] pr-2"><Star className="h-3.5 w-3.5 fill-current" aria-hidden="true"/>{fa(load.publisherRating.toFixed(1))}</span>}
+          </span>}
+        </div>
+        <div className="flex min-w-0 flex-1 items-center justify-end">
+          {hasRubari && <span className="inline-flex items-center gap-1.5 rounded-xl border border-[#B8E5DE] bg-[#EAF8F5] px-3 py-1.5 text-sm font-bold text-[#087E70]"><Package className="h-4 w-4 shrink-0" aria-hidden="true"/>روباری</span>}
         </div>
       </div>
 
