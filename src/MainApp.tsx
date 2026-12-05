@@ -31,7 +31,7 @@ type Load = {
   weight: number; price: number; pickup: string; delivery: string; status: LoadStatus;
   distance: number; routeDistance: number; description: string; phone: string;
   publishedAt?: number | string; isUrgent?: boolean; isNew?: boolean;
-  rubari?: boolean; barbari?: boolean; freeCall?: boolean; priceIndex?: number;
+  publisherType?: string; publisherRating?: number; rubari?: boolean; barbari?: boolean; freeCall?: boolean; priceIndex?: number;
   priceMode?: 'سرویسی' | 'تنی';
 };
 
@@ -105,42 +105,31 @@ function Toast({ message, onClose }: { message:string; onClose:()=>void }) {
 }
 
 function LoadCard({ load, onOpen, onOffer }: { load:Load; onOpen:()=>void; onOffer:()=>void }) {
-  const publishedAt = load.publishedAt ? new Date(load.publishedAt) : null;
-  const publishedTime = (() => {
-    if (!publishedAt || Number.isNaN(publishedAt.getTime())) {
-      return typeof load.publishedAt === 'string' && /قبل|دقیقه|ساعت/.test(load.publishedAt) ? load.publishedAt : '';
-    }
-    const minutes = Math.max(0, Math.floor((Date.now() - publishedAt.getTime()) / 60000));
-    if (minutes < 8) return 'دقایقی قبل';
-    if (minutes < 23) return 'یک ربع قبل';
-    if (minutes < 50) return 'نیم ساعت قبل';
-    if (minutes < 100) return 'یک ساعت قبل';
-    if (minutes < 180) return '۲ ساعت قبل';
-    const hours = Math.max(1, Math.floor(minutes / 60));
-    return `${fa(hours)} ساعت قبل`;
-  })();
-  // Stable pseudo-random labels per load: they don't flicker when React re-renders.
-  const labelSeed = Array.from(load.id).reduce((value, char) => (value * 31 + char.charCodeAt(0)) >>> 0, 7);
-  const showUrgent = load.isUrgent ?? (labelSeed % 4 === 0);
-  const showNew = load.isNew ?? (labelSeed % 3 === 0);
-  const hasFeatures = Boolean(load.rubari || load.barbari || load.freeCall);
+  const [, refreshAge] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => refreshAge(value => value + 1), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const publishedAt = load.publishedAt ? new Date(load.publishedAt).getTime() : Number.NaN;
+  const ageMs = Date.now() - publishedAt;
+  const showNew = Number.isFinite(publishedAt) && ageMs >= 0 && ageMs < 60 * 60 * 1000;
+  const showUrgent = load.isUrgent === true;
+  const hasIdentity = Boolean(load.publisherType || load.publisherRating != null);
+  const hasRubari = Boolean(load.rubari);
   return <div className="w-full overflow-hidden rounded-md border border-gray-400 bg-white shadow-sm">
       <div className="flex min-h-11 items-center justify-between gap-2 border-b border-gray-300 bg-primary-50 px-3 py-2.5 text-base font-bold">
-        <div className="flex min-w-0 items-center gap-1.5 text-gray-600">
-          <Clock3 className="h-5 w-5 shrink-0" aria-hidden="true"/>
-          <span>{publishedTime}</span>
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+          {hasIdentity && <span className="inline-flex items-center gap-1 rounded-xl border border-[#B8E5DE] bg-[#EAF8F5] px-3 py-1.5 text-sm font-bold text-[#087E70]">
+            {load.publisherType || 'کاربر'}
+            {load.publisherRating != null && <span className="inline-flex items-center gap-1 border-r border-[#B8E5DE] pr-2"><Star className="h-3.5 w-3.5 fill-current" aria-hidden="true"/>{fa(load.publisherRating.toFixed(1))}</span>}
+          </span>}
         </div>
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
-          {showUrgent && <span className="rounded-md bg-red-50 px-2.5 py-1.5 text-base font-black text-red-700">فوری</span>}
-          {showNew && <span className="rounded-md bg-emerald-50 px-2.5 py-1.5 text-base font-black text-emerald-700">جدید</span>}
+          {hasRubari && <span className="inline-flex items-center rounded-xl border border-[#B8E5DE] bg-[#EAF8F5] px-3 py-1.5 text-sm font-bold text-[#087E70]">روباری</span>}
+          {showUrgent && <span className="rounded-md bg-[#C90019] px-2.5 py-1.5 text-sm font-black text-white">فوری</span>}
+          {showNew && <span className="rounded-md bg-[#07834F] px-2.5 py-1.5 text-sm font-black text-white">جدید</span>}
         </div>
       </div>
-
-      {hasFeatures && <div className="flex min-h-10 flex-wrap items-center justify-center gap-x-4 gap-y-2 border-b border-gray-300 px-3 py-2 text-base font-bold text-gray-800">
-        {load.rubari && <span className="inline-flex items-center gap-1"><Package className="h-5 w-5 text-primary-600" aria-hidden="true"/>روباری</span>}
-        {load.barbari && <span className="inline-flex items-center gap-1"><Truck className="h-5 w-5 text-primary-600" aria-hidden="true"/>باربری</span>}
-        {load.freeCall && <span className="inline-flex items-center gap-1"><PhoneCall className="h-4 w-4 text-primary-600" aria-hidden="true"/>تماس رایگان</span>}
-      </div>}
 
       <div className="border-b border-gray-300 py-2 text-center">
         <b className="block text-2xl font-black leading-8 text-gray-950">{money(load.price)} تومان{load.priceMode === 'تنی' ? ' / تن' : ''}</b>
@@ -181,6 +170,9 @@ function LoadCard({ load, onOpen, onOffer }: { load:Load; onOpen:()=>void; onOff
       </div>
 
       <div className="px-3 pb-3 pt-2">
+        <div className="mb-2 flex min-h-7 items-center justify-center">
+          {load.freeCall && <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-black text-emerald-800"><PhoneCall className="h-3.5 w-3.5" aria-hidden="true"/>تماس رایگان</span>}
+        </div>
         <button type="button" onClick={onOpen} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#F5A623] px-4 py-3 text-lg font-black text-slate-950 shadow-md shadow-amber-200/60 transition-colors hover:bg-amber-500 active:bg-amber-600">
           <PhoneCall className="h-5 w-5" aria-hidden="true"/>
           تماس | جزئیات
