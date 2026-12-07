@@ -289,47 +289,63 @@ export function MainApp() {
         currentPage === 'nearby-results' ||
         currentPage === 'frequent-route';
     };
+    const refreshOwnerLoads = () => {
+      try {
+        const parsed = JSON.parse(window.localStorage.getItem('logiran-owner-loads-v1') || '[]');
+        if (!Array.isArray(parsed)) return;
+        const ownerLoads = parsed.filter((load: any) => load && typeof load.id === 'string' && load.id.startsWith('owner-'));
+        setLoads(current => [...current.filter(load => !load.id.startsWith('owner-')), ...ownerLoads]);
+      } catch {
+        // Keep the current list if locally stored owner loads cannot be read.
+      }
+    };
     const onTouchStart = (event: TouchEvent) => {
       if (!isLoadResultsPage() || event.touches.length !== 1) { canRefresh = false; return; }
       const target = event.target as HTMLElement | null;
       if (target?.closest('input,textarea,select,button,a,[contenteditable="true"]')) { canRefresh = false; return; }
       startY = event.touches[0].clientY;
       let node: HTMLElement | null = target;
+      let foundScrollable = false;
       canRefresh = true;
       while (node && node !== document.body) {
         const style = window.getComputedStyle(node);
         const scrollable = /(auto|scroll)/.test(style.overflowY) && node.scrollHeight > node.clientHeight;
         if (scrollable) {
+          foundScrollable = true;
           if (node.scrollTop > 0) canRefresh = false;
           break;
         }
         node = node.parentElement;
       }
-      if (!node && (document.scrollingElement?.scrollTop || 0) > 0) canRefresh = false;
+      if (!foundScrollable && (document.scrollingElement?.scrollTop || 0) > 0) canRefresh = false;
     };
     const onTouchEnd = (event: TouchEvent) => {
       if (!canRefresh || !isLoadResultsPage() || !event.changedTouches.length) { canRefresh = false; return; }
       const distance = event.changedTouches[0].clientY - startY;
       canRefresh = false;
-      if (distance < 110) return;
-      try {
-        const parsed = JSON.parse(window.localStorage.getItem('logiran-owner-loads-v1') || '[]');
-        const ownerLoads = Array.isArray(parsed)
-          ? parsed.filter((load: any) => load && typeof load.id === 'string' && load.id.startsWith('owner-'))
-          : [];
-        setLoads(current => [...current.filter(load => !load.id.startsWith('owner-')), ...ownerLoads]);
-      } catch {
-        // Keep the current list if locally stored owner loads cannot be read.
-      }
+      if (distance < 80) return;
+      refreshOwnerLoads();
     };
     const onTouchCancel = () => { canRefresh = false; };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && isLoadResultsPage()) refreshOwnerLoads();
+    };
+    const onWindowFocus = () => {
+      if (isLoadResultsPage()) refreshOwnerLoads();
+    };
     document.addEventListener('touchstart', onTouchStart, {passive:true});
     document.addEventListener('touchend', onTouchEnd, {passive:true});
     document.addEventListener('touchcancel', onTouchCancel, {passive:true});
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('focus', onWindowFocus);
+    window.addEventListener('pageshow', onWindowFocus);
     return () => {
       document.removeEventListener('touchstart', onTouchStart);
       document.removeEventListener('touchend', onTouchEnd);
       document.removeEventListener('touchcancel', onTouchCancel);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('focus', onWindowFocus);
+      window.removeEventListener('pageshow', onWindowFocus);
     };
   }, []);
   const demoPublicationAges = [3, 15, 30, 60, 120, 180, 240, 15, 30, 60, 120, 180, 240, 5, 45, 90];
