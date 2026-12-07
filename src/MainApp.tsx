@@ -23,7 +23,7 @@ const shouldUseBrowserHistory = () => !Capacitor.isNativePlatform() || Capacitor
 type Page =
   | 'home' | 'search' | 'nearby' | 'calls' | 'profile' | 'features' | 'account' | 'vehicle' | 'vehicle-dashboard' | 'vehicle-select'
   | 'wallet' | 'transactions' | 'support' | 'rules' | 'notifications' | 'display'
-  | 'cargo-detail' | 'vehicle-loader' | 'trailer-select' | 'jooft-usage' | 'jooft-feature' | 'tak-usage' | 'tak-feature' | 'komionet-usage' | 'komionet-feature' | 'van-usage' | 'van-feature' | 'flatbed-size' | 'report' | 'offers' | 'verification' | 'verification-intro' | 'shipment' | 'origin-select' | 'destination-select' | 'nearby-destination-select' | 'nearby-results' | 'destination-all' | 'frequent-route' | 'contact-report' | 'offer-detail';
+  | 'cargo-detail' | 'publisher-loads' | 'destination-loads' | 'vehicle-loader' | 'trailer-select' | 'jooft-usage' | 'jooft-feature' | 'tak-usage' | 'tak-feature' | 'komionet-usage' | 'komionet-feature' | 'van-usage' | 'van-feature' | 'flatbed-size' | 'report' | 'offers' | 'verification' | 'verification-intro' | 'shipment' | 'origin-select' | 'destination-select' | 'nearby-destination-select' | 'nearby-results' | 'destination-all' | 'frequent-route' | 'contact-report' | 'offer-detail';
 
 type LoadStatus = 'open' | 'reserved' | 'delivered';
 type Load = {
@@ -377,9 +377,9 @@ export function MainApp() {
   }, []);
   const isFirstNewUserAnnouncement = (load:Load) => {
     if (load.publisherType !== 'کاربر جدید') return false;
-    const publisherPhone = String(load.phone || '').replace(/\\D/g, '');
+    const publisherPhone = String(load.phone || '').replace(/[^0-9]/g, '');
     const publisherLoads = loads.filter(item => {
-      const itemPhone = String(item.phone || '').replace(/\\D/g, '');
+      const itemPhone = String(item.phone || '').replace(/[^0-9]/g, '');
       return publisherPhone ? itemPhone === publisherPhone : item.id === load.id;
     });
     const firstLoad = publisherLoads.reduce<Load | null>((first, item) =>
@@ -968,7 +968,7 @@ useEffect(() => { window.localStorage.setItem('bbberah_contact_history_v2', JSON
   const title:Record<Page,string> = {
     home:'لوجیران', search:'جستجوی بار', nearby:'اطراف من', calls:'تماس‌های من', profile:'پروفایل', features:'امکانات',
     account:'اطلاعات حساب', verification:'احراز هویت', 'verification-intro':'چرا احراز هویت ضروری است؟', vehicle:'خودروی من', 'vehicle-dashboard':'خودروی من', 'vehicle-select':'نوع خودرو', wallet:'اشتراک', transactions:'تراکنش‌ها',
-    support:'پشتیبانی', rules:'قوانین و مقررات', notifications:'اعلان‌ها', display:'تنظیمات ظاهری', 'cargo-detail':'جزئیات بار',
+    support:'پشتیبانی', rules:'قوانین و مقررات', notifications:'اعلان‌ها', display:'تنظیمات ظاهری', 'cargo-detail':'جزئیات بار', 'publisher-loads':'بارهای دیگر این اعلام‌کننده', 'destination-loads':'بارهای مقصد',
 offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد', 'vehicle-loader':'ویژگی کاربری', 'trailer-select':'نوع کاربری را انتخاب کنید', 'jooft-usage':'نوع کاربری خودرو خود را انتخاب کنید', 'jooft-feature':'ویژگی کاربری', 'tak-usage':'نوع کاربری خودرو خود را انتخاب کنید', 'tak-feature':'ویژگی کاربری', 'komionet-usage':'نوع بارگیر خود را انتخاب کنید', 'komionet-feature':'ویژگی بارگیر خود را انتخاب کنید', 'van-usage':'نوع کاربری خود را انتخاب کنید', 'van-feature':'ویژگی بارگیر خود را انتخاب کنید', 'flatbed-size':'ویژگی کاربری', report:'گزارش تخلف', shipment:'سفر جاری', 'origin-select':'انتخاب مبدأ', 'destination-select':'انتخاب مقصد', 'destination-all':'انتخاب شهر مقصد', 'frequent-route':'بارهای مسیر', 'contact-report':'نتیجه تماس', 'nearby-destination-select':'انتخاب مقصد', 'nearby-results':'اطراف من'
   };
 
@@ -1756,24 +1756,30 @@ const ProfilePage = () => <div className="space-y-3">
   </div>;
 
   const DetailPage = () => selected ? (() => {
-    const publisherPhone = String(selected.phone || '').replace(/\\D/g, '');
+    const publisherPhone = String(selected.phone || '').replace(/[^0-9]/g, '');
     const publisherLoads = sortLoadsNewestFirst(loads.filter(load =>
       load.id !== selected.id && load.status === 'open' && publisherPhone &&
-      String(load.phone || '').replace(/\\D/g, '') === publisherPhone
+      String(load.phone || '').replace(/[^0-9]/g, '') === publisherPhone
     ));
     const destinationLoads = sortLoadsNewestFirst(loads.filter(load =>
       load.id !== selected.id && load.status === 'open' && load.from === selected.to
     ));
     const detailRows = [
-      { icon:Package, value:selected.type },
-      { icon:WeightIcon, value:selected.weight ? `${fa(selected.weight)} کیلوگرم` : 'تناژ آزاد' },
-      { icon:Truck, value:selected.vehicle },
+      { icon:Package, label:'نوع کالا', value:selected.type },
+      { icon:WeightIcon, label:'وزن', value:selected.weight ? `${fa(selected.weight)} کیلوگرم` : 'تناژ آزاد' },
+      { icon:Truck, label:'نوع ناوگان', value:selected.vehicle },
     ];
+    const publisherTypes = [...new Set(publisherLoads.map(load=>load.type))];
+    const publisherSummary = publisherLoads.length
+      ? `${fa(publisherLoads.length)} بار فعال · ${publisherTypes.slice(0,2).join('، ')}${publisherTypes.length>2?' و موارد دیگر':''}`
+      : 'این اعلام کننده بار دیگری ثبت نکرده است';
     return <div className="space-y-3 pb-32">
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="grid grid-cols-[minmax(0,1fr)_6.5rem_minmax(0,1fr)] items-center gap-2" dir="rtl">
           <div className="min-w-0 text-center">
-            <MapPin className="mx-auto mb-1 h-5 w-5 text-[#FB9817]"/>
+            <div className="mb-1 flex h-6 items-center justify-center" aria-label="مبدأ">
+              <span className="relative block h-4 w-4 rounded-full border-2 border-[#FB9817] bg-[#FB9817]" aria-hidden="true"><span className="absolute inset-[3px] z-10 rounded-full bg-white"/></span>
+            </div>
             <b className="block truncate text-xl font-black text-[#032E5C]">{selected.from}</b>
             <span className="mt-1 block truncate text-xs font-bold text-slate-500">استان {cityProvinceName(selected.from)}</span>
           </div>
@@ -1790,52 +1796,41 @@ const ProfilePage = () => <div className="space-y-3">
             <span className="mt-1 block truncate text-xs font-bold text-slate-500">استان {cityProvinceName(selected.to)}</span>
           </div>
         </div>
-        <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-3 text-sm font-bold text-slate-600">
-          <span className="inline-flex items-center gap-2"><Clock3 className="h-4 w-4 text-[#032E5C]"/> {selected.pickup}</span>
-          <span className="inline-flex items-center gap-2"><Navigation className="h-4 w-4 text-[#032E5C]"/> {selected.delivery}</span>
+        <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-100 pt-3" dir="rtl">
+          <span className="inline-flex items-center gap-2 text-sm font-black text-[#032E5C]"><CircleDollarSign className="h-5 w-5 text-[#FB9817]"/> کرایه</span>
+          <b className="text-lg font-black tabular-nums text-[#032E5C]">{money(selected.price)} <span className="text-xs">تومان{selected.priceMode === 'تنی' ? ' / تن' : ''}</span></b>
         </div>
       </section>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="mb-3 flex items-center gap-2 text-[#032E5C]">
-          <CircleDollarSign className="h-5 w-5 text-[#FB9817]"/>
-          <b className="text-sm">کرایه بار</b>
-        </div>
-        <div className="text-center text-2xl font-black text-[#032E5C]">{money(selected.price)} <span className="text-sm">تومان{selected.priceMode === 'تنی' ? ' / تن' : ''}</span></div>
-        <div className="mt-4 grid grid-cols-3 gap-2 border-t border-slate-100 pt-3">
-          {detailRows.map(({icon:Icon,value},index)=><div key={index} className="flex min-w-0 flex-col items-center gap-2 text-center">
+      <section className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+        <div className="grid grid-cols-3 gap-2" dir="rtl">
+          {detailRows.map(({icon:Icon,label,value})=><div key={label} className="flex min-w-0 flex-col items-center gap-1.5 text-center">
             <Icon className="h-5 w-5 shrink-0 text-[#1769AA]"/>
-            <span className="text-sm font-bold text-slate-700">{value}</span>
+            <span className="text-xs font-bold text-slate-500">{label}</span>
+            <b className="w-full break-words text-sm font-black text-slate-800">{value}</b>
           </div>)}
         </div>
       </section>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="flex items-start gap-3">
+        <div className="flex items-start gap-3" dir="rtl">
           <FileText className="mt-0.5 h-5 w-5 shrink-0 text-[#1769AA]"/>
-          <p className="min-w-0 whitespace-pre-wrap text-sm font-medium leading-7 text-slate-700">{selected.description || 'توضیحی ثبت نشده است.'}</p>
+          <div className="min-w-0">
+            <b className="mb-1 block text-sm font-black text-[#032E5C]">توضیحات</b>
+            <p className="whitespace-pre-wrap text-sm font-medium leading-7 text-slate-700">{selected.description || 'توضیحی ثبت نشده است.'}</p>
+          </div>
         </div>
       </section>
 
-      <section className="space-y-3">
-        <div className="flex items-center gap-2 px-1 text-[#032E5C]">
-          <User className="h-5 w-5 text-[#FB9817]"/>
-          <h3 className="font-black">بارهای دیگر این اعلام‌کننده</h3>
-        </div>
-        {publisherLoads.length ? <div className="space-y-3">
-          {publisherLoads.map(load=><LoadCard key={load.id} load={load} showNewUserBadge={isFirstNewUserAnnouncement(load)} onOpen={()=>{setSelected(load);go('cargo-detail');window.scrollTo({top:0,behavior:'auto'});}} onOffer={()=>requestOffer(load)}/>)}
-        </div> : <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-4 text-center text-sm font-medium text-slate-500">اعلام بار فعال دیگری از این شماره ثبت نشده است.</div>}
-      </section>
+      <button type="button" onClick={()=>{if(publisherLoads.length)go('publisher-loads');}} disabled={!publisherLoads.length} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-right shadow-sm disabled:cursor-default" dir="rtl">
+        <span className="flex min-w-0 items-center gap-2"><User className="h-5 w-5 shrink-0 text-[#FB9817]"/><span className="min-w-0"><b className="block text-sm font-black text-[#032E5C]">بارهای دیگر این اعلام‌کننده</b><span className={`mt-1 block truncate text-xs font-medium ${publisherLoads.length?'text-slate-500':'text-slate-600'}`}>{publisherSummary}</span></span></span>
+        {publisherLoads.length>0 && <ChevronLeft className="h-5 w-5 shrink-0 text-slate-400"/>}
+      </button>
 
-      <section className="space-y-3">
-        <div className="flex items-center gap-2 px-1 text-[#032E5C]">
-          <Navigation className="h-5 w-5 text-[#FB9817]"/>
-          <h3 className="font-black">بارهای مقصد · مبدأ {selected.to}</h3>
-        </div>
-        {destinationLoads.length ? <div className="space-y-3">
-          {destinationLoads.map(load=><LoadCard key={load.id} load={load} showNewUserBadge={isFirstNewUserAnnouncement(load)} onOpen={()=>{setSelected(load);go('cargo-detail');window.scrollTo({top:0,behavior:'auto'});}} onOffer={()=>requestOffer(load)}/>)}
-        </div> : <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-4 text-center text-sm font-medium text-slate-500">در حال حاضر بار خروجی دیگری از {selected.to} ثبت نشده است.</div>}
-      </section>
+      <button type="button" onClick={()=>go('destination-loads')} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-right shadow-sm" dir="rtl">
+        <span className="flex min-w-0 items-center gap-2"><Navigation className="h-5 w-5 shrink-0 text-[#FB9817]"/><b className="block text-sm font-black text-[#032E5C]">بارهای مقصد</b></span>
+        <ChevronLeft className="h-5 w-5 shrink-0 text-slate-400"/>
+      </button>
 
       <section className="rounded-2xl border border-red-200 bg-red-50 p-3 text-red-800">
         <div className="flex items-start gap-2">
@@ -1887,6 +1882,7 @@ const ProfilePage = () => <div className="space-y-3">
       </div>}
     </div>;
   })() : <Empty title="بار انتخاب نشده" text="از جستجو یک بار را انتخاب کنید." action={()=>go('search')}/>;
+
 
   const saveContactResult = (loadId:string, status:'agreed'|'declined'|'uncertain'|'carried') => {
     const at = Date.now();
@@ -2022,6 +2018,21 @@ const ProfilePage = () => <div className="space-y-3">
   };
 
   const SimplePage = () => {
+    if (page==='publisher-loads' || page==='destination-loads') {
+      if (!selected) return <Empty title="باری انتخاب نشده" text="برای مشاهده بارها ابتدا یک بار را انتخاب کنید." action={()=>go('search')}/>;
+      const phone = String(selected.phone || '').replace(/[^0-9]/g, '');
+      const items = sortLoadsNewestFirst(loads.filter(load =>
+        load.id !== selected.id && load.status === 'open' &&
+        (page==='publisher-loads'
+          ? phone && String(load.phone || '').replace(/[^0-9]/g, '') === phone
+          : load.from === selected.to)
+      ));
+      const isPublisher = page==='publisher-loads';
+      return <div className="space-y-3">
+        {items.length ? items.map(load=><LoadCard key={load.id} load={load} showNewUserBadge={isFirstNewUserAnnouncement(load)} onOpen={()=>{setSelected(load);go('cargo-detail');window.scrollTo({top:0,behavior:'auto'});}} onOffer={()=>requestOffer(load)}/>) :
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-5 text-center text-sm font-medium text-slate-500">{isPublisher?'این اعلام کننده بار دیگری ثبت نکرده است':'باری یافت نشد'}</div>}
+      </div>;
+    }
     if (page==='features') return <div className="space-y-4">
       <section className="grid grid-cols-2 gap-3">
         <button type="button" onClick={()=>notify('خدمت فروشگاه هنوز به سامانه متصل نشده است.')} className="flex min-h-28 flex-col items-center justify-center gap-2 rounded-2xl border border-orange-200 bg-white p-4 text-center shadow-sm"><Store className="h-7 w-7 text-accent-500"/><b className="text-sm">فروشگاه</b><span className="text-[10px] font-bold text-gray-400">به‌زودی</span></button>
@@ -2499,7 +2510,7 @@ const ProfilePage = () => <div className="space-y-3">
     </div>}
     <main key={page} style={{ viewTransitionName: 'app-page' }} className={`${page === 'profile' ? 'w-full max-w-none mx-0 px-0 pt-1' : 'max-w-lg mx-auto px-4 pt-3'} ${page === 'home' ? 'pb-2 h-[calc(100dvh-8.5rem)] min-h-0 overflow-hidden flex flex-col' : page === 'profile' ? 'h-[calc(100dvh-9.5rem)] min-h-0 w-full max-w-none overflow-hidden flex flex-col px-0 pb-2' : 'pb-24'}`}>
       {pendingContactLoadId && page!=='contact-report' && <button type="button" onClick={()=>{const load=loads.find(l=>l.id===pendingContactLoadId); if(load){setSelected(load);go('contact-report');}}} className="w-full mb-4 rounded-lg border-2 border-amber-200 bg-amber-50 p-4 text-right text-amber-900 shadow-sm"><b className="block">⚠️ این بار هنوز تعیین تکلیف نشده است</b><span className="block text-xs font-bold mt-1">نتیجه تماس را ثبت کنید تا این یادآوری بسته شود.</span></button>}
-      {page==='home' ? <HomePage/> : page==='search' ? <SearchPage/> : page==='profile' ? <AccountHome/> : page==='features' ? SimplePage() : page==='cargo-detail' ? <DetailPage/> : page==='offer-detail' ? <OfferDetailPage/> : page==='verification-intro' ? <VerificationIntroPage/> : page==='verification' ? <VerificationPage/> : page==='vehicle-dashboard' ? SimplePage() : page==='vehicle-select' ? SimplePage() : page==='vehicle' ? SimplePage() : page==='vehicle-loader' ? SimplePage() : page==='trailer-select' ? SimplePage() : page==='jooft-usage' ? SimplePage() : page==='jooft-feature' ? SimplePage() : page==='tak-usage' ? SimplePage() : page==='tak-feature' ? SimplePage() : page==='komionet-usage' ? SimplePage() : page==='komionet-feature' ? SimplePage() : page==='van-usage' ? SimplePage() : page==='van-feature' ? SimplePage() : page==='flatbed-size' ? SimplePage() : page==='report' ? <ViolationReportPage/> : page==='origin-select' ? <LocationSelectPage mode="origin"/> : page==='destination-select' ? <LocationSelectPage mode="destination"/> : page==='nearby-destination-select' ? <LocationSelectPage mode="nearby-destination"/> : page==='nearby-results' ? <NearbyResultsPage/> : page==='destination-all' ? <AllDestinationCitiesPage/> : page==='frequent-route' ? <FrequentRoutePage/> : page==='contact-report' ? <ContactReportPage/> : SimplePage()}
+      {page==='home' ? <HomePage/> : page==='search' ? <SearchPage/> : page==='profile' ? <AccountHome/> : page==='features' ? SimplePage() : page==='cargo-detail' ? <DetailPage/> : page==='publisher-loads' || page==='destination-loads' ? SimplePage() : page==='offer-detail' ? <OfferDetailPage/> : page==='verification-intro' ? <VerificationIntroPage/> : page==='verification' ? <VerificationPage/> : page==='vehicle-dashboard' ? SimplePage() : page==='vehicle-select' ? SimplePage() : page==='vehicle' ? SimplePage() : page==='vehicle-loader' ? SimplePage() : page==='trailer-select' ? SimplePage() : page==='jooft-usage' ? SimplePage() : page==='jooft-feature' ? SimplePage() : page==='tak-usage' ? SimplePage() : page==='tak-feature' ? SimplePage() : page==='komionet-usage' ? SimplePage() : page==='komionet-feature' ? SimplePage() : page==='van-usage' ? SimplePage() : page==='van-feature' ? SimplePage() : page==='flatbed-size' ? SimplePage() : page==='report' ? <ViolationReportPage/> : page==='origin-select' ? <LocationSelectPage mode="origin"/> : page==='destination-select' ? <LocationSelectPage mode="destination"/> : page==='nearby-destination-select' ? <LocationSelectPage mode="nearby-destination"/> : page==='nearby-results' ? <NearbyResultsPage/> : page==='destination-all' ? <AllDestinationCitiesPage/> : page==='frequent-route' ? <FrequentRoutePage/> : page==='contact-report' ? <ContactReportPage/> : SimplePage()}
     </main>
     <BottomNav />
     <Toast message={toast} onClose={()=>setToast('')} />
