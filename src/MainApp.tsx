@@ -377,9 +377,9 @@ export function MainApp() {
   }, []);
   const isFirstNewUserAnnouncement = (load:Load) => {
     if (load.publisherType !== 'کاربر جدید') return false;
-    const publisherPhone = String(load.phone || '').replace(/\\D/g, '');
+    const publisherPhone = String(load.phone || '').replace(/[^0-9]/g, '');
     const publisherLoads = loads.filter(item => {
-      const itemPhone = String(item.phone || '').replace(/\\D/g, '');
+      const itemPhone = String(item.phone || '').replace(/[^0-9]/g, '');
       return publisherPhone ? itemPhone === publisherPhone : item.id === load.id;
     });
     const firstLoad = publisherLoads.reduce<Load | null>((first, item) =>
@@ -1756,10 +1756,10 @@ const ProfilePage = () => <div className="space-y-3">
   </div>;
 
   const DetailPage = () => selected ? (() => {
-    const publisherPhone = String(selected.phone || '').replace(/\\D/g, '');
+    const publisherPhone = String(selected.phone || '').replace(/[^0-9]/g, '');
     const publisherLoads = sortLoadsNewestFirst(loads.filter(load =>
       load.id !== selected.id && load.status === 'open' && publisherPhone &&
-      String(load.phone || '').replace(/\\D/g, '') === publisherPhone
+      String(load.phone || '').replace(/[^0-9]/g, '') === publisherPhone
     ));
     const destinationLoads = sortLoadsNewestFirst(loads.filter(load =>
       load.id !== selected.id && load.status === 'open' && load.from === selected.to
@@ -2020,11 +2020,11 @@ const ProfilePage = () => <div className="space-y-3">
   const SimplePage = () => {
     if (page==='publisher-loads' || page==='destination-loads') {
       if (!selected) return <Empty title="باری انتخاب نشده" text="برای مشاهده بارها ابتدا یک بار را انتخاب کنید." action={()=>go('search')}/>;
-      const phone = String(selected.phone || '').replace(/\\D/g, '');
+      const phone = String(selected.phone || '').replace(/[^0-9]/g, '');
       const items = sortLoadsNewestFirst(loads.filter(load =>
         load.id !== selected.id && load.status === 'open' &&
         (page==='publisher-loads'
-          ? phone && String(load.phone || '').replace(/\\D/g, '') === phone
+          ? phone && String(load.phone || '').replace(/[^0-9]/g, '') === phone
           : load.from === selected.to)
       ));
       const isPublisher = page==='publisher-loads';
