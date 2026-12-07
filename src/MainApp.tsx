@@ -32,7 +32,7 @@ type Load = {
   distance: number; routeDistance: number; description: string; phone: string;
   publishedAt?: number | string; isUrgent?: boolean; isNew?: boolean;
   publisherType?: string; publisherRating?: number; rubari?: boolean; barbari?: boolean; freeCall?: boolean; priceIndex?: number;
-  priceMode?: 'سرویسی' | 'تنی';
+  priceMode?: 'سرویسی' | 'تنی'; acceptOffers?: boolean;
 };
 
 type GeoPoint = { lat:number; lon:number };
@@ -354,6 +354,7 @@ export function MainApp() {
       ...load,
       publishedAt: load.publishedAt ?? Date.now() - demoPublicationAges[index % demoPublicationAges.length] * 60_000,
       priceIndex: load.priceIndex ?? demoPriceIndexes[index % demoPriceIndexes.length],
+      acceptOffers: load.acceptOffers ?? true,
     }));
     try {
       const ownerLoads = JSON.parse(window.localStorage.getItem('logiran-owner-loads-v1') || '[]');
@@ -552,6 +553,11 @@ useEffect(() => { window.localStorage.setItem('bbberah_contact_history_v2', JSON
     };
   }, [pendingContactReturn]);
   const [offerOpen, setOfferOpen] = useState(false);
+  const [safetyInfoOpen, setSafetyInfoOpen] = useState(false);
+  useEffect(() => {
+    if (!safetyInfoOpen) return;
+    return registerBackHandler(() => { setSafetyInfoOpen(false); return true; }, 250);
+  }, [safetyInfoOpen]);
   const [offerDetailLoadId, setOfferDetailLoadId] = useState<string | null>(null);
   const [offerSlider, setOfferSlider] = useState(50);
   const [offerPercent, setOfferPercent] = useState(0);
@@ -969,6 +975,7 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
   const openOfferDetail = (loadId:string) => { setOfferDetailLoadId(loadId); go('offer-detail'); };
 
   const requestOffer = (load:Load) => {
+    if (load.acceptOffers !== true) { notify('صاحب بار دریافت پیشنهاد قیمت را فعال نکرده است.'); return; }
     if (myOffers.some(o => o.loadId === load.id)) {
       notify('برای این بار قبلاً پیشنهاد ارسال شده است. امکان ارسال یا ویرایش دوباره وجود ندارد.');
       go('offers');
@@ -1748,17 +1755,138 @@ const ProfilePage = () => <div className="space-y-3">
     </CardBody></Card>
   </div>;
 
-  const DetailPage = () => selected ? (() => { const commission = Math.round(selected.price * 0.05); return <div className="space-y-4">
-    <Card><CardBody className="p-5"><h2 className="text-xl font-black">{selected.title}</h2><div className="flex items-center gap-4 mt-5" dir="rtl"><div className="flex-1 text-center"><b className="block text-lg">{selected.from}</b><span className="block text-sm font-bold text-gray-500 mt-1">استان {cityProvinceName(selected.from)}</span></div><div className="w-24 relative flex items-center justify-center"><div className="w-full border-t-2 border-dashed border-primary-300"/><div className="absolute flex flex-col items-center bg-white px-1"><Route className="w-5 h-5 text-primary-500 rotate-180"/><span className="text-xs font-black text-primary-700 mt-0.5">{fa(selected.routeDistance)} کیلومتر</span></div></div><div className="flex-1 text-center"><b className="block text-lg">{selected.to}</b><span className="block text-sm font-bold text-gray-500 mt-1">استان {cityProvinceName(selected.to)}</span></div></div></CardBody></Card>
-    <Card><CardBody className="p-5 space-y-4"><h3 className="font-black">جزئیات بار</h3><div className="grid grid-cols-2 gap-3 text-sm">
-      <div className="bg-gray-50 rounded-xl p-3"><div className="w-9 h-9 rounded-xl bg-primary-50 flex items-center justify-center"><Package className="w-5 h-5 text-primary-600"/></div><span className="block text-gray-500 mt-2 text-base font-bold">نوع بار</span><b className="block mt-1 text-base font-black">{selected.type}</b></div>
-      <div className="bg-gray-50 rounded-xl p-3"><div className="w-8 h-8 rounded-xl bg-primary-50 flex items-center justify-center"><Percent className="w-4 h-4 text-primary-600"/></div><span className="block text-gray-500 mt-2 text-base font-bold">کمیسیون لوجیران</span><b className="block mt-1 text-base font-black">{money(commission)} تومان</b></div>
-      <div className="bg-gray-50 rounded-xl p-3"><div className="w-9 h-9 rounded-xl bg-amber-50 flex items-center justify-center"><WeightIcon className="w-5 h-5 text-amber-600"/></div><span className="block text-gray-500 mt-2 text-base font-bold">وزن بار</span><b className="block mt-1 text-base font-black">{fa(selected.weight)} کیلو</b></div>
-      <div className="bg-gray-50 rounded-xl p-3"><div className="w-9 h-9 rounded-xl bg-emerald-50 flex items-center justify-center"><CircleDollarSign className="w-5 h-5 text-emerald-600"/></div><span className="block text-gray-500 mt-2 text-base font-bold">کرایه اعلامی</span><b className="block mt-1 text-base font-black">{money(selected.price)} تومان</b></div>
-    </div><div className="flex items-center gap-3 text-sm"><Clock3 className="w-5 h-5 text-primary-600"/><span>بارگیری: <b>{selected.pickup}</b></span></div><div className="flex items-center gap-3 text-sm"><MapPin className="w-5 h-5 text-primary-600"/><span>تحویل: <b>{selected.delivery}</b></span></div></CardBody></Card>
-    <Card><CardBody className="p-5"><h3 className="font-black">توضیحات</h3><p className="text-sm text-gray-600 mt-2 leading-7">{selected.description}</p></CardBody></Card>
-    <Card><CardBody className="p-5"><div className="flex items-center gap-3"><PhoneCall className="h-6 w-6 shrink-0 text-primary-600" aria-hidden="true"/><div className="min-w-0 flex-1"><span className="block text-sm font-bold text-gray-500">شماره تماس بار</span><a href={identityVerified ? `tel:${selected.phone}` : undefined} onClick={event => { if (!requireIdentityForContact(selected)) event.preventDefault(); }} dir="ltr" className="mt-1 inline-block text-lg font-black text-primary-700">{selected.phone}</a></div></div></CardBody></Card>
-  </div> })() : <Empty title="بار انتخاب نشده" text="از جستجو یک بار را انتخاب کنید." action={()=>go('search')}/>;
+  const DetailPage = () => selected ? (() => {
+    const publisherPhone = String(selected.phone || '').replace(/\\D/g, '');
+    const publisherLoads = sortLoadsNewestFirst(loads.filter(load =>
+      load.id !== selected.id && load.status === 'open' && publisherPhone &&
+      String(load.phone || '').replace(/\\D/g, '') === publisherPhone
+    ));
+    const destinationLoads = sortLoadsNewestFirst(loads.filter(load =>
+      load.id !== selected.id && load.status === 'open' && load.from === selected.to
+    ));
+    const detailRows = [
+      { icon:Package, value:selected.type },
+      { icon:WeightIcon, value:selected.weight ? `${fa(selected.weight)} کیلوگرم` : 'تناژ آزاد' },
+      { icon:Truck, value:selected.vehicle },
+    ];
+    return <div className="space-y-3 pb-32">
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="grid grid-cols-[minmax(0,1fr)_6.5rem_minmax(0,1fr)] items-center gap-2" dir="rtl">
+          <div className="min-w-0 text-center">
+            <MapPin className="mx-auto mb-1 h-5 w-5 text-[#FB9817]"/>
+            <b className="block truncate text-xl font-black text-[#032E5C]">{selected.from}</b>
+            <span className="mt-1 block truncate text-xs font-bold text-slate-500">استان {cityProvinceName(selected.from)}</span>
+          </div>
+          <div className="flex min-w-0 flex-col items-center gap-1">
+            <svg className="h-5 w-full text-[#032E5C]" viewBox="0 0 144 20" fill="none" aria-hidden="true">
+              <path d="M142 10H8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeDasharray="2 3"/>
+              <path d="M8 10L14 5M8 10L14 15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+            <span className="whitespace-nowrap text-xs font-black text-slate-600">{fa(selected.routeDistance)} کیلومتر</span>
+          </div>
+          <div className="min-w-0 text-center">
+            <MapPin className="mx-auto mb-1 h-5 w-5 text-[#07834F]"/>
+            <b className="block truncate text-xl font-black text-[#032E5C]">{selected.to}</b>
+            <span className="mt-1 block truncate text-xs font-bold text-slate-500">استان {cityProvinceName(selected.to)}</span>
+          </div>
+        </div>
+        <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-3 text-sm font-bold text-slate-600">
+          <span className="inline-flex items-center gap-2"><Clock3 className="h-4 w-4 text-[#032E5C]"/> {selected.pickup}</span>
+          <span className="inline-flex items-center gap-2"><Navigation className="h-4 w-4 text-[#032E5C]"/> {selected.delivery}</span>
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="mb-3 flex items-center gap-2 text-[#032E5C]">
+          <CircleDollarSign className="h-5 w-5 text-[#FB9817]"/>
+          <b className="text-sm">کرایه بار</b>
+        </div>
+        <div className="text-center text-2xl font-black text-[#032E5C]">{money(selected.price)} <span className="text-sm">تومان{selected.priceMode === 'تنی' ? ' / تن' : ''}</span></div>
+        <div className="mt-4 grid grid-cols-3 gap-2 border-t border-slate-100 pt-3">
+          {detailRows.map(({icon:Icon,value},index)=><div key={index} className="flex min-w-0 flex-col items-center gap-2 text-center">
+            <Icon className="h-5 w-5 shrink-0 text-[#1769AA]"/>
+            <span className="text-sm font-bold text-slate-700">{value}</span>
+          </div>)}
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="flex items-start gap-3">
+          <FileText className="mt-0.5 h-5 w-5 shrink-0 text-[#1769AA]"/>
+          <p className="min-w-0 whitespace-pre-wrap text-sm font-medium leading-7 text-slate-700">{selected.description || 'توضیحی ثبت نشده است.'}</p>
+        </div>
+      </section>
+
+      <section className="space-y-3">
+        <div className="flex items-center gap-2 px-1 text-[#032E5C]">
+          <User className="h-5 w-5 text-[#FB9817]"/>
+          <h3 className="font-black">بارهای دیگر این اعلام‌کننده</h3>
+        </div>
+        {publisherLoads.length ? <div className="space-y-3">
+          {publisherLoads.map(load=><LoadCard key={load.id} load={load} showNewUserBadge={isFirstNewUserAnnouncement(load)} onOpen={()=>{setSelected(load);go('cargo-detail');window.scrollTo({top:0,behavior:'auto'});}} onOffer={()=>requestOffer(load)}/>)}
+        </div> : <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-4 text-center text-sm font-medium text-slate-500">اعلام بار فعال دیگری از این شماره ثبت نشده است.</div>}
+      </section>
+
+      <section className="space-y-3">
+        <div className="flex items-center gap-2 px-1 text-[#032E5C]">
+          <Navigation className="h-5 w-5 text-[#FB9817]"/>
+          <h3 className="font-black">بارهای مقصد · مبدأ {selected.to}</h3>
+        </div>
+        {destinationLoads.length ? <div className="space-y-3">
+          {destinationLoads.map(load=><LoadCard key={load.id} load={load} showNewUserBadge={isFirstNewUserAnnouncement(load)} onOpen={()=>{setSelected(load);go('cargo-detail');window.scrollTo({top:0,behavior:'auto'});}} onOffer={()=>requestOffer(load)}/>)}
+        </div> : <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-4 text-center text-sm font-medium text-slate-500">در حال حاضر بار خروجی دیگری از {selected.to} ثبت نشده است.</div>}
+      </section>
+
+      <section className="rounded-2xl border border-red-200 bg-red-50 p-3 text-red-800">
+        <div className="flex items-start gap-2">
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0"/>
+          <p className="text-sm font-black leading-6">لوجیران مسئولیتی در مورد تعیین کرایه و پرداخت آن ندارد.</p>
+        </div>
+        <button type="button" onClick={()=>setSafetyInfoOpen(true)} className="mt-2 inline-flex items-center gap-1 text-sm font-black text-[#032E5C] underline underline-offset-4">بیشتر بدانید <ChevronDown className="h-4 w-4"/></button>
+      </section>
+
+      <div className="fixed inset-x-0 z-40 mx-auto max-w-lg px-4" style={{bottom:'calc(72px + env(safe-area-inset-bottom) + 8px)'}}>
+        <div className="grid grid-cols-2 gap-3">
+          <button type="button" onClick={()=>{if(requireIdentityForContact(selected)) window.location.href=`tel:${selected.phone}`;}} className="flex h-12 items-center justify-center gap-2 rounded-xl bg-[#032E5C] px-3 text-base font-black text-white shadow-lg active:scale-[.99]">
+            <PhoneCall className="h-5 w-5"/> تماس
+          </button>
+          <button type="button" disabled={selected.acceptOffers !== true} onClick={()=>requestOffer(selected)} className="flex h-12 items-center justify-center gap-2 rounded-xl bg-[#FB9817] px-3 text-base font-black text-[#032E5C] shadow-lg disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none active:scale-[.99]">
+            <MessageCircle className="h-5 w-5"/> پیشنهاد قیمت
+          </button>
+        </div>
+      </div>
+
+      {safetyInfoOpen && <div className="fixed inset-0 z-[60] bg-black/50" onMouseDown={event=>{if(event.target===event.currentTarget)setSafetyInfoOpen(false);}}>
+        <section dir="rtl" role="dialog" aria-modal="true" aria-labelledby="cargo-safety-title" className="absolute inset-x-0 mx-auto flex max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl" style={{bottom:'calc(72px + env(safe-area-inset-bottom))',maxHeight:'calc(100dvh - 8rem)'}}>
+          <div className="shrink-0 border-b border-slate-100 px-5 pb-3 pt-4">
+            <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-slate-200"/>
+            <div className="flex items-center justify-between gap-3">
+              <h3 id="cargo-safety-title" className="text-lg font-black text-[#032E5C]">نکات مهم و امنیت حمل</h3>
+              <button type="button" onClick={()=>setSafetyInfoOpen(false)} aria-label="بستن" className="grid h-9 w-9 place-items-center rounded-xl bg-slate-100 text-slate-600"><X className="h-5 w-5"/></button>
+            </div>
+          </div>
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-4 pb-6 text-sm leading-7 text-slate-700">
+            <div className="rounded-xl border border-red-200 bg-red-50 p-3 font-black text-red-800">لوجیران مسئولیتی در مورد تعیین کرایه و پرداخت آن ندارد. مبلغ، زمان و شیوه پرداخت را پیش از شروع حمل مستقیماً با صاحب بار توافق کنید.</div>
+            {[
+              ['ShieldCheck','هویت طرف مقابل را بررسی کنید','پیش از توافق، اطلاعات تماس و هویت صاحب بار یا نماینده او را بررسی کنید. کدهای یک‌بارمصرف و اطلاعات ورود حساب خود را در اختیار دیگران نگذارید.'],
+              ['Package','مشخصات محموله را تطبیق دهید','نوع کالا، وزن واقعی، بسته‌بندی، تعداد، شرایط نگهداری و مجازبودن حمل محموله را پیش از بارگیری بررسی کنید.'],
+              ['MapPin','مبدأ، مقصد و زمان‌بندی را قطعی کنید','نشانی دقیق بارگیری و تخلیه، مسئول تحویل، ساعت حضور، هزینه‌های جانبی و شرایط توقف یا معطلی را روشن کنید.'],
+              ['CircleDollarSign','کرایه و پرداخت را شفاف کنید','مبلغ نهایی، واحد کرایه، پیش‌پرداخت احتمالی، زمان تسویه و مدارک پرداخت را مستقیم و مکتوب با طرف معامله مشخص کنید. رسید یا تصویر واریز به‌تنهایی تضمین قطعی پرداخت نیست.'],
+              ['FileText','مدارک حمل را نگه دارید','اطلاعات بار، توافق‌ها، رسیدها، بارنامه و مدارک تحویل را تا پایان تسویه و رفع اختلاف احتمالی نگهداری کنید.'],
+              ['AlertTriangle','در شرایط مشکوک توقف کنید','در صورت مغایرت بار، درخواست غیرعادی برای پرداخت، فشار برای تصمیم فوری یا ابهام در هویت و مدارک، بارگیری را متوقف و موضوع را از مسیرهای رسمی پیگیری کنید.']
+            ].map(([iconName,heading,body])=>{
+              const Icon=iconName==='ShieldCheck'?ShieldCheck:iconName==='Package'?Package:iconName==='MapPin'?MapPin:iconName==='CircleDollarSign'?CircleDollarSign:iconName==='FileText'?FileText:AlertTriangle;
+              return <div key={heading} className="flex items-start gap-3">
+                <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#EEF4FA] text-[#032E5C]"><Icon className="h-5 w-5"/></span>
+                <div><b className="block text-[#032E5C]">{heading}</b><p>{body}</p></div>
+              </div>;
+            })}
+            <p className="border-t border-slate-100 pt-3 text-xs text-slate-500">این موارد یادآوری‌های احتیاطی هستند و جایگزین بررسی اسناد، مقررات حمل‌ونقل یا مشاوره تخصصی نیستند.</p>
+          </div>
+        </section>
+      </div>}
+    </div>;
+  })() : <Empty title="بار انتخاب نشده" text="از جستجو یک بار را انتخاب کنید." action={()=>go('search')}/>;
 
   const saveContactResult = (loadId:string, status:'agreed'|'declined'|'uncertain'|'carried') => {
     const at = Date.now();
