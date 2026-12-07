@@ -115,7 +115,7 @@ function Toast({ message, onClose }: { message:string; onClose:()=>void }) {
   </div>;
 }
 
-function LoadCard({ load, onOpen, onOffer }: { load:Load; onOpen:()=>void; onOffer:()=>void }) {
+function LoadCard({ load, showNewUserBadge = false, onOpen, onOffer }: { load:Load; showNewUserBadge?:boolean; onOpen:()=>void; onOffer:()=>void }) {
   const [, refreshAge] = useState(0);
   useEffect(() => {
     const timer = window.setInterval(() => refreshAge(value => value + 1), 30_000);
@@ -133,8 +133,9 @@ function LoadCard({ load, onOpen, onOffer }: { load:Load; onOpen:()=>void; onOff
     `${fa(Math.floor(ageMinutes / 1440))} روز پیش`;
   const showNew = Number.isFinite(publishedAt) && ageMs >= 0 && ageMs < 60 * 60 * 1000;
   const showUrgent = load.isUrgent === true;
-  const hasIdentity = Boolean(load.publisherType || load.publisherRating != null);
-  const isTogglePublisher = load.publisherType === 'باربری' || load.publisherType === 'کاربر جدید';
+  const publisherLabel = load.publisherType === 'کاربر جدید' && !showNewUserBadge ? 'کاربر' : (load.publisherType || 'کاربر');
+  const hasIdentity = Boolean((load.publisherType === 'کاربر جدید' ? showNewUserBadge : load.publisherType) || load.publisherRating != null);
+  const isTogglePublisher = load.publisherType === 'باربری' || (load.publisherType === 'کاربر جدید' && showNewUserBadge);
   const hasRubari = Boolean(load.rubari);
   return <div className="w-full overflow-hidden rounded-md border border-gray-400 bg-white shadow-sm">
       <div className="flex min-h-11 items-center justify-between gap-2 border-b border-gray-300 bg-primary-50 px-3 py-2.5 text-base font-bold">
@@ -151,7 +152,7 @@ function LoadCard({ load, onOpen, onOffer }: { load:Load; onOpen:()=>void; onOff
         <div className="flex min-w-0 shrink-0 items-center justify-start">
           {hasIdentity && <span className={`inline-flex max-w-full items-center gap-2 whitespace-nowrap rounded-full border py-1 pl-3 pr-1 text-sm font-bold ${isTogglePublisher ? (load.publisherType === 'باربری' ? 'border-[#9CC5F0] bg-[#EAF3FF] text-[#064A91]' : 'border-[#F2B4BC] bg-[#FFF0F1] text-[#B42332]') : 'rounded-xl border-[#B8E5DE] bg-[#EAF8F5] px-3 py-1.5 text-[#087E70]'}`}>
             {isTogglePublisher ? <span className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white ${load.publisherType === 'باربری' ? 'bg-[#064A91]' : 'bg-[#C6283D]'}`}>{load.publisherType === 'باربری' ? <Store className="h-4 w-4" aria-hidden="true"/> : <User className="h-4 w-4" aria-hidden="true"/>}</span> : (load.publisherType === 'باربری' ? <Store className="h-4 w-4 shrink-0" aria-hidden="true"/> : <User className="h-4 w-4 shrink-0" aria-hidden="true"/> )}
-            <span className="truncate">{load.publisherType || 'کاربر'}</span>
+            <span className="truncate">{publisherLabel}</span>
             {load.publisherRating != null && <span className="inline-flex shrink-0 items-center gap-1 border-r border-current/25 pr-2"><Star className="h-3.5 w-3.5 fill-current" aria-hidden="true"/>{fa(load.publisherRating.toFixed(1))}</span>}
           </span>}
         </div>
@@ -373,6 +374,17 @@ export function MainApp() {
     window.addEventListener('storage', syncOwnerLoads);
     return () => window.removeEventListener('storage', syncOwnerLoads);
   }, []);
+  const isFirstNewUserAnnouncement = (load:Load) => {
+    if (load.publisherType !== 'کاربر جدید') return false;
+    const publisherPhone = String(load.phone || '').replace(/\\D/g, '');
+    const publisherLoads = loads.filter(item => {
+      const itemPhone = String(item.phone || '').replace(/\\D/g, '');
+      return publisherPhone ? itemPhone === publisherPhone : item.id === load.id;
+    });
+    const firstLoad = publisherLoads.reduce<Load | null>((first, item) =>
+      !first || loadPublishedTimestamp(item) < loadPublishedTimestamp(first) ? item : first, null);
+    return firstLoad?.id === load.id;
+  };
   const [selected, setSelected] = useState<Load|null>(null);
   const [origin, setOrigin] = useState('');
   const [originText, setOriginText] = useState('');
@@ -1317,7 +1329,7 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
     }));
     return nearbyFiltered.length ? (
       <div className="space-y-3">
-        {nearbyFiltered.map(l=>{return <LoadCard key={l.id} load={l} onOpen={()=>{setSelected(l);go('cargo-detail')}} onOffer={()=>requestOffer(l)}/>;})}
+        {nearbyFiltered.map(l=>{return <LoadCard key={l.id} load={l} showNewUserBadge={isFirstNewUserAnnouncement(l)} onOpen={()=>{setSelected(l);go('cargo-detail')}} onOffer={()=>requestOffer(l)}/>;})}
       </div>
     ) : (
       <Card><CardBody><Empty title="بار مرتبط پیدا نشد" text="برای اطراف این مقصد هنوز باری ثبت نشده است."/></CardBody></Card>
@@ -1344,7 +1356,7 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
     if (searchSubmitted) {
       return filtered.length ? (
         <div className="space-y-3">
-          {filtered.map(l=>{return <LoadCard key={l.id} load={l} onOpen={()=>{setSelected(l);go('cargo-detail')}} onOffer={()=>requestOffer(l)}/>;})}
+          {filtered.map(l=>{return <LoadCard key={l.id} load={l} showNewUserBadge={isFirstNewUserAnnouncement(l)} onOpen={()=>{setSelected(l);go('cargo-detail')}} onOffer={()=>requestOffer(l)}/>;})}
         </div>
       ) : (
         <Card><CardBody><Empty title="بار مرتبط پیدا نشد" text="برای این مسیر هنوز باری ثبت نشده است." action={clearAll}/></CardBody></Card>
@@ -1360,7 +1372,7 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
       : [];
     return routeLoads.length ? (
       <div className="space-y-3">
-        {routeLoads.map(l=>{return <LoadCard key={l.id} load={l} onOpen={()=>{setSelected(l);go('cargo-detail')}} onOffer={()=>requestOffer(l)}/>;})}
+        {routeLoads.map(l=>{return <LoadCard key={l.id} load={l} showNewUserBadge={isFirstNewUserAnnouncement(l)} onOpen={()=>{setSelected(l);go('cargo-detail')}} onOffer={()=>requestOffer(l)}/>;})}
       </div>
     ) : (
       <Card><CardBody><Empty title="بار مرتبط پیدا نشد" text="برای این مسیر هنوز باری ثبت نشده است."/></CardBody></Card>
@@ -1891,7 +1903,7 @@ const ProfilePage = () => <div className="space-y-3">
     </div>;
     if (page==='verification-intro') return <VerificationIntroPage/>;
     if (page==='verification') return <VerificationPage/>;
-    if (page==='nearby') return <div className="space-y-4">{sortLoadsNewestFirst(loads.filter(l=>!l.id.startsWith('s') && l.status==='open' && l.distance<=50)).map(l=>{return <LoadCard key={l.id} load={l} onOpen={()=>{setSelected(l);go('cargo-detail')}} onOffer={()=>requestOffer(l)}/>;})}</div>;
+    if (page==='nearby') return <div className="space-y-4">{sortLoadsNewestFirst(loads.filter(l=>!l.id.startsWith('s') && l.status==='open' && l.distance<=50)).map(l=>{return <LoadCard key={l.id} load={l} showNewUserBadge={isFirstNewUserAnnouncement(l)} onOpen={()=>{setSelected(l);go('cargo-detail')}} onOffer={()=>requestOffer(l)}/>;})}</div>;
     if (page==='calls') return <div className="space-y-5">
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-2"><h2 className="text-base font-black">وضعیت تماس‌ها</h2><span className="rounded-full bg-sky-100 text-sky-800 px-2.5 py-1 text-[11px] font-black">تماس</span></div>
