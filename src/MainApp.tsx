@@ -113,14 +113,22 @@ function LoadCard({ load, onOpen, onOffer }: { load:Load; onOpen:()=>void; onOff
   }, []);
   const publishedAt = load.publishedAt ? new Date(load.publishedAt).getTime() : Number.NaN;
   const ageMs = Date.now() - publishedAt;
+  const ageMinutes = Math.max(0, Math.floor(ageMs / 60_000));
+  const relativePublishedTime = !Number.isFinite(publishedAt) ? '' :
+    ageMinutes < 15 ? 'دقایقی قبل' :
+    ageMinutes < 30 ? 'یک ربع پیش' :
+    ageMinutes < 60 ? 'نیم ساعت پیش' :
+    ageMinutes < 120 ? 'یک ساعت پیش' :
+    ageMinutes < 1440 ? `${fa(Math.floor(ageMinutes / 60))} ساعت پیش` :
+    `${fa(Math.floor(ageMinutes / 1440))} روز پیش`;
   const showNew = Number.isFinite(publishedAt) && ageMs >= 0 && ageMs < 60 * 60 * 1000;
   const showUrgent = load.isUrgent === true;
   const hasIdentity = Boolean(load.publisherType || load.publisherRating != null);
   const hasRubari = Boolean(load.rubari);
   return <div className="w-full overflow-hidden rounded-md border border-gray-400 bg-white shadow-sm">
       <div className="flex min-h-11 items-center justify-between gap-2 border-b border-gray-300 bg-primary-50 px-3 py-2.5 text-base font-bold">
-        <div className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-gray-600" dir="rtl">
-          {Number.isFinite(publishedAt) && <span>انتشار: {new Date(publishedAt).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })}</span>}
+        <div className="flex min-w-0 items-center gap-1.5 text-base font-bold text-gray-700" dir="rtl">
+          {relativePublishedTime && <span>{relativePublishedTime}</span>}
         </div>
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
           {showUrgent && <span className="rounded-md bg-[#C90019] px-2.5 py-1.5 text-sm font-black text-white">فوری</span>}
