@@ -207,12 +207,9 @@ function LoadCard({ load, onOpen, onOffer }: { load:Load; onOpen:()=>void; onOff
       </div>
 
       <div className="px-3 pb-3 pt-2">
-        <div className="mb-2 flex min-h-7 items-center justify-center">
-          {load.freeCall && <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-black text-emerald-800"><PhoneCall className="h-3.5 w-3.5" aria-hidden="true"/>تماس رایگان</span>}
-        </div>
         <button type="button" onClick={onOpen} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#F5A623] px-4 py-3 text-lg font-black text-slate-950 shadow-md shadow-amber-200/60 transition-colors hover:bg-amber-500 active:bg-amber-600">
           <PhoneCall className="h-5 w-5" aria-hidden="true"/>
-          تماس | جزئیات
+          تماس
         </button>
       </div>
     </div>;
