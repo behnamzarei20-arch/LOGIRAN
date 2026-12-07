@@ -138,14 +138,17 @@ function LoadCard({ load, onOpen, onOffer }: { load:Load; onOpen:()=>void; onOff
 
       <div className="flex min-h-12 items-center justify-between gap-2 border-b border-gray-300 px-3 py-2" dir="rtl">
         <div className="flex min-w-0 flex-1 items-center justify-start">
-          {hasIdentity && <span className="inline-flex max-w-full items-center gap-1.5 rounded-xl border border-[#B8E5DE] bg-[#EAF8F5] px-3 py-1.5 text-sm font-bold text-[#087E70]">
-            {load.publisherType === 'باربری' ? <Store className="h-4 w-4 shrink-0" aria-hidden="true"/> : <User className="h-4 w-4 shrink-0" aria-hidden="true"/>}
+          {hasIdentity && <span className={`inline-flex max-w-full items-center text-sm font-bold text-[#087E70] ${load.publisherType === 'کاربر' ? 'gap-1.5 rounded-xl border border-[#B8E5DE] bg-[#EAF8F5] px-3 py-1.5' : 'gap-2 rounded-full border border-[#B8E5DE] bg-[#EAF8F5] py-1 pl-3 pr-1'}`}>
+            {load.publisherType === 'کاربر' ? (load.publisherType === 'باربری' ? <Store className="h-4 w-4 shrink-0" aria-hidden="true"/> : <User className="h-4 w-4 shrink-0" aria-hidden="true"/>) : <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#087E70] text-white">{load.publisherType === 'باربری' ? <Store className="h-4 w-4" aria-hidden="true"/> : <User className="h-4 w-4" aria-hidden="true"/>}</span>}
             <span className="truncate">{load.publisherType || 'کاربر'}</span>
             {load.publisherRating != null && <span className="inline-flex shrink-0 items-center gap-1 border-r border-[#B8E5DE] pr-2"><Star className="h-3.5 w-3.5 fill-current" aria-hidden="true"/>{fa(load.publisherRating.toFixed(1))}</span>}
           </span>}
         </div>
         <div className="flex min-w-0 flex-1 items-center justify-end">
-          {hasRubari && <span className="inline-flex items-center gap-1.5 rounded-xl border border-[#B8E5DE] bg-[#EAF8F5] px-3 py-1.5 text-sm font-bold text-[#087E70]"><Package className="h-4 w-4 shrink-0" aria-hidden="true"/>روباری</span>}
+          {hasRubari && <span className="inline-flex items-center gap-2 rounded-full border border-[#B8E5DE] bg-[#EAF8F5] py-1 pl-3 pr-1 text-sm font-bold text-[#087E70]">
+            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#087E70] text-white"><Package className="h-4 w-4" aria-hidden="true"/></span>
+            روباری
+          </span>}
         </div>
       </div>
 
