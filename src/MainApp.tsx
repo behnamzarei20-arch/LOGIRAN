@@ -210,7 +210,7 @@ function LoadCard({ load, showNewUserBadge = false, onOpen, onOffer }: { load:Lo
       <div className="px-3 pb-3 pt-2">
         <button type="button" onClick={onOpen} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#F5A623] px-4 py-3 text-lg font-black text-slate-950 shadow-md shadow-amber-200/60 transition-colors hover:bg-amber-500 active:bg-amber-600">
           <PhoneCall className="h-5 w-5" aria-hidden="true"/>
-          تماس
+          تماس | جزئیات
         </button>
       </div>
     </div>;
