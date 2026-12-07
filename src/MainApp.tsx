@@ -137,7 +137,7 @@ function LoadCard({ load, onOpen, onOffer }: { load:Load; onOpen:()=>void; onOff
   const isTogglePublisher = load.publisherType === 'باربری' || load.publisherType === 'کاربر جدید';
   const hasRubari = Boolean(load.rubari);
   return <div className="w-full overflow-hidden rounded-md border border-gray-400 bg-white shadow-sm">
-      <div className="flex min-h-11 items-center justify-between gap-2 bg-primary-50 px-3 py-2.5 text-base font-bold">
+      <div className="flex min-h-11 items-center justify-between gap-2 border-b border-gray-300 bg-primary-50 px-3 py-2.5 text-base font-bold">
         <div className="flex min-w-0 items-center gap-1.5 text-base font-bold text-gray-700" dir="rtl">
           {relativePublishedTime && <span>{relativePublishedTime}</span>}
         </div>
@@ -171,7 +171,7 @@ function LoadCard({ load, onOpen, onOffer }: { load:Load; onOpen:()=>void; onOff
         <b className="block text-2xl font-black leading-8 text-gray-950">{money(load.price)} تومان{load.priceMode === 'تنی' ? ' / تن' : ''}</b>
       </div>
 
-      <div className="flex items-center gap-2 px-2.5 py-2" dir="rtl">
+      <div className="flex items-center gap-2 border-b border-gray-300 px-2.5 py-2" dir="rtl">
         <div className="min-w-0 flex-1 text-center">
           <div className="mb-1 flex h-5 items-center justify-center" aria-label="مبدأ">
             <MapPin className="h-5 w-5 text-primary-600" aria-hidden="true"/>
