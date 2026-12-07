@@ -282,12 +282,18 @@ export function MainApp() {
   useEffect(() => {
     let startY = 0;
     let canRefresh = false;
+    const isLoadResultsPage = () => {
+      const currentPage = pageRef.current;
+      return (currentPage === 'search' && searchSubmittedRef.current) ||
+        currentPage === 'nearby' ||
+        currentPage === 'nearby-results' ||
+        currentPage === 'frequent-route';
+    };
     const onTouchStart = (event: TouchEvent) => {
-      if (pageRef.current !== 'home' || event.touches.length !== 1) { canRefresh = false; return; }
+      if (!isLoadResultsPage() || event.touches.length !== 1) { canRefresh = false; return; }
       const target = event.target as HTMLElement | null;
       if (target?.closest('input,textarea,select,button,a,[contenteditable="true"]')) { canRefresh = false; return; }
-      const touch = event.touches[0];
-      startY = touch.clientY;
+      startY = event.touches[0].clientY;
       let node: HTMLElement | null = target;
       canRefresh = true;
       while (node && node !== document.body) {
@@ -302,7 +308,7 @@ export function MainApp() {
       if (!node && (document.scrollingElement?.scrollTop || 0) > 0) canRefresh = false;
     };
     const onTouchEnd = (event: TouchEvent) => {
-      if (!canRefresh || pageRef.current !== 'home' || !event.changedTouches.length) return;
+      if (!canRefresh || !isLoadResultsPage() || !event.changedTouches.length) { canRefresh = false; return; }
       const distance = event.changedTouches[0].clientY - startY;
       canRefresh = false;
       if (distance < 110) return;
@@ -311,7 +317,7 @@ export function MainApp() {
         const ownerLoads = Array.isArray(parsed)
           ? parsed.filter((load: any) => load && typeof load.id === 'string' && load.id.startsWith('owner-'))
           : [];
-        setLoads((current) => [...current.filter(load => !load.id.startsWith('owner-')), ...ownerLoads]);
+        setLoads(current => [...current.filter(load => !load.id.startsWith('owner-')), ...ownerLoads]);
       } catch {
         // Keep the current list if locally stored owner loads cannot be read.
       }
