@@ -1,4 +1,4 @@
-const CACHE_NAME = "logiran-shell-v4";
+const CACHE_NAME = "logiran-shell-v5";
 const APP_PREFIX = "/LOGIRAN/";
 const DRIVER_ENTRY_PATHS = new Set([APP_PREFIX, APP_PREFIX + "index.html"]);
 const DRIVER_ASSET_PREFIX = APP_PREFIX + "assets/";
