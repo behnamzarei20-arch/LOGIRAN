@@ -174,7 +174,7 @@ function LoadCard({ load, onOpen, onOffer }: { load:Load; onOpen:()=>void; onOff
       <div className="flex items-center gap-2 border-b border-gray-300 px-2.5 py-2" dir="rtl">
         <div className="min-w-0 flex-1 text-center">
           <div className="mb-1 flex h-5 items-center justify-center" aria-label="مبدأ">
-            <MapPin className="h-5 w-5 text-primary-600" aria-hidden="true"/>
+            <span className="relative block h-4 w-4 rounded-full border-2 border-current bg-current text-primary-600" aria-hidden="true"><span className="absolute left-1/2 top-1/2 h-[22px] w-[3px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-current"/><span className="absolute left-1/2 top-1/2 h-[3px] w-[22px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-current"/><span className="absolute inset-[3px] z-10 rounded-full bg-white"/></span>
           </div>
           <b className="block truncate text-xl font-extrabold leading-7">{load.from}</b>
           <span className="block text-sm font-bold text-gray-600">استان {cityProvinceName(load.from)}</span>
@@ -187,7 +187,7 @@ function LoadCard({ load, onOpen, onOffer }: { load:Load; onOpen:()=>void; onOff
         </div>
         <div className="min-w-0 flex-1 text-center">
           <div className="mb-1 flex h-5 items-center justify-center" aria-label="مقصد">
-            <span className="relative block h-4 w-4 rounded-full border-2 border-current bg-current text-primary-600" aria-hidden="true"><span className="absolute left-1/2 top-1/2 h-[22px] w-[3px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-current"/><span className="absolute left-1/2 top-1/2 h-[3px] w-[22px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-current"/><span className="absolute inset-[3px] z-10 rounded-full bg-white"/></span>
+            <MapPin className="h-5 w-5 text-primary-600" aria-hidden="true"/>
           </div>
           <b className="block truncate text-xl font-extrabold leading-7">{load.to}</b>
           <span className="block text-sm font-bold text-gray-600">استان {cityProvinceName(load.to)}</span>
