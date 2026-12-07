@@ -69,6 +69,16 @@ const notificationItems = [
 
 const money = (v:number) => new Intl.NumberFormat('fa-IR').format(v);
 const fa = (v:string|number) => String(v).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+const loadPublishedTimestamp = (load:Load) => {
+  if (typeof load.publishedAt === 'number') return load.publishedAt;
+  if (typeof load.publishedAt === 'string') {
+    const timestamp = Date.parse(load.publishedAt);
+    return Number.isFinite(timestamp) ? timestamp : 0;
+  }
+  return 0;
+};
+const sortLoadsNewestFirst = (items:Load[]) =>
+  [...items].sort((a,b) => loadPublishedTimestamp(b) - loadPublishedTimestamp(a));
 const cityProvinceName = (city:string) => {
   for (const province of iranLocations) for (const county of province.counties) if (county.cities.includes(city)) return province.name;
   return '';
@@ -887,7 +897,7 @@ useEffect(() => { window.localStorage.setItem('bbberah_contact_history_v2', JSON
       { enableHighAccuracy:true, timeout:10000, maximumAge:30000 }
     );
   };
-  const filtered = useMemo(() => loads.filter(l => {
+  const filtered = useMemo(() => sortLoadsNewestFirst(loads.filter(l => {
     if (l.status === 'delivered') return false;
     const ol = findCityLocation(l.from), dl = findCityLocation(l.to);
     const originMatch = origin === '__nearby__'
@@ -907,7 +917,7 @@ useEffect(() => { window.localStorage.setItem('bbberah_contact_history_v2', JSON
           ? true
           : !!dl && dl.provinceId === destinationProvince && (!destinationCounty || dl.countyId === destinationCounty);
     return originMatch && destinationMatch;
-  }), [loads, origin, originProvince, originCounty, destination, destinationProvince, destinationCounty, nearbyUserLocation]);
+  })), [loads, origin, originProvince, originCounty, destination, destinationProvince, destinationCounty, nearbyUserLocation]);
   const title:Record<Page,string> = {
     home:'لوجیران', search:'جستجوی بار', nearby:'اطراف من', calls:'تماس‌های من', profile:'پروفایل', features:'امکانات',
     account:'اطلاعات حساب', verification:'احراز هویت', 'verification-intro':'چرا احراز هویت ضروری است؟', vehicle:'خودروی من', 'vehicle-dashboard':'خودروی من', 'vehicle-select':'نوع خودرو', wallet:'اشتراک', transactions:'تراکنش‌ها',
@@ -1265,7 +1275,7 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
   };
 
   const NearbyResultsPage = () => {
-    const nearbyFiltered = loads.filter(l => {
+    const nearbyFiltered = sortLoadsNewestFirst(loads.filter(l => {
       if (l.status === 'delivered') return false;
       if (nearbyLocationStatus !== 'ready' || !nearbyUserLocation || !cityCoordinates[l.from]) return false;
       if (distanceKm(nearbyUserLocation, cityCoordinates[l.from]) > 50) return false;
@@ -1275,7 +1285,7 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
       if (nearbyDestination) return l.to === nearbyDestination;
       if (!nearbyDestinationProvince) return true;
       return !!dl && dl.provinceId === nearbyDestinationProvince && (!nearbyDestinationCounty || dl.countyId === nearbyDestinationCounty);
-    });
+    }));
     return nearbyFiltered.length ? (
       <div className="space-y-3">
         {nearbyFiltered.map(l=>{return <LoadCard key={l.id} load={l} onOpen={()=>{setSelected(l);go('cargo-detail')}} onOffer={()=>requestOffer(l)}/>;})}
@@ -1317,7 +1327,7 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
 
   const FrequentRoutePage = () => {
     const routeLoads = frequentRoute
-      ? loads.filter(l => !l.id.startsWith('s') && l.status !== 'delivered' && l.from === frequentRoute.from && l.to === frequentRoute.to)
+      ? sortLoadsNewestFirst(loads.filter(l => !l.id.startsWith('s') && l.status !== 'delivered' && l.from === frequentRoute.from && l.to === frequentRoute.to))
       : [];
     return routeLoads.length ? (
       <div className="space-y-3">
@@ -1852,7 +1862,7 @@ const ProfilePage = () => <div className="space-y-3">
     </div>;
     if (page==='verification-intro') return <VerificationIntroPage/>;
     if (page==='verification') return <VerificationPage/>;
-    if (page==='nearby') return <div className="space-y-4">{loads.filter(l=>!l.id.startsWith('s') && l.status==='open' && l.distance<=50).sort((a,b)=>a.distance-b.distance).map(l=>{return <LoadCard key={l.id} load={l} onOpen={()=>{setSelected(l);go('cargo-detail')}} onOffer={()=>requestOffer(l)}/>;})}</div>;
+    if (page==='nearby') return <div className="space-y-4">{sortLoadsNewestFirst(loads.filter(l=>!l.id.startsWith('s') && l.status==='open' && l.distance<=50)).map(l=>{return <LoadCard key={l.id} load={l} onOpen={()=>{setSelected(l);go('cargo-detail')}} onOffer={()=>requestOffer(l)}/>;})}</div>;
     if (page==='calls') return <div className="space-y-5">
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-2"><h2 className="text-base font-black">وضعیت تماس‌ها</h2><span className="rounded-full bg-sky-100 text-sky-800 px-2.5 py-1 text-[11px] font-black">تماس</span></div>
