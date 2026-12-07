@@ -1827,9 +1827,9 @@ const ProfilePage = () => <div className="space-y-3">
         {publisherLoads.length>0 && <ChevronLeft className="h-5 w-5 shrink-0 text-slate-400"/>}
       </button>
 
-      <button type="button" onClick={()=>{if(destinationLoads.length)go('destination-loads');}} disabled={!destinationLoads.length} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-right shadow-sm disabled:cursor-default" dir="rtl">
-        <span className="flex min-w-0 items-center gap-2"><Navigation className="h-5 w-5 shrink-0 text-[#FB9817]"/><span className="min-w-0"><b className="block text-sm font-black text-[#032E5C]">بارهای مقصد</b><span className="mt-1 block text-xs font-medium text-slate-500">بارهایی با مبدأ {selected.to}</span></span></span>
-        {destinationLoads.length>0 && <ChevronLeft className="h-5 w-5 shrink-0 text-slate-400"/>}
+      <button type="button" onClick={()=>go('destination-loads')} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-right shadow-sm" dir="rtl">
+        <span className="flex min-w-0 items-center gap-2"><Navigation className="h-5 w-5 shrink-0 text-[#FB9817]"/><b className="block text-sm font-black text-[#032E5C]">بارهای مقصد</b></span>
+        <ChevronLeft className="h-5 w-5 shrink-0 text-slate-400"/>
       </button>
 
       <section className="rounded-2xl border border-red-200 bg-red-50 p-3 text-red-800">
@@ -2030,7 +2030,7 @@ const ProfilePage = () => <div className="space-y-3">
       const isPublisher = page==='publisher-loads';
       return <div className="space-y-3">
         {items.length ? items.map(load=><LoadCard key={load.id} load={load} showNewUserBadge={isFirstNewUserAnnouncement(load)} onOpen={()=>{setSelected(load);go('cargo-detail');window.scrollTo({top:0,behavior:'auto'});}} onOffer={()=>requestOffer(load)}/>) :
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-5 text-center text-sm font-medium text-slate-500">{isPublisher?'این اعلام کننده بار دیگری ثبت نکرده است':`در حال حاضر بار خروجی دیگری از ${selected.to} ثبت نشده است.`}</div>}
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-5 text-center text-sm font-medium text-slate-500">{isPublisher?'این اعلام کننده بار دیگری ثبت نکرده است':'باری یافت نشد'}</div>}
       </div>;
     }
     if (page==='features') return <div className="space-y-4">
