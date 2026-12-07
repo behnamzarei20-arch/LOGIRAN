@@ -283,7 +283,7 @@ export function MainApp() {
     let startY = 0;
     let canRefresh = false;
     const onTouchStart = (event: TouchEvent) => {
-      if (event.touches.length !== 1) { canRefresh = false; return; }
+      if (pageRef.current !== 'home' || event.touches.length !== 1) { canRefresh = false; return; }
       const target = event.target as HTMLElement | null;
       if (target?.closest('input,textarea,select,button,a,[contenteditable="true"]')) { canRefresh = false; return; }
       const touch = event.touches[0];
@@ -302,10 +302,19 @@ export function MainApp() {
       if (!node && (document.scrollingElement?.scrollTop || 0) > 0) canRefresh = false;
     };
     const onTouchEnd = (event: TouchEvent) => {
-      if (!canRefresh || !event.changedTouches.length) return;
+      if (!canRefresh || pageRef.current !== 'home' || !event.changedTouches.length) return;
       const distance = event.changedTouches[0].clientY - startY;
       canRefresh = false;
-      if (distance >= 110) window.location.reload();
+      if (distance < 110) return;
+      try {
+        const parsed = JSON.parse(window.localStorage.getItem('logiran-owner-loads-v1') || '[]');
+        const ownerLoads = Array.isArray(parsed)
+          ? parsed.filter((load: any) => load && typeof load.id === 'string' && load.id.startsWith('owner-'))
+          : [];
+        setLoads((current) => [...current.filter(load => !load.id.startsWith('owner-')), ...ownerLoads]);
+      } catch {
+        // Keep the current list if locally stored owner loads cannot be read.
+      }
     };
     const onTouchCancel = () => { canRefresh = false; };
     document.addEventListener('touchstart', onTouchStart, {passive:true});
