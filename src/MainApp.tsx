@@ -137,7 +137,7 @@ function LoadCard({ load, onOpen, onOffer }: { load:Load; onOpen:()=>void; onOff
   const isTogglePublisher = load.publisherType === 'باربری' || load.publisherType === 'کاربر جدید';
   const hasRubari = Boolean(load.rubari);
   return <div className="w-full overflow-hidden rounded-md border border-gray-400 bg-white shadow-sm">
-      <div className="flex min-h-11 items-center justify-between gap-2 border-b border-gray-300 bg-primary-50 px-3 py-2.5 text-base font-bold">
+      <div className="flex min-h-11 items-center justify-between gap-2 bg-primary-50 px-3 py-2.5 text-base font-bold">
         <div className="flex min-w-0 items-center gap-1.5 text-base font-bold text-gray-700" dir="rtl">
           {relativePublishedTime && <span>{relativePublishedTime}</span>}
         </div>
@@ -147,7 +147,7 @@ function LoadCard({ load, onOpen, onOffer }: { load:Load; onOpen:()=>void; onOff
         </div>
       </div>
 
-      <div className="flex min-h-12 flex-wrap items-center justify-between gap-2 border-b border-gray-300 px-3 py-2" dir="rtl">
+      <div className="flex min-h-12 flex-wrap items-center justify-between gap-2 px-3 py-2" dir="rtl">
         <div className="flex min-w-0 items-center justify-start">
           {hasIdentity && <span className={`inline-flex max-w-full items-center gap-2 rounded-full border py-1 pl-3 pr-1 text-sm font-bold ${isTogglePublisher ? (load.publisherType === 'باربری' ? 'border-[#9CC5F0] bg-[#EAF3FF] text-[#064A91]' : 'border-[#F2B4BC] bg-[#FFF0F1] text-[#B42332]') : 'rounded-xl border-[#B8E5DE] bg-[#EAF8F5] px-3 py-1.5 text-[#087E70]'}`}>
             {isTogglePublisher ? <span className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white ${load.publisherType === 'باربری' ? 'bg-[#064A91]' : 'bg-[#C6283D]'}`}>{load.publisherType === 'باربری' ? <Store className="h-4 w-4" aria-hidden="true"/> : <User className="h-4 w-4" aria-hidden="true"/>}</span> : (load.publisherType === 'باربری' ? <Store className="h-4 w-4 shrink-0" aria-hidden="true"/> : <User className="h-4 w-4 shrink-0" aria-hidden="true"/> )}
@@ -167,11 +167,11 @@ function LoadCard({ load, onOpen, onOffer }: { load:Load; onOpen:()=>void; onOff
         </div>
       </div>
 
-      <div className="border-b border-gray-300 py-2 text-center">
+      <div className="py-2 text-center">
         <b className="block text-2xl font-black leading-8 text-gray-950">{money(load.price)} تومان{load.priceMode === 'تنی' ? ' / تن' : ''}</b>
       </div>
 
-      <div className="flex items-center gap-2 border-b border-gray-300 px-2.5 py-2" dir="rtl">
+      <div className="flex items-center gap-2 px-2.5 py-2" dir="rtl">
         <div className="min-w-0 flex-1 text-center">
           <div className="mb-1 flex h-5 items-center justify-center" aria-label="مبدأ">
             <MapPin className="h-5 w-5 text-primary-600" aria-hidden="true"/>
