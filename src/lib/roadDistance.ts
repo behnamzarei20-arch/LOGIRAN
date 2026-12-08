@@ -2,9 +2,12 @@ import { iranLocations } from '@/data/iranLocations';
 
 type GeoPoint = { lat: number; lon: number };
 type PhotonFeature = { geometry?: { coordinates?: [number, number] }; properties?: { countrycode?: string; name?: string; city?: string } };
+type CachedRoute = { key: string; km: number; savedAt: number };
 
 const GEO_CACHE_KEY = 'logiran-city-coordinates-v1';
 const ROUTE_CACHE_KEY = 'logiran-road-distances-v1';
+const ROUTE_DB_NAME = 'logiran-road-distance-cache';
+const ROUTE_STORE_NAME = 'routes';
 const normalize = (value: string) => value.replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/\s+/g, '').trim();
 
 const provinceForCity = (city: string) => {
@@ -23,6 +26,57 @@ function readCache<T>(key: string): Record<string, T> {
 function writeCache<T>(key: string, value: Record<string, T>) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* Storage may be unavailable. */ }
 }
+
+let routeDbPromise: Promise<IDBDatabase | null> | undefined;
+function openRouteDatabase(): Promise<IDBDatabase | null> {
+  if (routeDbPromise) return routeDbPromise;
+  routeDbPromise = new Promise(resolve => {
+    if (typeof indexedDB === 'undefined') { resolve(null); return; }
+    try {
+      const request = indexedDB.open(ROUTE_DB_NAME, 1);
+      request.onupgradeneeded = () => {
+        const database = request.result;
+        if (!database.objectStoreNames.contains(ROUTE_STORE_NAME)) {
+          database.createObjectStore(ROUTE_STORE_NAME, { keyPath: 'key' });
+        }
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => resolve(null);
+      request.onblocked = () => resolve(null);
+    } catch { resolve(null); }
+  });
+  return routeDbPromise;
+}
+
+async function readStoredRoute(key: string): Promise<CachedRoute | null> {
+  const database = await openRouteDatabase();
+  if (!database) return null;
+  return new Promise(resolve => {
+    try {
+      const request = database.transaction(ROUTE_STORE_NAME, 'readonly').objectStore(ROUTE_STORE_NAME).get(key);
+      request.onsuccess = () => {
+        const value = request.result as CachedRoute | undefined;
+        resolve(value && Number.isFinite(value.km) && value.km >= 0 ? value : null);
+      };
+      request.onerror = () => resolve(null);
+    } catch { resolve(null); }
+  });
+}
+
+async function storeRoute(route: CachedRoute): Promise<boolean> {
+  const database = await openRouteDatabase();
+  if (!database) return false;
+  return new Promise(resolve => {
+    try {
+      const transaction = database.transaction(ROUTE_STORE_NAME, 'readwrite');
+      transaction.objectStore(ROUTE_STORE_NAME).put(route);
+      transaction.oncomplete = () => resolve(true);
+      transaction.onerror = () => resolve(false);
+      transaction.onabort = () => resolve(false);
+    } catch { resolve(false); }
+  });
+}
+
 async function fetchJson<T>(url: string): Promise<T> {
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), 12_000);
@@ -54,13 +108,23 @@ async function cityCoordinates(city: string): Promise<GeoPoint> {
   return point;
 }
 
-/** Road distance between mapped city centres, not straight-line distance. */
+/** Road distance between mapped city centres, cached persistently for offline reuse. */
 export async function getRoadDistanceKm(fromCity: string, toCity: string): Promise<number> {
   if (normalize(fromCity) === normalize(toCity)) return 0;
   const routeKey = `${normalize(fromCity)}>${normalize(toCity)}`;
-  const routes = readCache<{ km: number; savedAt: number }>(ROUTE_CACHE_KEY);
-  const cached = routes[routeKey];
-  if (cached && Date.now() - cached.savedAt < 30 * 24 * 60 * 60 * 1000) return cached.km;
+
+  // IndexedDB is persistent, asynchronous, and much better suited to a growing route table than localStorage.
+  const storedRoute = await readStoredRoute(routeKey);
+  if (storedRoute) return storedRoute.km;
+
+  // Migrate a still-valid entry from the previous localStorage cache when present.
+  const legacyRoutes = readCache<{ km: number; savedAt: number }>(ROUTE_CACHE_KEY);
+  const legacyRoute = legacyRoutes[routeKey];
+  if (legacyRoute && Date.now() - legacyRoute.savedAt < 30 * 24 * 60 * 60 * 1000) {
+    await storeRoute({ key: routeKey, km: legacyRoute.km, savedAt: legacyRoute.savedAt });
+    return legacyRoute.km;
+  }
+
   const [from, to] = await Promise.all([cityCoordinates(fromCity), cityCoordinates(toCity)]);
   const coordinates = `${from.lon},${from.lat};${to.lon},${to.lat}`;
   const result = await fetchJson<{ code?: string; routes?: { distance?: number }[] }>(
@@ -69,7 +133,10 @@ export async function getRoadDistanceKm(fromCity: string, toCity: string): Promi
   const meters = result.routes?.[0]?.distance;
   if (result.code !== 'Ok' || !Number.isFinite(meters) || !meters || meters <= 0) throw new Error('No road route found');
   const km = Math.round(meters / 1000);
-  routes[routeKey] = { km, savedAt: Date.now() };
-  writeCache(ROUTE_CACHE_KEY, routes);
+  const saved = await storeRoute({ key: routeKey, km, savedAt: Date.now() });
+  if (!saved) {
+    legacyRoutes[routeKey] = { km, savedAt: Date.now() };
+    writeCache(ROUTE_CACHE_KEY, legacyRoutes);
+  }
   return km;
 }
