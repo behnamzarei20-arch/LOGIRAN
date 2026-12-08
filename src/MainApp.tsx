@@ -1765,9 +1765,9 @@ const ProfilePage = () => <div className="space-y-3">
       load.id !== selected.id && load.status === 'open' && load.from === selected.to
     ));
     const detailRows = [
-      { icon:Package, label:'نوع کالا', value:selected.type },
-      { icon:WeightIcon, label:'وزن', value:selected.weight ? `${fa(selected.weight)} کیلوگرم` : 'تناژ آزاد' },
-      { icon:Truck, label:'نوع ناوگان', value:selected.vehicle },
+      { icon:Package, value:selected.type },
+      { icon:WeightIcon, value:selected.weight ? `${fa(selected.weight)} کیلوگرم` : 'تناژ آزاد' },
+      { icon:Truck, value:selected.vehicle },
     ];
     const publisherTypes = [...new Set(publisherLoads.map(load=>load.type))];
     const publisherSummary = publisherLoads.length
@@ -1780,73 +1780,71 @@ const ProfilePage = () => <div className="space-y-3">
             <div className="mb-1 flex h-6 items-center justify-center" aria-label="مبدأ">
               <span className="relative block h-4 w-4 rounded-full border-2 border-[#FB9817] bg-[#FB9817]" aria-hidden="true"><span className="absolute inset-[3px] z-10 rounded-full bg-white"/></span>
             </div>
-            <b className="block truncate text-xl font-black text-[#032E5C]">{selected.from}</b>
-            <span className="mt-1 block truncate text-xs font-bold text-slate-500">استان {cityProvinceName(selected.from)}</span>
+            <b className="block truncate text-xl font-black text-black">{selected.from}</b>
+            <span className="mt-1 block truncate text-xs font-bold text-black">استان {cityProvinceName(selected.from)}</span>
           </div>
           <div className="flex min-w-0 flex-col items-center gap-1">
-            <svg className="h-5 w-full text-[#032E5C]" viewBox="0 0 144 20" fill="none" aria-hidden="true">
+            <svg className="h-5 w-full text-[#FB9817]" viewBox="0 0 144 20" fill="none" aria-hidden="true">
               <path d="M142 10H8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeDasharray="2 3"/>
               <path d="M8 10L14 5M8 10L14 15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
-            <span className="whitespace-nowrap text-xs font-black text-slate-600">{fa(selected.routeDistance)} کیلومتر</span>
+            <span className="whitespace-nowrap text-xs font-black text-black">{fa(selected.routeDistance)} کیلومتر</span>
           </div>
           <div className="min-w-0 text-center">
-            <MapPin className="mx-auto mb-1 h-5 w-5 text-[#07834F]"/>
-            <b className="block truncate text-xl font-black text-[#032E5C]">{selected.to}</b>
-            <span className="mt-1 block truncate text-xs font-bold text-slate-500">استان {cityProvinceName(selected.to)}</span>
+            <MapPin className="mx-auto mb-1 h-5 w-5 text-[#FB9817]"/>
+            <b className="block truncate text-xl font-black text-black">{selected.to}</b>
+            <span className="mt-1 block truncate text-xs font-bold text-black">استان {cityProvinceName(selected.to)}</span>
           </div>
         </div>
         <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-100 pt-3" dir="rtl">
-          <span className="inline-flex items-center gap-2 text-sm font-black text-[#032E5C]"><CircleDollarSign className="h-5 w-5 text-[#FB9817]"/> کرایه</span>
-          <b className="text-lg font-black tabular-nums text-[#032E5C]">{money(selected.price)} <span className="text-xs">تومان{selected.priceMode === 'تنی' ? ' / تن' : ''}</span></b>
+          <span className="inline-flex items-center gap-2 text-sm font-black text-black"><CircleDollarSign className="h-5 w-5 text-[#FB9817]"/> کرایه</span>
+          <b className="block text-2xl font-black leading-8 tabular-nums text-gray-950">{money(selected.price)} <span className="text-xs">تومان{selected.priceMode === 'تنی' ? ' / تن' : ''}</span></b>
         </div>
       </section>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
         <div className="grid grid-cols-3 gap-2" dir="rtl">
-          {detailRows.map(({icon:Icon,label,value})=><div key={label} className="flex min-w-0 flex-col items-center gap-1.5 text-center">
-            <Icon className="h-5 w-5 shrink-0 text-[#1769AA]"/>
-            <span className="text-xs font-bold text-slate-500">{label}</span>
-            <b className="w-full break-words text-sm font-black text-slate-800">{value}</b>
+          {detailRows.map(({icon:Icon,value},index)=><div key={index} className="flex min-w-0 flex-col items-center gap-1.5 text-center">
+            <Icon className="h-5 w-5 shrink-0 text-[#FB9817]"/>
+            <b className="w-full break-words text-sm font-black text-black">{value}</b>
           </div>)}
         </div>
       </section>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="flex items-start gap-3" dir="rtl">
-          <FileText className="mt-0.5 h-5 w-5 shrink-0 text-[#1769AA]"/>
+          <FileText className="mt-0.5 h-5 w-5 shrink-0 text-[#FB9817]"/>
           <div className="min-w-0">
-            <b className="mb-1 block text-sm font-black text-[#032E5C]">توضیحات</b>
-            <p className="whitespace-pre-wrap text-sm font-medium leading-7 text-slate-700">{selected.description || 'توضیحی ثبت نشده است.'}</p>
+            <p className="whitespace-pre-wrap text-sm font-medium leading-7 text-black">{selected.description || 'توضیحی ثبت نشده است.'}</p>
           </div>
         </div>
       </section>
 
       <button type="button" onClick={()=>{if(publisherLoads.length)go('publisher-loads');}} disabled={!publisherLoads.length} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-right shadow-sm disabled:cursor-default" dir="rtl">
-        <span className="flex min-w-0 items-center gap-2"><User className="h-5 w-5 shrink-0 text-[#FB9817]"/><span className="min-w-0"><b className="block text-sm font-black text-[#032E5C]">بارهای دیگر این اعلام‌کننده</b><span className={`mt-1 block truncate text-xs font-medium ${publisherLoads.length?'text-slate-500':'text-slate-600'}`}>{publisherSummary}</span></span></span>
-        {publisherLoads.length>0 && <ChevronLeft className="h-5 w-5 shrink-0 text-slate-400"/>}
+        <span className="flex min-w-0 items-center gap-2"><User className="h-5 w-5 shrink-0 text-[#FB9817]"/><span className="min-w-0"><b className="block text-sm font-black text-black">بارهای دیگر این اعلام‌کننده</b><span className="mt-1 block truncate text-xs font-medium text-black">{publisherSummary}</span></span></span>
+        {publisherLoads.length>0 && <ChevronLeft className="h-5 w-5 shrink-0 text-[#FB9817]"/>}
       </button>
 
       <button type="button" onClick={()=>go('destination-loads')} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-right shadow-sm" dir="rtl">
-        <span className="flex min-w-0 items-center gap-2"><Navigation className="h-5 w-5 shrink-0 text-[#FB9817]"/><b className="block text-sm font-black text-[#032E5C]">بارهای مقصد</b></span>
+        <span className="flex min-w-0 items-center gap-2"><Navigation className="h-5 w-5 shrink-0 text-[#FB9817]"/><b className="block text-sm font-black text-black">بارهای مقصد</b></span>
         <ChevronLeft className="h-5 w-5 shrink-0 text-slate-400"/>
       </button>
 
-      <section className="rounded-2xl border border-red-200 bg-red-50 p-3 text-red-800">
+      <section className="rounded-2xl border border-red-300 bg-red-50 p-3">
         <div className="flex items-start gap-2">
-          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0"/>
-          <p className="text-sm font-black leading-6">لوجیران مسئولیتی در مورد تعیین کرایه و پرداخت آن ندارد.</p>
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#FB9817]"/>
+          <p className="text-sm font-black leading-6 text-[#D00016]">لوجیران مسئولیتی در مورد تعیین کرایه و پرداخت آن ندارد.</p>
         </div>
-        <button type="button" onClick={()=>setSafetyInfoOpen(true)} className="mt-2 inline-flex items-center gap-1 text-sm font-black text-[#032E5C] underline underline-offset-4">بیشتر بدانید <ChevronDown className="h-4 w-4"/></button>
+        <button type="button" onClick={()=>setSafetyInfoOpen(true)} className="mt-2 inline-flex items-center gap-1 text-sm font-black text-black underline underline-offset-4">بیشتر بدانید <ChevronDown className="h-4 w-4 text-[#FB9817]"/></button>
       </section>
 
-      <div className="fixed inset-x-0 z-40 mx-auto max-w-lg px-4" style={{bottom:'calc(72px + env(safe-area-inset-bottom) + 8px)'}}>
-        <div className="grid grid-cols-2 gap-3">
-          <button type="button" onClick={()=>{if(requireIdentityForContact(selected)) window.location.href=`tel:${selected.phone}`;}} className="flex h-12 items-center justify-center gap-2 rounded-xl bg-[#032E5C] px-3 text-base font-black text-white shadow-lg active:scale-[.99]">
-            <PhoneCall className="h-5 w-5"/> تماس
+      <div className="fixed inset-x-0 z-40 mx-auto w-full max-w-lg px-4" style={{bottom:'calc(72px + env(safe-area-inset-bottom) + 8px)'}}>
+        <div className="flex w-full flex-col gap-2">
+          <button type="button" onClick={()=>{if(requireIdentityForContact(selected)) window.location.href=`tel:${selected.phone}`;}} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#FB9817] px-3 text-base font-black text-black shadow-lg active:scale-[.99]">
+            <span className="grid h-8 w-8 place-items-center rounded-full bg-white"><PhoneCall className="h-5 w-5 text-[#FB9817]"/></span> تماس
           </button>
-          <button type="button" disabled={selected.acceptOffers !== true} onClick={()=>requestOffer(selected)} className="flex h-12 items-center justify-center gap-2 rounded-xl bg-[#FB9817] px-3 text-base font-black text-[#032E5C] shadow-lg disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none active:scale-[.99]">
-            <MessageCircle className="h-5 w-5"/> پیشنهاد قیمت
+          <button type="button" disabled={selected.acceptOffers !== true} onClick={()=>requestOffer(selected)} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#032E5C] px-3 text-base font-black text-white shadow-lg disabled:cursor-not-allowed disabled:opacity-50 active:scale-[.99]">
+            <MessageCircle className="h-5 w-5 text-[#FB9817]"/> پیشنهاد قیمت
           </button>
         </div>
       </div>
@@ -1856,12 +1854,12 @@ const ProfilePage = () => <div className="space-y-3">
           <div className="shrink-0 border-b border-slate-100 px-5 pb-3 pt-4">
             <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-slate-200"/>
             <div className="flex items-center justify-between gap-3">
-              <h3 id="cargo-safety-title" className="text-lg font-black text-[#032E5C]">نکات مهم و امنیت حمل</h3>
-              <button type="button" onClick={()=>setSafetyInfoOpen(false)} aria-label="بستن" className="grid h-9 w-9 place-items-center rounded-xl bg-slate-100 text-slate-600"><X className="h-5 w-5"/></button>
+              <h3 id="cargo-safety-title" className="text-lg font-black text-black">نکات مهم و امنیت حمل</h3>
+              <button type="button" onClick={()=>setSafetyInfoOpen(false)} aria-label="بستن" className="grid h-9 w-9 place-items-center rounded-xl bg-slate-100 text-[#FB9817]"><X className="h-5 w-5"/></button>
             </div>
           </div>
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-4 pb-6 text-sm leading-7 text-slate-700">
-            <div className="rounded-xl border border-red-200 bg-red-50 p-3 font-black text-red-800">لوجیران مسئولیتی در مورد تعیین کرایه و پرداخت آن ندارد. مبلغ، زمان و شیوه پرداخت را پیش از شروع حمل مستقیماً با صاحب بار توافق کنید.</div>
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-4 pb-6 text-sm leading-7 text-black">
+            <div className="rounded-xl border border-red-300 bg-red-50 p-3 font-black text-[#D00016]">لوجیران مسئولیتی در مورد تعیین کرایه و پرداخت آن ندارد. مبلغ، زمان و شیوه پرداخت را پیش از شروع حمل مستقیماً با صاحب بار توافق کنید.</div>
             {[
               ['ShieldCheck','هویت طرف مقابل را بررسی کنید','پیش از توافق، اطلاعات تماس و هویت صاحب بار یا نماینده او را بررسی کنید. کدهای یک‌بارمصرف و اطلاعات ورود حساب خود را در اختیار دیگران نگذارید.'],
               ['Package','مشخصات محموله را تطبیق دهید','نوع کالا، وزن واقعی، بسته‌بندی، تعداد، شرایط نگهداری و مجازبودن حمل محموله را پیش از بارگیری بررسی کنید.'],
@@ -1872,11 +1870,11 @@ const ProfilePage = () => <div className="space-y-3">
             ].map(([iconName,heading,body])=>{
               const Icon=iconName==='ShieldCheck'?ShieldCheck:iconName==='Package'?Package:iconName==='MapPin'?MapPin:iconName==='CircleDollarSign'?CircleDollarSign:iconName==='FileText'?FileText:AlertTriangle;
               return <div key={heading} className="flex items-start gap-3">
-                <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#EEF4FA] text-[#032E5C]"><Icon className="h-5 w-5"/></span>
-                <div><b className="block text-[#032E5C]">{heading}</b><p>{body}</p></div>
+                <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-orange-50 text-[#FB9817]"><Icon className="h-5 w-5"/></span>
+                <div><b className="block text-black">{heading}</b><p>{body}</p></div>
               </div>;
             })}
-            <p className="border-t border-slate-100 pt-3 text-xs text-slate-500">این موارد یادآوری‌های احتیاطی هستند و جایگزین بررسی اسناد، مقررات حمل‌ونقل یا مشاوره تخصصی نیستند.</p>
+            <p className="border-t border-slate-100 pt-3 text-xs text-black">این موارد یادآوری‌های احتیاطی هستند و جایگزین بررسی اسناد، مقررات حمل‌ونقل یا مشاوره تخصصی نیستند.</p>
           </div>
         </section>
       </div>}
