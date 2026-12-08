@@ -1827,7 +1827,7 @@ const ProfilePage = () => <div className="space-y-3">
 
       <button type="button" onClick={()=>go('destination-loads')} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-right shadow-sm" dir="rtl">
         <span className="flex min-w-0 items-center gap-2"><Navigation className="h-5 w-5 shrink-0 text-[#FB9817]"/><b className="block text-sm font-black text-black">بارهای مقصد</b></span>
-        <ChevronLeft className="h-5 w-5 shrink-0 text-slate-400"/>
+        <ChevronLeft className="h-5 w-5 shrink-0 text-[#FB9817]"/>
       </button>
 
       <section className="rounded-2xl border border-red-300 bg-red-50 p-3">
