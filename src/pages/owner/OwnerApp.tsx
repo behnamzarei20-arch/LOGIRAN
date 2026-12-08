@@ -149,7 +149,7 @@ export default function OwnerApp(){
   const back=()=>go('home');
   const publish=async()=>{
     if(publishing)return;
-    if(!phone.trim()||!/^09\\d{9}$/.test(phone.trim())){setNotice('شماره تماس معتبر وارد کنید.');return}
+    if(!phone.trim()||!/^09\d{9}$/.test(phone.trim())){setNotice('شماره تماس معتبر وارد کنید.');return}
     if(!from.trim()||!to.trim()||!goods.trim()||!weight||(!freeWeight&&Number(weight)<=0)||!price||Number(price)<=0){setNotice('مبدأ، مقصد، کالا، وزن و کرایه را کامل کنید.');return}
     setPublishing(true);
     let routeDistance=0;
