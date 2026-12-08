@@ -15,6 +15,7 @@ import { RulesContent } from '@/components/RulesContent';
 import { Card, CardBody } from '@/components/ui/Card';
 import { useAuth } from '@/contexts/AuthContext';
 import { iranLocations } from '@/data/iranLocations';
+import { getRoadDistanceKm } from '@/lib/roadDistance';
 import { readDemoVerificationStatus, writeDemoVerificationStatus, type IdentityVerificationStatus } from '@/features/verification/verificationStatus';
 
 // Web/PWA and iOS WebView use browser history; Android uses the native Back event.
@@ -185,7 +186,7 @@ function LoadCard({ load, showNewUserBadge = false, onOpen, onOffer }: { load:Lo
             <path d="M142 10H8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeDasharray="2 3"/>
             <path d="M8 10L14 5M8 10L14 15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
           </svg>
-          <span className="whitespace-nowrap text-sm font-bold text-gray-600">{fa(load.routeDistance)} کیلومتر</span>
+          <span className="whitespace-nowrap text-sm font-bold text-gray-600">{load.routeDistance > 0 ? `${fa(load.routeDistance)} کیلومتر` : 'مسافت در دسترس نیست'}</span>
         </div>
         <div className="min-w-0 text-center">
           <div className="mb-1 flex h-5 items-center justify-center" aria-label="مقصد">
@@ -375,6 +376,22 @@ export function MainApp() {
     window.addEventListener('storage', syncOwnerLoads);
     return () => window.removeEventListener('storage', syncOwnerLoads);
   }, []);
+  const routeDistanceRequestsRef = useRef(new Set<string>());
+  useEffect(() => {
+    const pending = loads.filter(load => load.routeDistance <= 0 && !routeDistanceRequestsRef.current.has(load.id));
+    if (!pending.length) return;
+    let cancelled = false;
+    pending.forEach(load => routeDistanceRequestsRef.current.add(load.id));
+    void Promise.all(pending.map(async load => {
+      try {
+        const routeDistance = await getRoadDistanceKm(load.from, load.to);
+        if (!cancelled && routeDistance > 0) setLoads(current => current.map(item => item.id === load.id ? { ...item, routeDistance } : item));
+      } catch {
+        // Keep unavailable distances blank rather than showing estimates.
+      }
+    }));
+    return () => { cancelled = true; };
+  }, [loads]);
   const isFirstNewUserAnnouncement = (load:Load) => {
     if (load.publisherType !== 'کاربر جدید') return false;
     const publisherPhone = String(load.phone || '').replace(/[^0-9]/g, '');
@@ -1788,7 +1805,7 @@ const ProfilePage = () => <div className="space-y-3">
               <path d="M142 10H8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeDasharray="2 3"/>
               <path d="M8 10L14 5M8 10L14 15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
-            <span className="whitespace-nowrap text-xs font-black text-black">{fa(selected.routeDistance)} کیلومتر</span>
+            <span className="whitespace-nowrap text-xs font-black text-black">{selected.routeDistance > 0 ? `${fa(selected.routeDistance)} کیلومتر` : 'مسافت در دسترس نیست'}</span>
           </div>
           <div className="min-w-0 text-center">
             <MapPin className="mx-auto mb-1 h-5 w-5 text-[#FB9817]"/>
