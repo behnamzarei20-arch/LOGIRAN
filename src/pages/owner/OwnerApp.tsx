@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { iranLocations } from '@/data/iranLocations';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { dispatchBack, registerBackHandler } from '@/navigation/backManager';
@@ -17,6 +18,66 @@ const money=(v:string|number)=>new Intl.NumberFormat('fa-IR').format(Number(v)||
 const logo=`${import.meta.env.BASE_URL}1000049799.svg`;
 const field='w-full min-w-0 rounded-2xl border border-slate-200 bg-white px-4 py-4 text-right text-base text-slate-800 outline-none transition focus:border-[#FB9817] focus:ring-4 focus:ring-orange-100 placeholder:text-slate-400';
 const label='mb-2 block text-sm font-bold text-slate-600';
+
+
+const ownerCityOptions = iranLocations.flatMap(province =>
+  province.counties.flatMap(county =>
+    county.cities.map(city => ({ city, province: province.name }))
+  )
+);
+const normalizeCitySearch = (value:string) => value
+  .replace(/[يى]/g,'ی')
+  .replace(/ك/g,'ک')
+  .replace(/[ةۀ]/g,'ه')
+  .replace(/[إأآ]/g,'ا')
+  .replace(/[\u200c\u200f\u202a-\u202e]/g,'')
+  .replace(/\s+/g,'');
+
+function OwnerCityAutocomplete({ labelText, value, placeholder, onChange }: {
+  labelText:string; value:string; placeholder:string; onChange:(value:string)=>void;
+}) {
+  const [focused,setFocused]=useState(false);
+  const normalized=normalizeCitySearch(value.trim());
+  const matches=useMemo(()=>{
+    if(!normalized)return [];
+    return ownerCityOptions
+      .filter(option=>normalizeCitySearch(option.city).includes(normalized))
+      .sort((a,b)=>{
+        const aExact=normalizeCitySearch(a.city)===normalized?0:1;
+        const bExact=normalizeCitySearch(b.city)===normalized?0:1;
+        const aPrefix=normalizeCitySearch(a.city).startsWith(normalized)?0:1;
+        const bPrefix=normalizeCitySearch(b.city).startsWith(normalized)?0:1;
+        return aExact-bExact || aPrefix-bPrefix || a.city.localeCompare(b.city,'fa');
+      });
+  },[normalized]);
+  const showMenu=focused && normalized.length>0;
+  return <div className="relative min-w-0">
+    <label className={label}>{labelText}</label>
+    <input
+      className={field}
+      placeholder={placeholder}
+      value={value}
+      onChange={event=>{onChange(event.target.value);setFocused(true);}}
+      onFocus={()=>setFocused(true)}
+      onBlur={()=>setFocused(false)}
+      autoComplete="off"
+      role="combobox"
+      aria-autocomplete="list"
+      aria-expanded={showMenu}
+    />
+    {showMenu&&<div role="listbox" className="absolute inset-x-0 top-full z-40 mt-1 max-h-[264px] overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-xl">
+      {matches.length>0?matches.map((option,index)=><button
+        key={`${option.province}-${option.city}-${index}`}
+        type="button"
+        role="option"
+        aria-selected={false}
+        onMouseDown={event=>event.preventDefault()}
+        onClick={()=>{onChange(option.city);setFocused(false);}}
+        className="flex min-h-11 w-full items-center justify-between gap-3 border-b border-slate-100 px-4 py-2 text-right text-sm font-bold text-slate-800 last:border-b-0 hover:bg-orange-50 active:bg-orange-100"
+      ><span>{option.city}</span><span className="shrink-0 text-xs font-medium text-slate-500">[ {option.province} ]</span></button>):<div className="px-4 py-3 text-center text-sm text-slate-400">شهری با این نام پیدا نشد.</div>}
+    </div>}
+  </div>;
+}
 
 export default function OwnerApp(){
   const [page,setPage]=useState<'home'|'create'|'history'|'profile'|'support'|'notifications'>('home');
@@ -126,7 +187,7 @@ export default function OwnerApp(){
       {page==='create'&&<div className="space-y-5">
         <section className="rounded-2xl bg-white p-4 shadow-sm">
           <label className={label}>شماره تماس جهت هماهنگی</label><input className={field} type="tel" inputMode="tel" dir="ltr" placeholder="09123456789" value={phone} onChange={e=>setPhone(e.target.value)}/>
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2"><div><label className={label}>شهر مبدأ</label><input className={field} placeholder="مثلاً تهران" value={from} onChange={e=>setFrom(e.target.value)}/></div><div><label className={label}>شهر مقصد</label><input className={field} placeholder="مثلاً مشهد" value={to} onChange={e=>setTo(e.target.value)}/></div></div>
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2"><OwnerCityAutocomplete labelText="شهر مبدأ" placeholder="مثلاً تهران" value={from} onChange={setFrom}/><OwnerCityAutocomplete labelText="شهر مقصد" placeholder="مثلاً مشهد" value={to} onChange={setTo}/></div>
         </section>
         <section className="rounded-2xl bg-white p-4 shadow-sm">
           <div className="mb-4 grid grid-cols-2 rounded-2xl bg-slate-100 p-1">{(['روباری','دربستی'] as const).map(x=><button key={x} onClick={()=>setLoadMode(x)} className={`rounded-xl py-3 font-bold ${loadMode===x?'bg-white text-[#032E5C] shadow-sm':'text-slate-500'}`}>{x}</button>)}</div>
