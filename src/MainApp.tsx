@@ -181,13 +181,13 @@ function LoadCard({ load, showNewUserBadge = false, onOpen, onOffer }: { load:Lo
           <b className="block truncate text-xl font-extrabold leading-7">{load.from}</b>
           <span className="block truncate text-sm font-bold text-gray-600">استان {cityProvinceName(load.from)}</span>
         </div>
-        <div className="flex min-w-0 flex-col items-center gap-1">
+        {load.routeDistance > 0 && <div className="flex min-w-0 flex-col items-center gap-1">
           <svg className="h-5 w-full text-primary-700" viewBox="0 0 144 20" fill="none" aria-hidden="true">
             <path d="M142 10H8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeDasharray="2 3"/>
             <path d="M8 10L14 5M8 10L14 15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
           </svg>
-          <span className="whitespace-nowrap text-sm font-bold text-gray-600">{load.routeDistance > 0 ? `${fa(load.routeDistance)} کیلومتر` : 'مسافت در دسترس نیست'}</span>
-        </div>
+          <span className="whitespace-nowrap text-sm font-bold text-gray-600">{fa(load.routeDistance)} کیلومتر</span>
+        </div>}
         <div className="min-w-0 text-center">
           <div className="mb-1 flex h-5 items-center justify-center" aria-label="مقصد">
             <MapPin className="h-5 w-5 text-primary-600" aria-hidden="true"/>
@@ -1799,13 +1799,13 @@ const ProfilePage = () => <div className="space-y-3">
             <b className="block truncate text-xl font-black text-black">{selected.from}</b>
             <span className="mt-1 block truncate text-xs font-bold text-black">استان {cityProvinceName(selected.from)}</span>
           </div>
-          <div className="flex min-w-0 flex-col items-center gap-1">
+          {selected.routeDistance > 0 && <div className="flex min-w-0 flex-col items-center gap-1">
             <svg className="h-5 w-full text-[#FB9817]" viewBox="0 0 144 20" fill="none" aria-hidden="true">
               <path d="M142 10H8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeDasharray="2 3"/>
               <path d="M8 10L14 5M8 10L14 15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
-            <span className="whitespace-nowrap text-xs font-black text-black">{selected.routeDistance > 0 ? `${fa(selected.routeDistance)} کیلومتر` : 'مسافت در دسترس نیست'}</span>
-          </div>
+            <span className="whitespace-nowrap text-xs font-black text-black">{fa(selected.routeDistance)} کیلومتر</span>
+          </div>}
           <div className="min-w-0 text-center">
             <MapPin className="mx-auto mb-1 h-5 w-5 text-[#FB9817]"/>
             <b className="block truncate text-xl font-black text-black">{selected.to}</b>
