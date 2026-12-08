@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { iranLocations } from '@/data/iranLocations';
+import { getRoadDistanceKm } from '@/lib/roadDistance';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { dispatchBack, registerBackHandler } from '@/navigation/backManager';
@@ -140,17 +141,22 @@ export default function OwnerApp(){
   const [pickup,setPickup]=useState('');
   const [urgent,setUrgent]=useState(false);
   const [acceptOffers,setAcceptOffers]=useState(false);
+  const [publishing,setPublishing]=useState(false);
   useEffect(()=>{localStorage.setItem(STORAGE_KEY,JSON.stringify(loads));},[loads]);
   useEffect(()=>{if(!notice)return;const t=window.setTimeout(()=>setNotice(''),2600);return()=>window.clearTimeout(t)},[notice]);
   const activeLoads=useMemo(()=>loads.filter(x=>x.status==='open'),[loads]);
   const go=(next:typeof page)=>{setPage(next);window.scrollTo({top:0,behavior:'smooth'})};
   const back=()=>go('home');
-  const publish=()=>{
+  const publish=async()=>{
+    if(publishing)return;
     if(!phone.trim()||!/^09\d{9}$/.test(phone.trim())){setNotice('شماره تماس معتبر وارد کنید.');return}
     if(!from.trim()||!to.trim()||!goods.trim()||!weight||(!freeWeight&&Number(weight)<=0)||!price||Number(price)<=0){setNotice('مبدأ، مقصد، کالا، وزن و کرایه را کامل کنید.');return}
+    setPublishing(true);
+    let routeDistance=0;
+    try { routeDistance=await getRoadDistanceKm(from.trim(),to.trim()); } catch { /* The load can still be published without a guessed distance. */ }
     const now=Date.now();
-    const item:OwnerLoad={id:`owner-${now}-${Math.random().toString(36).slice(2,7)}`,title:`${goods.trim()} ${from.trim()} به ${to.trim()}`,from:from.trim(),to:to.trim(),type:goods.trim(),vehicle,weight:freeWeight?0:Number(weight)*1000,price:Number(price),pickup:pickup.trim()||'زمان بارگیری با هماهنگی',delivery:'با هماهنگی',status:'open',distance:0,routeDistance:0,description:`${loadMode} · ${priceMode} · ${description.trim()}`,phone:phone.trim(),publishedAt:now,isNew:true,isUrgent:urgent,publisherType:'کاربر جدید',rubari:loadMode==='روباری',barbari:loadMode==='دربستی',freeCall:false,priceIndex:0,priceMode,acceptOffers};
-    localStorage.setItem('logiran-owner-phone-v1',phone.trim());setLoads(prev=>[item,...prev]);setFrom('');setTo('');setGoods('');setWeight('');setPrice('');setDescription('');setPickup('');setFreeWeight(false);setUrgent(false);setAcceptOffers(false);setNotice('اعلام بار ثبت شد و در فهرست بارهای رانندگان قرار گرفت.');go('history');
+    const item:OwnerLoad={id:`owner-${now}-${Math.random().toString(36).slice(2,7)}`,title:`${goods.trim()} ${from.trim()} به ${to.trim()}`,from:from.trim(),to:to.trim(),type:goods.trim(),vehicle,weight:freeWeight?0:Number(weight)*1000,price:Number(price),pickup:pickup.trim()||'زمان بارگیری با هماهنگی',delivery:'با هماهنگی',status:'open',distance:0,routeDistance,description:`${loadMode} · ${priceMode} · ${description.trim()}`,phone:phone.trim(),publishedAt:now,isNew:true,isUrgent:urgent,publisherType:'کاربر جدید',rubari:loadMode==='روباری',barbari:loadMode==='دربستی',freeCall:false,priceIndex:0,priceMode,acceptOffers};
+    localStorage.setItem('logiran-owner-phone-v1',phone.trim());setLoads(prev=>[item,...prev]);setFrom('');setTo('');setGoods('');setWeight('');setPrice('');setDescription('');setPickup('');setFreeWeight(false);setUrgent(false);setAcceptOffers(false);setPublishing(false);setNotice(routeDistance>0?'اعلام بار ثبت شد؛ مسافت جاده‌ای ذخیره شد.':'اعلام بار ثبت شد؛ مسافت مسیر فعلاً در دسترس نیست.');go('history');
   };
   const finish=(id:string)=>{setLoads(prev=>prev.map(x=>x.id===id?{...x,status:'delivered'}:x));setNotice('وضعیت اعلام بار به پایان‌یافته تغییر کرد.');};
   const title=page==='create'?'اعلام بار جدید':page==='history'?'تاریخچه اعلام بار':page==='profile'?'پروفایل صاحب کالا':page==='support'?'پشتیبانی':page==='notifications'?'اعلان‌ها':'';
@@ -204,7 +210,7 @@ export default function OwnerApp(){
           <label className="mt-3 flex items-start gap-3 rounded-xl border border-[#F7D6A5] bg-[#FFF8EC] p-3 text-sm font-bold text-[#7A4A08]"><input type="checkbox" checked={acceptOffers} onChange={e=>setAcceptOffers(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#FB9817]"/><span>اجازه دریافت پیشنهاد قیمت از رانندگان<p className="mt-1 text-xs font-medium leading-5 text-slate-500">با فعال‌کردن این گزینه، رانندگان می‌توانند برای این اعلام بار پیشنهاد قیمت ارسال کنند.</p></span></label>
         </section>
         <section className="rounded-2xl bg-white p-4 shadow-sm"><label className={label}>توضیحات برای راننده</label><textarea className={field+' min-h-28 resize-y'} placeholder="توضیحات تکمیلی بار، شرایط بارگیری و..." value={description} onChange={e=>setDescription(e.target.value)}/></section>
-        <button onClick={publish} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#00A991] text-lg font-black text-white shadow-lg shadow-emerald-100"><Save size={20}/> ثبت اعلام بار</button>
+        <button onClick={publish} disabled={publishing} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#00A991] text-lg font-black text-white shadow-lg shadow-emerald-100 disabled:cursor-wait disabled:opacity-70"><Save size={20}/> {publishing ? "در حال محاسبه مسافت..." : "ثبت اعلام بار"}</button>
       </div>}
       {page==='history'&&<div className="space-y-3">{loads.length===0?<div className="rounded-2xl bg-white p-8 text-center text-slate-500">هنوز اعلام باری ثبت نکرده‌اید.</div>:loads.map(x=><article key={x.id} className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm"><div className="flex items-start justify-between gap-2"><b className="min-w-0 text-base">{x.from} ← {x.to}</b><span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${x.status==='open'?'bg-emerald-50 text-emerald-700':'bg-slate-100 text-slate-500'}`}>{x.status==='open'?'فعال':'پایان‌یافته'}</span></div><p className="mt-2 text-sm text-slate-500">{x.type} · {x.vehicle} · {x.weight?fa(x.weight/1000)+' تن':'تناژ آزاد'}</p><p className="mt-2 font-black text-[#032E5C]">{money(x.price)} تومان</p><p className="mt-1 text-xs text-slate-400">{new Intl.DateTimeFormat('fa-IR',{dateStyle:'medium',timeStyle:'short'}).format(x.publishedAt)}</p>{x.status==='open'&&<button onClick={()=>finish(x.id)} className="mt-3 w-full rounded-xl border border-slate-200 py-2.5 text-sm font-bold text-slate-600">پایان اعلام بار</button>}</article>)}</div>}
       {page==='profile'&&<div className="space-y-4 rounded-2xl bg-white p-4 shadow-sm"><div><label className={label}>نام صاحب کالا / شرکت</label><input className={field} value={name} onChange={e=>setName(e.target.value)} placeholder="نام و نام خانوادگی یا نام شرکت"/></div><div><label className={label}>شماره تماس</label><input className={field} dir="ltr" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="09123456789"/></div><button onClick={()=>{localStorage.setItem('logiran-owner-name-v1',name);localStorage.setItem('logiran-owner-phone-v1',phone);setNotice('پروفایل ذخیره شد.')}} className="w-full rounded-xl bg-[#032E5C] py-3 font-bold text-white">ذخیره اطلاعات</button></div>}
