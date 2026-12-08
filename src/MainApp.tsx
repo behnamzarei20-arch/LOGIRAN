@@ -1797,8 +1797,8 @@ const ProfilePage = () => <div className="space-y-3">
           </div>
         </div>
         <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-100 pt-3" dir="rtl">
-          <span className="inline-flex items-center gap-2 text-sm font-black text-black"><CircleDollarSign className="h-5 w-5 text-[#FB9817]"/> کرایه</span>
-          <b className="block text-2xl font-black leading-8 tabular-nums text-gray-950">{money(selected.price)} <span className="text-xs">تومان{selected.priceMode === 'تنی' ? ' / تن' : ''}</span></b>
+          <span className="inline-flex items-center gap-2 text-sm font-black text-black"><CreditCard className="h-5 w-5 text-[#FB9817]"/> کرایه</span>
+          <b className="block whitespace-nowrap text-2xl font-black leading-8 text-gray-950">{money(selected.price)} <span className="text-lg font-black">تومان{selected.priceMode === 'تنی' ? ' / تن' : ''}</span></b>
         </div>
       </section>
 
@@ -1838,15 +1838,17 @@ const ProfilePage = () => <div className="space-y-3">
         <button type="button" onClick={()=>setSafetyInfoOpen(true)} className="mt-2 inline-flex items-center gap-1 text-sm font-black text-black underline underline-offset-4">بیشتر بدانید <ChevronDown className="h-4 w-4 text-[#FB9817]"/></button>
       </section>
 
-      <div className="fixed inset-x-0 z-40 mx-auto w-full max-w-lg px-4" style={{bottom:'calc(72px + env(safe-area-inset-bottom) + 8px)'}}>
-        <div className="flex w-full flex-col gap-2">
-          <button type="button" onClick={()=>{if(requireIdentityForContact(selected)) window.location.href=`tel:${selected.phone}`;}} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#FB9817] px-3 text-base font-black text-black shadow-lg active:scale-[.99]">
-            <span className="grid h-8 w-8 place-items-center rounded-full bg-white"><PhoneCall className="h-5 w-5 text-[#FB9817]"/></span> تماس
-          </button>
-          <button type="button" disabled={selected.acceptOffers !== true} onClick={()=>requestOffer(selected)} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#032E5C] px-3 text-base font-black text-white shadow-lg disabled:cursor-not-allowed disabled:opacity-50 active:scale-[.99]">
-            <MessageCircle className="h-5 w-5 text-[#FB9817]"/> پیشنهاد قیمت
-          </button>
-        </div>
+      <div className="w-full space-y-2">
+        <button type="button" onClick={()=>{if(requireIdentityForContact(selected)) window.location.href=`tel:${selected.phone}`;}} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#F5A623] px-4 py-3 text-lg font-black text-slate-950 shadow-md shadow-amber-200/60 transition-colors hover:bg-amber-500 active:bg-amber-600">
+          <PhoneCall className="h-5 w-5" aria-hidden="true"/> تماس
+        </button>
+        <button type="button" disabled={selected.acceptOffers !== true} onClick={()=>requestOffer(selected)} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#032E5C] px-4 py-3 text-lg font-black text-white shadow-md transition-colors hover:bg-[#064078] active:bg-[#021F3D] disabled:cursor-not-allowed disabled:opacity-50">
+          <svg className="h-5 w-5 text-[#FB9817]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="3.5" y="5" width="17" height="14" rx="3" stroke="currentColor" strokeWidth="1.8"/>
+            <circle cx="8" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="16" cy="12" r="1" fill="currentColor"/>
+          </svg>
+          پیشنهاد قیمت
+        </button>
       </div>
 
       {safetyInfoOpen && <div className="fixed inset-0 z-[60] bg-black/50" onMouseDown={event=>{if(event.target===event.currentTarget)setSafetyInfoOpen(false);}}>
