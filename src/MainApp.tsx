@@ -15,7 +15,6 @@ import { RulesContent } from '@/components/RulesContent';
 import { Card, CardBody } from '@/components/ui/Card';
 import { useAuth } from '@/contexts/AuthContext';
 import { iranLocations } from '@/data/iranLocations';
-import { getRoadDistanceKm } from '@/lib/roadDistance';
 import { readDemoVerificationStatus, writeDemoVerificationStatus, type IdentityVerificationStatus } from '@/features/verification/verificationStatus';
 
 // Web/PWA and iOS WebView use browser history; Android uses the native Back event.
@@ -376,21 +375,7 @@ export function MainApp() {
     window.addEventListener('storage', syncOwnerLoads);
     return () => window.removeEventListener('storage', syncOwnerLoads);
   }, []);
-  const routeDistanceRequestsRef = useRef(new Set<string>());
-  useEffect(() => {
-    const pending = loads.filter(load => load.routeDistance <= 0 && !routeDistanceRequestsRef.current.has(load.id));
-    if (!pending.length) return;
-    pending.forEach(load => routeDistanceRequestsRef.current.add(load.id));
-    void Promise.all(pending.map(async load => {
-      try {
-        const routeDistance = await getRoadDistanceKm(load.from, load.to);
-        if (routeDistance > 0) setLoads(current => current.map(item => item.id === load.id ? { ...item, routeDistance } : item));
-      } catch {
-        // Keep unavailable distances blank rather than showing estimates.
-      }
-    }));
-    // Requests are allowed to finish independently; IDs prevent duplicate requests.
-  }, [loads]);
+
   const isFirstNewUserAnnouncement = (load:Load) => {
     if (load.publisherType !== 'کاربر جدید') return false;
     const publisherPhone = String(load.phone || '').replace(/[^0-9]/g, '');
