@@ -1,4 +1,5 @@
 import { iranLocations } from '@/data/iranLocations';
+import { getOfflineIntercityDistanceKm } from '@/data/iranIntercityDistances';
 
 type GeoPoint = { lat: number; lon: number };
 type PhotonFeature = { geometry?: { coordinates?: [number, number] }; properties?: { countrycode?: string; name?: string; city?: string } };
@@ -8,7 +9,7 @@ const GEO_CACHE_KEY = 'logiran-city-coordinates-v1';
 const ROUTE_CACHE_KEY = 'logiran-road-distances-v1';
 const ROUTE_DB_NAME = 'logiran-road-distance-cache';
 const ROUTE_STORE_NAME = 'routes';
-const normalize = (value: string) => value.replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/\s+/g, '').trim();
+const normalize = (value: string) => value.trim().replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/[ةۀ]/g, 'ه').replace(/[إأآ]/g, 'ا').replace(/[\u200c\u200f\u202a-\u202e]/g, '').replace(/\s+/g, '');
 
 const provinceForCity = (city: string) => {
   for (const province of iranLocations) for (const county of province.counties) {
@@ -108,35 +109,51 @@ async function cityCoordinates(city: string): Promise<GeoPoint> {
   return point;
 }
 
-/** Road distance between mapped city centres, cached persistently for offline reuse. */
+/** Road distance between city centres. Live OSRM is preferred; the built-in 71-city matrix is the offline fallback. */
 export async function getRoadDistanceKm(fromCity: string, toCity: string): Promise<number> {
   if (normalize(fromCity) === normalize(toCity)) return 0;
   const routeKey = `${normalize(fromCity)}>${normalize(toCity)}`;
+  const reverseRouteKey = `${normalize(toCity)}>${normalize(fromCity)}`;
+  const matrixDistance = getOfflineIntercityDistanceKm(fromCity, toCity)?.distanceKm;
 
-  // IndexedDB is persistent, asynchronous, and much better suited to a growing route table than localStorage.
-  const storedRoute = await readStoredRoute(routeKey);
+  // IndexedDB is persistent and asynchronous, and supports offline reuse.
+  const storedRoute = (await readStoredRoute(routeKey)) || (await readStoredRoute(reverseRouteKey));
   if (storedRoute) return storedRoute.km;
 
   // Migrate a still-valid entry from the previous localStorage cache when present.
   const legacyRoutes = readCache<{ km: number; savedAt: number }>(ROUTE_CACHE_KEY);
-  const legacyRoute = legacyRoutes[routeKey];
+  const legacyRoute = legacyRoutes[routeKey] || legacyRoutes[reverseRouteKey];
   if (legacyRoute && Date.now() - legacyRoute.savedAt < 30 * 24 * 60 * 60 * 1000) {
     await storeRoute({ key: routeKey, km: legacyRoute.km, savedAt: legacyRoute.savedAt });
+    await storeRoute({ key: reverseRouteKey, km: legacyRoute.km, savedAt: legacyRoute.savedAt });
     return legacyRoute.km;
   }
 
-  const [from, to] = await Promise.all([cityCoordinates(fromCity), cityCoordinates(toCity)]);
-  const coordinates = `${from.lon},${from.lat};${to.lon},${to.lat}`;
-  const result = await fetchJson<{ code?: string; routes?: { distance?: number }[] }>(
-    `https://router.project-osrm.org/route/v1/driving/${coordinates}?overview=false&alternatives=false&steps=false`
-  );
-  const meters = result.routes?.[0]?.distance;
-  if (result.code !== 'Ok' || !Number.isFinite(meters) || !meters || meters <= 0) throw new Error('No road route found');
-  const km = Math.round(meters / 1000);
-  const saved = await storeRoute({ key: routeKey, km, savedAt: Date.now() });
-  if (!saved) {
-    legacyRoutes[routeKey] = { km, savedAt: Date.now() };
-    writeCache(ROUTE_CACHE_KEY, legacyRoutes);
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    if (typeof matrixDistance === 'number' && matrixDistance > 0) return matrixDistance;
+    throw new Error('No offline city-centre distance is available for this route');
   }
-  return km;
+
+  try {
+    const [from, to] = await Promise.all([cityCoordinates(fromCity), cityCoordinates(toCity)]);
+    const coordinates = `${from.lon},${from.lat};${to.lon},${to.lat}`;
+    const result = await fetchJson<{ code?: string; routes?: { distance?: number }[] }>(
+      `https://router.project-osrm.org/route/v1/driving/${coordinates}?overview=false&alternatives=false&steps=false`
+    );
+    const meters = result.routes?.[0]?.distance;
+    if (result.code !== 'Ok' || !Number.isFinite(meters) || !meters || meters <= 0) throw new Error('No road route found');
+    const km = Math.round(meters / 1000);
+    const savedAt = Date.now();
+    const savedForward = await storeRoute({ key: routeKey, km, savedAt });
+    await storeRoute({ key: reverseRouteKey, km, savedAt });
+    if (!savedForward) {
+      legacyRoutes[routeKey] = { km, savedAt };
+      legacyRoutes[reverseRouteKey] = { km, savedAt };
+      writeCache(ROUTE_CACHE_KEY, legacyRoutes);
+    }
+    return km;
+  } catch (error) {
+    if (typeof matrixDistance === 'number' && matrixDistance > 0) return matrixDistance;
+    throw error;
+  }
 }
