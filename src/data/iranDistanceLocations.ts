@@ -6166,9 +6166,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "بیدشهر",
     "province": "فارس",
     "county": "اوز",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 27.7578811646,
+    "longitude": 54.0123786926,
+    "coordinateSource": "siolishe/iran-province-city-database-1402",
+    "coordinateSourceName": "بیدشهر / بیدشهر",
+    "coordinateSourceId": "4cd8dca3da8a8b72d5f39786ce8182d456bbffdc:IranProvinceCityDataBase.csv:line-83697",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-07-37-2183",
@@ -6188,9 +6191,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "بلغان",
     "province": "فارس",
     "county": "جویم",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 28.2615451813,
+    "longitude": 53.9799537659,
+    "coordinateSource": "siolishe/iran-province-city-database-1402",
+    "coordinateSourceName": "بلغان / هرم",
+    "coordinateSourceId": "4cd8dca3da8a8b72d5f39786ce8182d456bbffdc:IranProvinceCityDataBase.csv:line-83703",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-08-01-1328",
@@ -6221,9 +6227,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "کشکوییه",
     "province": "کرمان",
     "county": "بافت",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 29.232175827,
+    "longitude": 56.5969924927,
+    "coordinateSource": "siolishe/iran-province-city-database-1402",
+    "coordinateSourceName": "کشکوییه / خبر",
+    "coordinateSourceId": "4cd8dca3da8a8b72d5f39786ce8182d456bbffdc:IranProvinceCityDataBase.csv:line-83962",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-08-02-1330",
@@ -7066,9 +7075,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "دهنو اسلام آباد",
     "province": "کرمان",
     "county": "فهرج",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 28.9478435516,
+    "longitude": 58.8851127625,
+    "coordinateSource": "siolishe/iran-province-city-database-1402",
+    "coordinateSourceName": "دهنو اسلام آباد / نگین كویر",
+    "coordinateSourceId": "4cd8dca3da8a8b72d5f39786ce8182d456bbffdc:IranProvinceCityDataBase.csv:line-84040",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-08-20-1334",
@@ -7132,9 +7144,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "پاسفید",
     "province": "کرمان",
     "county": "فاریاب",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 28.0970840454,
+    "longitude": 57.2282791138,
+    "coordinateSource": "siolishe/iran-province-city-database-1402",
+    "coordinateSourceName": "پاسفید / حور",
+    "coordinateSourceId": "4cd8dca3da8a8b72d5f39786ce8182d456bbffdc:IranProvinceCityDataBase.csv:line-96428",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-08-23-2315",
@@ -7745,9 +7760,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "سده",
     "province": "خراسان رضوی",
     "county": "خواف",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 34.5628662109,
+    "longitude": 60.1442947388,
+    "coordinateSource": "siolishe/iran-province-city-database-1402",
+    "coordinateSourceName": "سده / سلامی",
+    "coordinateSourceId": "4cd8dca3da8a8b72d5f39786ce8182d456bbffdc:IranProvinceCityDataBase.csv:line-6357",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-09-19-2605",
@@ -8331,9 +8349,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "شامکان",
     "province": "خراسان رضوی",
     "county": "ششتمد",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.9595794678,
+    "longitude": 57.7702255249,
+    "coordinateSource": "siolishe/iran-province-city-database-1402",
+    "coordinateSourceName": "شامکان / شامکان",
+    "coordinateSourceId": "4cd8dca3da8a8b72d5f39786ce8182d456bbffdc:IranProvinceCityDataBase.csv:line-6405",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-09-44-2854",
@@ -8509,9 +8530,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "ویست",
     "province": "اصفهان",
     "county": "خوانسار",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 33.2142295837,
+    "longitude": 50.3188705444,
+    "coordinateSource": "siolishe/iran-province-city-database-1402",
+    "coordinateSourceName": "ویست / مرکزی",
+    "coordinateSourceId": "4cd8dca3da8a8b72d5f39786ce8182d456bbffdc:IranProvinceCityDataBase.csv:line-33535",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-10-04-1413",
@@ -10565,9 +10589,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "مالوجه",
     "province": "کردستان",
     "county": "قروه",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.1636009216,
+    "longitude": 47.810043335,
+    "coordinateSource": "siolishe/iran-province-city-database-1402",
+    "coordinateSourceName": "مالوجه / دلبران",
+    "coordinateSourceId": "4cd8dca3da8a8b72d5f39786ce8182d456bbffdc:IranProvinceCityDataBase.csv:line-88141",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-12-05-2426",
@@ -10772,9 +10799,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "علی آباددمق",
     "province": "همدان",
     "county": "ملایر",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 34.2973175049,
+    "longitude": 48.8165473938,
+    "coordinateSource": "siolishe/iran-province-city-database-1402",
+    "coordinateSourceName": "علی آباددمق / جوكار",
+    "coordinateSourceId": "4cd8dca3da8a8b72d5f39786ce8182d456bbffdc:IranProvinceCityDataBase.csv:line-62387",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-13-02-2253",
@@ -12221,9 +12251,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "دشت عباس",
     "province": "ایلام",
     "county": "دهلران",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.6902008057,
+    "longitude": 47.27085495,
+    "coordinateSource": "siolishe/iran-province-city-database-1402",
+    "coordinateSourceName": "دشت عباس / دشت عباس",
+    "coordinateSourceId": "4cd8dca3da8a8b72d5f39786ce8182d456bbffdc:IranProvinceCityDataBase.csv:line-10049",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-16-04-1507",
@@ -13987,9 +14020,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "تنب بزرگ",
     "province": "هرمزگان",
     "county": "ابوموسی",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 25.8834629059,
+    "longitude": 55.0298538208,
+    "coordinateSource": "siolishe/iran-province-city-database-1402",
+    "coordinateSourceName": "تنب بزرگ / تنب",
+    "coordinateSourceId": "4cd8dca3da8a8b72d5f39786ce8182d456bbffdc:IranProvinceCityDataBase.csv:line-90751",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-22-01-1563",
@@ -14507,9 +14543,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "کهورستان",
     "province": "هرمزگان",
     "county": "خمیر",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 26.9512062073,
+    "longitude": 55.5879020691,
+    "coordinateSource": "siolishe/iran-province-city-database-1402",
+    "coordinateSourceName": "کهورستان / کهورستان",
+    "coordinateSourceId": "4cd8dca3da8a8b72d5f39786ce8182d456bbffdc:IranProvinceCityDataBase.csv:line-90683",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-22-11-2004",
@@ -16294,9 +16333,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "القجر",
     "province": "گلستان",
     "county": "مینودشت",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 37.2296600342,
+    "longitude": 55.375087738,
+    "coordinateSource": "siolishe/iran-province-city-database-1402",
+    "coordinateSourceName": "القجر / مركزی",
+    "coordinateSourceId": "4cd8dca3da8a8b72d5f39786ce8182d456bbffdc:IranProvinceCityDataBase.csv:line-91625",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-27-07-1188",
@@ -16670,9 +16712,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "خانلق",
     "province": "خراسان شمالی",
     "county": "شیروان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 37.4015159607,
+    "longitude": 57.9241676331,
+    "coordinateSource": "siolishe/iran-province-city-database-1402",
+    "coordinateSourceName": "خانلق / مركزی",
+    "coordinateSourceId": "4cd8dca3da8a8b72d5f39786ce8182d456bbffdc:IranProvinceCityDataBase.csv:line-12914",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-28-04-1368",
