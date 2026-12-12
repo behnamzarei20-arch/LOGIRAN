@@ -6231,9 +6231,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "دهبکری",
     "province": "کرمان",
     "county": "بم",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 29.05222,
+    "longitude": 57.91,
+    "coordinateSource": "published-city-reference-2026-12-12",
+    "coordinateSourceName": "Dehbekri city, county Bam, coordinate 29°3′8″N 57°54′36″E",
+    "coordinateMatchMethod": "published-city-reference"
   },
   {
     "id": "ir-city-08-03-2339",
@@ -6746,9 +6748,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "چاه مرید",
     "province": "کرمان",
     "county": "کهنوج",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 27.94083,
+    "longitude": 57.55444,
+    "coordinateSource": "published-city-reference-2026-12-12",
+    "coordinateSourceName": "Chah Mored city, county Kahnuj, coordinate 27°56′27″N 57°33′16″E",
+    "coordinateMatchMethod": "published-city-reference"
   },
   {
     "id": "ir-city-08-10-1348",
@@ -7619,9 +7623,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "رادکان",
     "province": "خراسان رضوی",
     "county": "چناران",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.80028,
+    "longitude": 59.01278,
+    "coordinateSource": "published-city-reference-2026-12-12",
+    "coordinateSourceName": "Radkan city, county Chenaran, coordinate 36°48′1″N 59°0′46″E",
+    "coordinateMatchMethod": "published-city-reference"
   },
   {
     "id": "ir-city-09-18-2999",
