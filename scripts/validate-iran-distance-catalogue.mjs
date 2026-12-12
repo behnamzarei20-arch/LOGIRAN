@@ -41,7 +41,7 @@ for (const item of locations) {
     assert(item.coordinateSource === "unmatched", `Unmatched city has a source: ${item.name}`);
   }
 }
-assert(locatedCities >= 1391, `Expected at least 1391 located cities, got ${locatedCities}`);
+assert(locatedCities >= 1404, `Expected at least 1404 located cities, got ${locatedCities}`);
 
 const unresolvedIds = [...unresolvedDocument.matchAll(/`(ir-city-[^\`]+)`/g)].map((match) => match[1]).sort();
 const expectedUnresolvedIds = locations.filter((item) => item.latitude === null).map((item) => item.id).sort();
