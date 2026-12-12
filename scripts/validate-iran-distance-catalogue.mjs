@@ -3,12 +3,7 @@ import { readFileSync } from "node:fs";
 function readArray(path, exportName) {
   const source = readFileSync(path, "utf8");
   const escaped = exportName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const match = source.match(new RegExp(\`(?:export )?const \${escaped}[^=]*=\\s*(\\[[\\s\\S]*\\]);?\\s*$\`));
-
-function readArray(path, exportName) {
-  const source = readFileSync(path, "utf8");
-  const escaped = exportName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const match = source.match(new RegExp());
+  const match = source.match(new RegExp(`(?:export )?const ${escaped}[^=]*=\\s*(\\[[\\s\\S]*\\]);?\\s*$`));
   if (!match) throw new Error(`Could not locate ${exportName} array in ${path}`);
   return JSON.parse(match[1]);
 }
