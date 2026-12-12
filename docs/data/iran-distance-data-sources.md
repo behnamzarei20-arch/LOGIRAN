@@ -7,9 +7,14 @@
 ## مراکز شهرستان و مختصات
 - GeoNames, Iran extract curated on 2026-09-19, distributed in sajaddp/list-of-cities-in-Iran under CC BY 4.0.
 - انتساب لازم: “GeoNames, CC BY 4.0; curated county-seat coordinates via sajaddp/list-of-cities-in-Iran (accessed 2026-12-12).”
-- مخزن مرجع مختصات، مراکز شهرستان را از GeoNames استخراج کرده و فایل‌های county-centers.csv و evidence/verified-center-identities.csv را ارائه می‌کند.
-- برای هویت برخی مراکز، منبع مرجع از بازبینی انسانی و تطبیق با Counties of Iran (CC BY-SA 4.0) و Wikidata (CC0 1.0) استفاده کرده است؛ جزئیات در فایل منبع موجود است.
+- برای هویت برخی مراکز، منبع مرجع از بازبینی انسانی و تطبیق با Counties of Iran (CC BY-SA 4.0) و Wikidata (CC0 1.0) استفاده کرده است.
+
+## بنادر و نقاط حمل‌ونقل
+- فهرست بنادر تجاری PMO از پروفایل Ports and Maritime Organization در IAPH.
+- مختصات و کد نقاط بندری/حمل‌ونقل: UNECE UN/LOCODE, release 2025-1, country list IR.
+- انتساب لازم: “UNECE, UN/LOCODE 2025-1, Iran country list.” مختصات UN/LOCODE نقطه مکان ثبت‌شده است و لزوماً ورودی دقیق محوطه بندر نیست.
+- بندر خشک سلفچگان در UN/LOCODE با عملکرد جاده‌ای و مختصات منتشر شده است؛ این نقطه به‌عنوان مرکز منطقه لجستیکی استفاده شده، نه centroid هندسی محدوده.
 
 ## محدودیت استفاده
 - مختصات GeoNames نقطه‌ای برای مرکز اداری است، نه centroid هندسی و نه ورودی دقیق بندر/شهرک صنعتی.
-- داده‌های مکان و مختصات باید با attribution بالا منتشر شوند. این پروژه کد GPL مخزن sajaddp را کپی نکرده؛ فقط داده‌های enrichment با مجوز CC BY 4.0 و داده‌های MIT را استفاده می‌کند.
+- کد GPL مخزن sajaddp کپی نشده؛ فقط داده‌های enrichment با مجوز CC BY 4.0 و داده‌های MIT استفاده شده‌اند.
