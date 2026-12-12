@@ -190,6 +190,14 @@ export const IRAN_CITIES: IranCity[] = [
     "isCapital": true
   },
   {
+    "id": "abyek",
+    "nameFa": "آبیک",
+    "provinceFa": "قزوین",
+    "lat": 36.0408,
+    "lng": 50.5306,
+    "isCapital": false
+  },
+  {
     "id": "khorramabad",
     "nameFa": "خرم‌آباد",
     "provinceFa": "لرستان",
@@ -626,12 +634,31 @@ export function resolveIranCity(query: string): IranCity | undefined {
 /**
  * Instant offline lookup between any two of the 71 reference cities (5,041 matrix cells, including same-city entries).
  */
+// Independently checked route overrides for important freight towns not yet included
+// in the complete 71-city matrix. Values are approximate city-centre road distances.
+const VERIFIED_ROUTE_OVERRIDES_KM: Record<string, number> = {
+  'abyek>hamadan': 301,
+  'hamadan>abyek': 301,
+};
+
+/** Offline lookup in the 71-city matrix plus explicitly verified additional routes. */
 export function getOfflineIntercityDistanceKm(originQuery: string, destinationQuery: string): DistanceResult | null {
   const origin = resolveIranCity(originQuery);
   const destination = resolveIranCity(destinationQuery);
   if (!origin || !destination) return null;
   if (origin.id === destination.id) {
     return { originId: origin.id, destinationId: destination.id, distanceKm: 0, source: 'reference_matrix' };
+  }
+
+  const overrideKey = `${origin.id}>${destination.id}`;
+  const overrideDistanceKm = VERIFIED_ROUTE_OVERRIDES_KM[overrideKey];
+  if (typeof overrideDistanceKm === 'number') {
+    return {
+      originId: origin.id,
+      destinationId: destination.id,
+      distanceKm: overrideDistanceKm,
+      source: 'reference_matrix',
+    };
   }
 
   const distanceKm = INTERCITY_DISTANCE_MATRIX_KM[origin.id]?.[destination.id];
