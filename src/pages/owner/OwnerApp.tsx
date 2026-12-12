@@ -43,13 +43,27 @@ function OwnerCityAutocomplete({ labelText, value, placeholder, onChange, onLoca
   const matches=useMemo(()=>{
     if(!normalized)return [];
     return ownerCityOptions
-      .filter(option=>normalizeCitySearch(option.city).includes(normalized))
+      // Match the city name as well as its county and province so searches such as
+      // "قزوین" can discover cities like "الوند" in Qazvin province.
+      .filter(option=>
+        normalizeCitySearch(option.city).includes(normalized) ||
+        normalizeCitySearch(option.county).includes(normalized) ||
+        normalizeCitySearch(option.province).includes(normalized)
+      )
       .sort((a,b)=>{
-        const aExact=normalizeCitySearch(a.city)===normalized?0:1;
-        const bExact=normalizeCitySearch(b.city)===normalized?0:1;
-        const aPrefix=normalizeCitySearch(a.city).startsWith(normalized)?0:1;
-        const bPrefix=normalizeCitySearch(b.city).startsWith(normalized)?0:1;
-        return aExact-bExact || aPrefix-bPrefix || a.city.localeCompare(b.city,'fa');
+        const rank=(option:typeof ownerCityOptions[number])=>{
+          const city=normalizeCitySearch(option.city);
+          const county=normalizeCitySearch(option.county);
+          const province=normalizeCitySearch(option.province);
+          if(city===normalized)return 0;
+          if(city.startsWith(normalized))return 1;
+          if(city.includes(normalized))return 2;
+          if(county===normalized)return 3;
+          if(county.startsWith(normalized))return 4;
+          if(province===normalized)return 5;
+          return 6;
+        };
+        return rank(a)-rank(b) || a.city.localeCompare(b.city,'fa');
       });
   },[normalized]);
   const showMenu=focused && normalized.length>0;
