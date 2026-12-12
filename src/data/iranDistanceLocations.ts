@@ -1,12 +1,11 @@
 /**
  * LOGIRAN offline distance location catalogue — candidate dataset.
  * Administrative records: IranCountryDivisions 1404 (MIT).
- * City coordinates: arnpacc/iran-city-coordinates (MIT), including documented Persian orthographic aliases.
- * County-seat coordinates: GeoNames via sajaddp/list-of-cities-in-Iran enrichment, CC BY 4.0.
- * This is not a road-distance matrix. Unmatched coordinates intentionally remain null.
- * See docs/data/iran-distance-location-audit.md and docs/data/iran-distance-data-sources.md.
+ * City coordinates: arnpacc (MIT), SaliBhdr/typhoon-iran-cities (MIT), and GeoNames county-seat fallback (CC BY 4.0).
+ * Coordinates are joined using province + county + normalized city name; unmatched records remain null.
+ * This is not a road-distance matrix. See docs/data/iran-distance-location-audit.md and docs/data/iran-distance-data-sources.md.
  */
-export type IranDistanceLocation = { id:string; sourceId:string; sourceCode:string; name:string; province:string; county:string; latitude:number|null; longitude:number|null; coordinateSource:"arnpacc/iran-city-coordinates"|"geonames-county-center-2026-09-19"|"unmatched"; coordinateSourceName?:string; coordinateMatchMethod?:"orthographic-alias"|"county-seat-fallback" };
+export type IranDistanceLocation = { id:string; sourceId:string; sourceCode:string; name:string; province:string; county:string; latitude:number|null; longitude:number|null; coordinateSource:"arnpacc/iran-city-coordinates"|"geonames-county-center-2026-09-19"|"salibhdr/typhoon-iran-cities"|"unmatched"; coordinateSourceName?:string; coordinateMatchMethod?:"orthographic-alias"|"county-seat-fallback"|"county-scoped-exact-match" };
 export const iranDistanceLocations: IranDistanceLocation[] = [
   {
     "id": "ir-city-00-01-1101",
@@ -48,9 +47,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "کارچان",
     "province": "مرکزی",
     "county": "اراک",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 34.1003203,
+    "longitude": 49.9325663,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "کارچان",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-00-02-1103",
@@ -136,9 +137,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "آوه",
     "province": "مرکزی",
     "county": "ساوه",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 34.7925793,
+    "longitude": 50.4224038,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "آوه",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-00-06-1111",
@@ -213,9 +216,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "شهباز",
     "province": "مرکزی",
     "county": "شازند",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 33.8759385,
+    "longitude": 49.5433616,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "شهباز",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-00-07-2032",
@@ -224,9 +229,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "مهاجران",
     "province": "مرکزی",
     "county": "شازند",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.0764851,
+    "longitude": 48.6161213,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "مهاجران",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-00-09-1115",
@@ -369,9 +376,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "خنجین",
     "province": "مرکزی",
     "county": "فراهان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 34.7562927,
+    "longitude": 49.5320125,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "خنجین",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-00-13-2941",
@@ -380,9 +389,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "تلخاب",
     "province": "مرکزی",
     "county": "فراهان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 34.7136491,
+    "longitude": 49.6485903,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "تلخاب",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-01-01-1117",
@@ -789,9 +800,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "ماکلوان",
     "province": "گیلان",
     "county": "فومن",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 37.1957815,
+    "longitude": 49.1969213,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "ماکلوان",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-01-10-1145",
@@ -1053,9 +1066,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "امامزاده عبدالله",
     "province": "مازندران",
     "county": "آمل",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.410150972,
+    "longitude": 52.305298061,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "امامزاده عبدالله",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-02-01-2875",
@@ -1064,9 +1079,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "بابکان",
     "province": "مازندران",
     "county": "آمل",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.453043326,
+    "longitude": 52.456091286,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "بابکان",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-02-02-2389",
@@ -1295,9 +1312,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "پایین هولار",
     "province": "مازندران",
     "county": "ساری",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.4284939,
+    "longitude": 53.1350757,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "پایین هولار",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-02-07-1006",
@@ -1317,9 +1336,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "فرح آباد",
     "province": "مازندران",
     "county": "ساری",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.7896418,
+    "longitude": 53.1107846,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "فرح آباد",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-02-08-1170",
@@ -1374,9 +1395,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "ارطه",
     "province": "مازندران",
     "county": "قایم شهر",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.4949892,
+    "longitude": 52.9568562,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "ارطه",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-02-14-2396",
@@ -1451,9 +1474,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "کجور",
     "province": "مازندران",
     "county": "نوشهر",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.3843225,
+    "longitude": 51.7273613,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "کجور",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-02-15-1194",
@@ -1495,9 +1520,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "هادی شهر",
     "province": "مازندران",
     "county": "بابلسر",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.6400809,
+    "longitude": 52.6315535,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "هادی شهر",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-02-18-2395",
@@ -1550,9 +1577,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "هچیرود",
     "province": "مازندران",
     "county": "چالوس",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.6879365,
+    "longitude": 51.3452585,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "هچیرود",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-02-20-1192",
@@ -1682,9 +1711,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "طبقده",
     "province": "مازندران",
     "county": "میاندورود",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.762496129,
+    "longitude": 53.200590621,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "طبقده",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-02-26-1177",
@@ -1781,9 +1812,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "خسروشاه",
     "province": "آذربایجان شرقی",
     "county": "تبریز",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 37.9513096,
+    "longitude": 46.0509259,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "خسروشاه",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-03-03-1213",
@@ -1858,9 +1891,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "خداجو(خراجو)",
     "province": "آذربایجان شرقی",
     "county": "مراغه",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 37.3127515,
+    "longitude": 46.5310312,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "خداجو(خراجو)",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-03-07-1227",
@@ -1891,9 +1926,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "بناب مرند",
     "province": "آذربایجان شرقی",
     "county": "مرند",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 38.426932718,
+    "longitude": 45.905890785,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "بناب مرند",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-03-07-2400",
@@ -1968,9 +2005,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "اچاچی",
     "province": "آذربایجان شرقی",
     "county": "میانه",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 37.3954214,
+    "longitude": 47.7951473,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "اچاچی",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-03-11-1234",
@@ -2012,9 +2051,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "خوشه مهر",
     "province": "آذربایجان شرقی",
     "county": "بناب",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 37.3093774,
+    "longitude": 46.1389382,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "خوشه مهر",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-03-13-2295",
@@ -2155,9 +2196,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "داریان",
     "province": "آذربایجان شرقی",
     "county": "شبستر",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 38.2190433,
+    "longitude": 45.6297445,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "داریان",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-03-14-2947",
@@ -2166,9 +2209,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "علیشاه",
     "province": "آذربایجان شرقی",
     "county": "شبستر",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 38.1414545,
+    "longitude": 45.8344186,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "علیشاه",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-03-14-1208",
@@ -2221,9 +2266,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "اربطان",
     "province": "آذربایجان شرقی",
     "county": "هریس",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 38.483672,
+    "longitude": 45.7172541,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "اربطان",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-03-16-1217",
@@ -2320,9 +2367,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "مبارک شهر",
     "province": "آذربایجان شرقی",
     "county": "ملکان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 37.1833254,
+    "longitude": 46.057954,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "مبارک شهر",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-03-21-1202",
@@ -2342,9 +2391,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "تیمورلو",
     "province": "آذربایجان شرقی",
     "county": "آذرشهر",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 37.8054805,
+    "longitude": 45.8995042,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "تیمورلو",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-03-21-1203",
@@ -2397,9 +2448,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "سهند",
     "province": "آذربایجان شرقی",
     "county": "اسکو",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 37.936968255,
+    "longitude": 46.138889412,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "سهند",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-03-23-2145",
@@ -2441,9 +2494,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "جوان قلعه",
     "province": "آذربایجان شرقی",
     "county": "عجب شیر",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 37.4969626,
+    "longitude": 45.9735062,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "جوان قلعه",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-03-25-1222",
@@ -2474,9 +2529,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "لاریجان",
     "province": "آذربایجان شرقی",
     "county": "خدا آفرین",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 39.303986296,
+    "longitude": 47.197781137,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "لاریجان",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-03-26-2944",
@@ -2485,9 +2542,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "عاشقلو",
     "province": "آذربایجان شرقی",
     "county": "خدا آفرین",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 38.986875,
+    "longitude": 46.7003469,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "عاشقلو",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-03-27-2294",
@@ -2595,9 +2654,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "لاجان",
     "province": "آذربایجان غربی",
     "county": "پیرانشهر",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.8084866,
+    "longitude": 45.264528,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "لاجان",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-04-03-1238",
@@ -2628,9 +2689,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "زرآباد",
     "province": "آذربایجان غربی",
     "county": "خوی",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 38.8071305,
+    "longitude": 44.5842985,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "زرآباد",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-04-03-2405",
@@ -2694,9 +2757,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "نلاس",
     "province": "آذربایجان غربی",
     "county": "سردشت",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.263961,
+    "longitude": 45.4941006,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "نلاس",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-04-05-1241",
@@ -2771,9 +2836,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "گوگ تپه",
     "province": "آذربایجان غربی",
     "county": "مهاباد",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 37.5172301,
+    "longitude": 45.1439406,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "گوگ تپه",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-04-08-1251",
@@ -2947,9 +3014,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "نازک علیا",
     "province": "آذربایجان غربی",
     "county": "پلدشت",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 39.0109977,
+    "longitude": 45.058161,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "نازک علیا",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-04-15-1243",
@@ -2969,9 +3038,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "حاجیلار",
     "province": "آذربایجان غربی",
     "county": "چایپاره",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 38.8660061,
+    "longitude": 45.0937168,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "حاجیلار",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-04-16-1237",
@@ -2991,9 +3062,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "مرگنلر",
     "province": "آذربایجان غربی",
     "county": "شوط",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 39.146687131,
+    "longitude": 44.952775153,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "مرگنلر",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-04-17-1244",
@@ -3013,9 +3086,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "یولاگلدی",
     "province": "آذربایجان غربی",
     "county": "شوط",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 39.2840661,
+    "longitude": 44.8171127,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "یولاگلدی",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-04-18-2232",
@@ -3123,9 +3198,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "قلعه",
     "province": "کرمانشاه",
     "county": "کرمانشاه",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 34.373842,
+    "longitude": 45.922587,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "قلعه",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-05-03-2103",
@@ -3145,9 +3222,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "بانوره",
     "province": "کرمانشاه",
     "county": "پاوه",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 34.969993515,
+    "longitude": 46.360530855,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "بانوره",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-05-03-1261",
@@ -3255,9 +3334,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "گودین",
     "province": "کرمانشاه",
     "county": "کنگاور",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 34.5071703,
+    "longitude": 48.079899,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "گودین",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-05-08-1268",
@@ -3299,9 +3380,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "شروینه",
     "province": "کرمانشاه",
     "county": "جوانرود",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 34.828,
+    "longitude": 46.3578,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "شروینه",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-05-10-2414",
@@ -3376,9 +3459,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "میرآباد",
     "province": "کرمانشاه",
     "county": "ثلاث باباجانی",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.4055055,
+    "longitude": 45.3719463,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "میرآباد",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-05-13-2409",
@@ -3411,9 +3496,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "ریجاب",
     "province": "کرمانشاه",
     "county": "دالاهو",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 34.470978552,
+    "longitude": 45.987582591,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "ریجاب",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-05-14-2034",
@@ -3490,9 +3577,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "بیدروبه",
     "province": "خوزستان",
     "county": "اندیمشک",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.7611171,
+    "longitude": 48.2373019,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "بیدروبه",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-06-02-1271",
@@ -3512,9 +3601,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "آزادی",
     "province": "خوزستان",
     "county": "اندیمشک",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.399082876,
+    "longitude": 48.24794784,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "آزادی",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-06-02-2802",
@@ -3523,9 +3614,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "چم گلک",
     "province": "خوزستان",
     "county": "اندیمشک",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.4448307,
+    "longitude": 48.4418611,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "چم گلک",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-06-03-1272",
@@ -3545,9 +3638,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "الهایی",
     "province": "خوزستان",
     "county": "اهواز",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 31.6572507,
+    "longitude": 48.5934229,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "الهایی",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-06-04-1274",
@@ -3622,9 +3717,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "منصوریه",
     "province": "خوزستان",
     "county": "بهبهان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 30.6284232,
+    "longitude": 50.304706,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "منصوریه",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-06-06-2798",
@@ -3633,9 +3730,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "تشان",
     "province": "خوزستان",
     "county": "بهبهان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 30.8259721,
+    "longitude": 50.2026843,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "تشان",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-06-07-1280",
@@ -3710,9 +3809,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "شمس آباد",
     "province": "خوزستان",
     "county": "دزفول",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.2978523,
+    "longitude": 48.4295553,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "شمس آباد",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-06-08-2417",
@@ -3721,9 +3822,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "شهر امام",
     "province": "خوزستان",
     "county": "دزفول",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.219502668,
+    "longitude": 48.434037146,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "شهر امام",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-06-08-2418",
@@ -3754,9 +3857,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "سیاه منصور",
     "province": "خوزستان",
     "county": "دزفول",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.3311531,
+    "longitude": 48.4961792,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "سیاه منصور",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-06-08-2967",
@@ -3765,9 +3870,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "منتظران",
     "province": "خوزستان",
     "county": "دزفول",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.268835668,
+    "longitude": 48.384473902,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "منتظران",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-06-08-2717",
@@ -3798,9 +3905,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "شهیون",
     "province": "خوزستان",
     "county": "دزفول",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.6146622,
+    "longitude": 48.5879958,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "شهیون",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-06-09-1283",
@@ -3831,9 +3940,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "کوت سیدنعیم",
     "province": "خوزستان",
     "county": "دشت آزادگان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 31.456949572,
+    "longitude": 48.383092479,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "کوت سیدنعیم",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-06-09-2796",
@@ -3842,9 +3953,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "ابوحمیظه",
     "province": "خوزستان",
     "county": "دشت آزادگان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 31.5293321,
+    "longitude": 48.2200324,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "ابوحمیظه",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-06-10-1287",
@@ -3864,9 +3977,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "رود زرد ماشین",
     "province": "خوزستان",
     "county": "رامهرمز",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 31.3679475,
+    "longitude": 49.7238066,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "رود زرد ماشین",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-06-10-2921",
@@ -3875,9 +3990,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "سلطان آباد",
     "province": "خوزستان",
     "county": "رامهرمز",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.405159,
+    "longitude": 58.0386871,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "سلطان آباد",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-06-10-1004",
@@ -3908,9 +4025,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "خنافره",
     "province": "خوزستان",
     "county": "شادگان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 30.6326669,
+    "longitude": 48.6331848,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "خنافره",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-06-11-2008",
@@ -3952,9 +4071,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "سرداران",
     "province": "خوزستان",
     "county": "شوشتر",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.017734312,
+    "longitude": 48.792754945,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "سرداران",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-06-12-2714",
@@ -3974,9 +4095,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "عرب حسن",
     "province": "خوزستان",
     "county": "شوشتر",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 31.8332743,
+    "longitude": 48.8961813,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "عرب حسن",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-06-13-1291",
@@ -3996,9 +4119,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "گلگیر",
     "province": "خوزستان",
     "county": "مسجدسلیمان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 31.7647539,
+    "longitude": 49.4983012,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "گلگیر",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-06-13-2930",
@@ -4007,9 +4132,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "عنبر",
     "province": "خوزستان",
     "county": "مسجدسلیمان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.26383533,
+    "longitude": 49.015110034,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "عنبر",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-06-14-1281",
@@ -4040,9 +4167,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "فتح المبین",
     "province": "خوزستان",
     "county": "شوش",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.313844,
+    "longitude": 48.1479421,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "فتح المبین",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-06-15-1273",
@@ -4106,9 +4235,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "میانکوه",
     "province": "خوزستان",
     "county": "امیدیه",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 30.7881413,
+    "longitude": 49.7302405,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "میانکوه",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-06-17-2104",
@@ -4238,9 +4369,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "آبژدان",
     "province": "خوزستان",
     "county": "اندیکا",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.0673857,
+    "longitude": 49.4605989654322,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "آبژدان",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-06-21-2928",
@@ -4249,9 +4382,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "زاووت",
     "province": "خوزستان",
     "county": "اندیکا",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.4039447,
+    "longitude": 49.6886828,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "زاووت",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-06-21-2550",
@@ -4359,9 +4494,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "جولکی",
     "province": "خوزستان",
     "county": "آغاجاری",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 30.8202978,
+    "longitude": 49.8869493,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "جولکی",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-06-27-2790",
@@ -4592,9 +4729,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "رستاق",
     "province": "فارس",
     "county": "داراب",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 26.8873051,
+    "longitude": 53.8620381,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "رستاق",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-07-05-1303",
@@ -4702,9 +4841,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "شهر صدرا",
     "province": "فارس",
     "county": "شیراز",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 29.759006376,
+    "longitude": 52.524950852,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "شهرصدرا",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-07-07-2298",
@@ -4746,9 +4887,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "قره بلاغ",
     "province": "فارس",
     "county": "فسا",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 37.6614778,
+    "longitude": 46.9329684,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "قره بلاغ",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-07-08-2107",
@@ -4768,9 +4911,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "میانشهر",
     "province": "فارس",
     "county": "فسا",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 28.718118396,
+    "longitude": 53.857132823,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "میانشهر",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-07-08-1310",
@@ -4900,9 +5045,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "دهکویه",
     "province": "فارس",
     "county": "لارستان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 27.855867545,
+    "longitude": 54.419485422,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "دهکویه",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-07-11-2219",
@@ -4933,9 +5080,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "عماد شهر",
     "province": "فارس",
     "county": "لارستان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 27.4474729,
+    "longitude": 53.8602178,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "عماد شهر",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-07-12-2555",
@@ -4977,9 +5126,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "زنگی آباد",
     "province": "فارس",
     "county": "مرودشت",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 30.4102939,
+    "longitude": 56.9155312,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "زنگی اباد",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-07-12-2080",
@@ -5010,9 +5161,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "فاروق",
     "province": "فارس",
     "county": "مرودشت",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 29.96343255,
+    "longitude": 53.04692237249102,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "فاروق",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-07-12-2776",
@@ -5021,9 +5174,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "خانیمن",
     "province": "فارس",
     "county": "مرودشت",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 30.349757989,
+    "longitude": 52.243588461,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "خانیمن",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-07-13-2781",
@@ -5032,9 +5187,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "بابامنیر",
     "province": "فارس",
     "county": "ممسنی",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 30.0724542,
+    "longitude": 51.2059662,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "بابامنیر",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-07-13-1325",
@@ -5142,9 +5299,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "چاه ورز",
     "province": "فارس",
     "county": "لامرد",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 27.430575525,
+    "longitude": 53.439246276,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "چاه ورز",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-07-15-1015",
@@ -5175,9 +5334,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "مزایجان",
     "province": "فارس",
     "county": "بوانات",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 30.2922977,
+    "longitude": 53.802393,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "مزایجان",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-07-17-1321",
@@ -5296,9 +5457,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "کارزین/فتح آباد",
     "province": "فارس",
     "county": "قیرو کارزین",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 28.4097651,
+    "longitude": 53.106353,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "کارزین (فتح آباد)",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-07-21-2425",
@@ -5318,9 +5481,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "فال",
     "province": "فارس",
     "county": "مهر",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 27.6264549,
+    "longitude": 52.6973967,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "فال",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-07-21-2211",
@@ -5351,9 +5516,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "خوزی",
     "province": "فارس",
     "county": "مهر",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 27.4480198,
+    "longitude": 52.9723728,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "خوزی",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-07-21-2708",
@@ -5417,9 +5584,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "مادر سلیمان",
     "province": "فارس",
     "county": "پاسارگاد",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 30.1910123,
+    "longitude": 53.1734212,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "مادرسلیمان",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-07-24-2907",
@@ -5428,9 +5597,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "محمله",
     "province": "فارس",
     "county": "خنج",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 27.7804192,
+    "longitude": 53.0581807,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "محمله",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-07-24-1317",
@@ -5472,9 +5643,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "کوپن",
     "province": "فارس",
     "county": "رستم",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 30.335431,
+    "longitude": 51.290556,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "کوپن",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-07-26-2337",
@@ -5505,9 +5678,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "ارد",
     "province": "فارس",
     "county": "گراش",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 27.7293279,
+    "longitude": 53.6246366,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "ارد",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-07-28-1042",
@@ -5549,9 +5724,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "طسوج",
     "province": "فارس",
     "county": "کوار",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 38.3168836,
+    "longitude": 45.3590459,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "طسوج",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-07-29-2782",
@@ -5560,9 +5737,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "سلطان شهر",
     "province": "فارس",
     "county": "خرامه",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 29.6273121,
+    "longitude": 53.2342532,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "سلطان شهر",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-07-29-1308",
@@ -5582,9 +5761,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "معزآباد جابری",
     "province": "فارس",
     "county": "خرامه",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 29.481787835,
+    "longitude": 53.359134248,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "معزابادجابری",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-07-29-2963",
@@ -5593,9 +5774,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "خیرآباد",
     "province": "فارس",
     "county": "خرامه",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 37.0288889,
+    "longitude": 57.3786111,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "خیراباد",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-07-30-1305",
@@ -5927,9 +6110,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "علی آباد",
     "province": "کرمان",
     "county": "جیرفت",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 28.5427506,
+    "longitude": 57.8531515,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "علی اباد",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-08-03-2769",
@@ -5938,9 +6123,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "بلوک",
     "province": "کرمان",
     "county": "جیرفت",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 28.232769,
+    "longitude": 57.5107436,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "بلوک",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-08-04-1335",
@@ -5960,9 +6147,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "مس سرچشمه",
     "province": "کرمان",
     "county": "رفسنجان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 29.9969927,
+    "longitude": 55.7961096,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "مس سرچشمه",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-08-04-2319",
@@ -5995,9 +6184,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "جوادیه الهیه",
     "province": "کرمان",
     "county": "رفسنجان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 31.0130952,
+    "longitude": 55.5608734,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "جوادیه الهیه",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-08-04-2085",
@@ -6041,9 +6232,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "ریحان",
     "province": "کرمان",
     "county": "زرند",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 30.735331943,
+    "longitude": 56.725785038,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "ریحان",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-08-05-2601",
@@ -6063,9 +6256,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "سیریز",
     "province": "کرمان",
     "county": "زرند",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 31.017007045,
+    "longitude": 55.970951161,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "سیریز",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-08-06-1338",
@@ -6118,9 +6313,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "خواجو شهر",
     "province": "کرمان",
     "county": "سیرجان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 29.272045214,
+    "longitude": 55.833906728,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "خواجو شهر",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-08-06-2320",
@@ -6140,9 +6337,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "بلورد",
     "province": "کرمان",
     "county": "سیرجان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 29.4183169,
+    "longitude": 56.0478165,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "بلورد",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-08-07-1339",
@@ -6360,9 +6559,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "ده کهان",
     "province": "کرمان",
     "county": "کهنوج",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 27.692644783,
+    "longitude": 57.524536192,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "ده کهان",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-08-09-1009",
@@ -6393,9 +6594,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "دشتکار",
     "province": "کرمان",
     "county": "بردسیر",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 29.90639471,
+    "longitude": 56.662247844,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "دشتکار",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-08-10-2065",
@@ -6547,9 +6750,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "چاه دادخدا",
     "province": "کرمان",
     "county": "قلعه گنج",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 27.284255573,
+    "longitude": 58.263722321,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "چاه دادخدا",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-08-16-2957",
@@ -6558,9 +6763,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "رمشک",
     "province": "کرمان",
     "county": "قلعه گنج",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 26.8266593,
+    "longitude": 58.8056388,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "رمشک",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-08-16-2176",
@@ -6624,9 +6831,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "هنزا",
     "province": "کرمان",
     "county": "رابر",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 29.2957577,
+    "longitude": 57.19335260828815,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "هنزا",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-08-19-2317",
@@ -6806,9 +7015,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "بایک",
     "province": "خراسان رضوی",
     "county": "تربت حیدریه",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.375808427,
+    "longitude": 59.038380315,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "بایک",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-09-05-2243",
@@ -6905,9 +7116,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "سمیع آباد",
     "province": "خراسان رضوی",
     "county": "تربت جام",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.1482299,
+    "longitude": 60.9052271,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "سمیع آباد",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-09-07-2202",
@@ -7147,9 +7360,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "مشهد ثامن",
     "province": "خراسان رضوی",
     "county": "مشهد",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.321211,
+    "longitude": 59.5561981,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "مشهد ثامن",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-09-16-2436",
@@ -7609,9 +7824,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "ریواده",
     "province": "خراسان رضوی",
     "county": "جغتای",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.79041381,
+    "longitude": 57.108447575,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "ریواده",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-09-35-2135",
@@ -7631,9 +7848,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "چخماق",
     "province": "خراسان رضوی",
     "county": "زاوه",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.2716667,
+    "longitude": 59.8319444,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "چخماق",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-09-36-2184",
@@ -7653,9 +7872,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "حکم آباد",
     "province": "خراسان رضوی",
     "county": "جوین",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.628746578,
+    "longitude": 57.597851396,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "حکم اباد",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-09-37-2134",
@@ -7675,9 +7896,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "قلعه نو علیا",
     "province": "خراسان رضوی",
     "county": "باخرز",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.097237814,
+    "longitude": 60.159294257,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "قلعه نوعلیا",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-09-38-2343",
@@ -7697,9 +7920,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "مشکان",
     "province": "خراسان رضوی",
     "county": "خوشاب",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.5329335,
+    "longitude": 58.1455051,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "مشکان",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-09-38-2986",
@@ -7941,9 +8166,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "زیار",
     "province": "اصفهان",
     "county": "اصفهان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.5094459,
+    "longitude": 51.9378864,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "زیار",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-10-03-1410",
@@ -7963,9 +8190,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "درچه",
     "province": "اصفهان",
     "county": "خمینی شهر",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.6122831,
+    "longitude": 51.5574338,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "درچه",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-10-03-2188",
@@ -7985,9 +8214,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "اصغرآباد",
     "province": "اصفهان",
     "county": "خمینی شهر",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.6516875,
+    "longitude": 51.4838278,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "اصغرآباد",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-10-04-1031",
@@ -8062,9 +8293,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "بیده",
     "province": "اصفهان",
     "county": "سمیرم",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 30.94875455,
+    "longitude": 51.65396835875248,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "بیده",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-10-05-2936",
@@ -8073,9 +8306,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "فتح آباد",
     "province": "اصفهان",
     "county": "سمیرم",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 31.6020835,
+    "longitude": 51.5426261,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "فتح آباد",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-10-06-1417",
@@ -8238,9 +8473,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "زازران",
     "province": "اصفهان",
     "county": "فلاورجان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.6018472,
+    "longitude": 51.497766,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "زازران",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-10-09-1422",
@@ -8282,9 +8519,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "جوشقان قالی",
     "province": "اصفهان",
     "county": "کاشان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 33.5908206,
+    "longitude": 51.212541,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "جوشقان قالی",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-10-10-2831",
@@ -8293,9 +8532,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "کامو و چوگان",
     "province": "اصفهان",
     "county": "کاشان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 33.622418549,
+    "longitude": 51.267161819,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "کامو و چوگان",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-10-10-1425",
@@ -8469,9 +8710,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "باغشاد",
     "province": "اصفهان",
     "county": "لنجان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.379616167,
+    "longitude": 51.231907699,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "باغشاد",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-10-13-1433",
@@ -8570,9 +8813,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "علویجه",
     "province": "اصفهان",
     "county": "نجف آباد",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 33.06012778054379,
+    "longitude": 51.109655943940766,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "علویجه",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-10-15-1442",
@@ -8592,9 +8837,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "طرق رود",
     "province": "اصفهان",
     "county": "نطنز",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 33.356093791,
+    "longitude": 51.790329551,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "طرق رود",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-10-15-1441",
@@ -8702,9 +8949,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "مجلسی",
     "province": "اصفهان",
     "county": "مبارکه",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.197202245,
+    "longitude": 51.499106865,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "مجلسی",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-10-17-2189",
@@ -8757,9 +9006,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "ده سرخ",
     "province": "اصفهان",
     "county": "مبارکه",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.4102723,
+    "longitude": 51.6674027,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "ده سرخ",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-10-18-2279",
@@ -8955,9 +9206,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "سین",
     "province": "اصفهان",
     "county": "برخوار",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.8536719,
+    "longitude": 51.6563384,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "سین",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-10-23-1434",
@@ -9170,9 +9423,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "پلان",
     "province": "سیستان و بلوچستان",
     "county": "چاه بهار",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 25.5967262,
+    "longitude": 61.1018603,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "پلان",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-11-03-1449",
@@ -9192,9 +9447,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "اسماعیل آباد",
     "province": "سیستان و بلوچستان",
     "county": "خاش",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 28.2159281,
+    "longitude": 61.4740517,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "اسماعیل آباد",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-11-03-2915",
@@ -9203,9 +9460,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "ده رییس",
     "province": "سیستان و بلوچستان",
     "county": "خاش",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 27.6740222,
+    "longitude": 61.0303887,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "ده رییس",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-11-04-1450",
@@ -9258,9 +9517,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "سرجنگل",
     "province": "سیستان و بلوچستان",
     "county": "زاهدان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 28.8827191,
+    "longitude": 60.4054856,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "سرجنگل",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-11-06-1453",
@@ -9379,9 +9640,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "پارود",
     "province": "سیستان و بلوچستان",
     "county": "راسک",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 26.3705451,
+    "longitude": 61.2897094,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "پارود",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-11-09-1447",
@@ -9401,9 +9664,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "جزینک",
     "province": "سیستان و بلوچستان",
     "county": "زهک",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 30.8906555,
+    "longitude": 61.5700387,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "جزینک",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-11-10-2173",
@@ -9434,9 +9699,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "قرقری",
     "province": "سیستان و بلوچستان",
     "county": "هیرمند",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 31.266395199999998,
+    "longitude": 61.71528429979927,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "قرقری",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-11-12-2451",
@@ -9456,9 +9723,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "چگرد",
     "province": "سیستان و بلوچستان",
     "county": "دلگان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 27.1147038,
+    "longitude": 62.1341956,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "چگرد",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-11-13-2355",
@@ -9480,9 +9749,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "آشار",
     "province": "سیستان و بلوچستان",
     "county": "مهرستان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 26.6791794,
+    "longitude": 61.6711329,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "آشار",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-11-14-1027",
@@ -9513,9 +9784,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "هیدوچ",
     "province": "سیستان و بلوچستان",
     "county": "سیب و سوران",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 27.0005081,
+    "longitude": 62.116917,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "هیدوچ",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-11-15-2353",
@@ -9579,9 +9852,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "ریگ ملک",
     "province": "سیستان و بلوچستان",
     "county": "میرجاوه",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 28.7545948,
+    "longitude": 61.6968575,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "ریگ ملک",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-11-18-1445",
@@ -9603,9 +9878,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "ساربوک",
     "province": "سیستان و بلوچستان",
     "county": "قصرقند",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 26.1924584,
+    "longitude": 60.5955394,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "ساربوک",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-11-19-2175",
@@ -9625,9 +9902,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "گتیج",
     "province": "سیستان و بلوچستان",
     "county": "فنوج",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 26.7229867,
+    "longitude": 59.1377198,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "گتیج",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-11-20-2049",
@@ -9803,9 +10082,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "پیرتاج",
     "province": "کردستان",
     "county": "بیجار",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.7712317,
+    "longitude": 48.1189416,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "پیرتاج",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-12-02-2190",
@@ -9836,9 +10117,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "توپ آغاج",
     "province": "کردستان",
     "county": "بیجار",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.048445229,
+    "longitude": 47.824160381,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "توپ آغاج",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-12-03-2502",
@@ -9869,9 +10152,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "سنته",
     "province": "کردستان",
     "county": "سقز",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.1711,
+    "longitude": 46.5534,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "سنته",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-12-04-1458",
@@ -9902,9 +10187,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "حسین آباد",
     "province": "کردستان",
     "county": "سنندج",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.2169,
+    "longitude": 47.3307,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "حسین آباد",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-12-05-1462",
@@ -9968,9 +10255,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "برده رشه",
     "province": "کردستان",
     "county": "مریوان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.7318849,
+    "longitude": 46.3424728,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "برده رشه",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-12-06-2464",
@@ -10034,9 +10323,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "هزارکانیان",
     "province": "کردستان",
     "county": "دیواندره",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.768007,
+    "longitude": 46.81193,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "هزارکانیان",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-12-08-1457",
@@ -10067,9 +10358,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "اورامان تخت",
     "province": "کردستان",
     "county": "سروآباد",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.2526,
+    "longitude": 46.2624,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "اورامان تخت",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-12-09-2205",
@@ -10199,9 +10492,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "اسلام شهر آق گل",
     "province": "همدان",
     "county": "ملایر",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 34.560358333,
+    "longitude": 48.988922761,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "اسلام شهر آق گل",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-13-02-2658",
@@ -10364,9 +10659,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "آجین",
     "province": "همدان",
     "county": "اسدآباد",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 34.7357024,
+    "longitude": 47.9266027,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "آجین",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-13-07-1472",
@@ -10386,9 +10683,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "مهاجران",
     "province": "همدان",
     "county": "بهار",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.0764851,
+    "longitude": 48.6161213,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "مهاجران",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-13-07-1471",
@@ -10463,9 +10762,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "کرفس",
     "province": "همدان",
     "county": "درگزین",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.362849713,
+    "longitude": 49.297732282,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "کرفس",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-13-10-1470",
@@ -10630,9 +10931,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "هارونی",
     "province": "چهارمحال و بختیاری",
     "county": "شهرکرد",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.3912909,
+    "longitude": 50.569649125,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "هارونی",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-14-03-1486",
@@ -10652,9 +10955,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "گوجان",
     "province": "چهارمحال و بختیاری",
     "county": "فارسان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.2443611,
+    "longitude": 50.5428324,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "گوجان",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-14-03-2124",
@@ -10676,9 +10981,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "فیل آباد",
     "province": "چهارمحال و بختیاری",
     "county": "فارسان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.3021014,
+    "longitude": 50.49808,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "فیل اباد",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-14-03-1485",
@@ -10698,9 +11005,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "پردنجان",
     "province": "چهارمحال و بختیاری",
     "county": "فارسان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.2537092,
+    "longitude": 50.5976127,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "پردنجان",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-14-03-2806",
@@ -10709,9 +11018,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "چلیچه",
     "province": "چهارمحال و بختیاری",
     "county": "فارسان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.2305757,
+    "longitude": 50.6284832,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "چلیچه",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-14-04-1487",
@@ -10731,9 +11042,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "منج",
     "province": "چهارمحال و بختیاری",
     "county": "لردگان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 31.538464,
+    "longitude": 50.6267739,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "منج",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-14-04-2840",
@@ -10742,9 +11055,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "سردشت",
     "province": "چهارمحال و بختیاری",
     "county": "لردگان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.1553184,
+    "longitude": 45.4799637,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "سردشت",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-14-05-1476",
@@ -10764,9 +11079,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "کاج",
     "province": "چهارمحال و بختیاری",
     "county": "اردل",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.0583082,
+    "longitude": 50.5827861,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "کاج",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-14-05-2808",
@@ -10775,9 +11092,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "دشتک",
     "province": "چهارمحال و بختیاری",
     "county": "اردل",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.1607711,
+    "longitude": 50.4515108,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "دشتک",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-14-05-2809",
@@ -10786,9 +11105,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "سرخون",
     "province": "چهارمحال و بختیاری",
     "county": "اردل",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 31.749786,
+    "longitude": 50.5509398,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "سرخون",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-14-06-2841",
@@ -10797,9 +11118,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "بازفت",
     "province": "چهارمحال و بختیاری",
     "county": "کوهرنگ",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.2113375,
+    "longitude": 50.0330676,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "بازفت",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-14-06-2360",
@@ -10819,9 +11142,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "صمصامی",
     "province": "چهارمحال و بختیاری",
     "county": "کوهرنگ",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.1670091,
+    "longitude": 50.2754832,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "صمصامی",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-14-07-2153",
@@ -10852,9 +11177,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "دستنا",
     "province": "چهارمحال و بختیاری",
     "county": "کیار",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.0599837,
+    "longitude": 50.7709668,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "دستنا",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-14-07-2154",
@@ -10885,9 +11212,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "هوره",
     "province": "چهارمحال و بختیاری",
     "county": "سامان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.5615069,
+    "longitude": 50.8539431,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "هوره",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-14-09-1480",
@@ -10907,9 +11236,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "وردنجان",
     "province": "چهارمحال و بختیاری",
     "county": "بن",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.4755949,
+    "longitude": 50.7685061,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "وردنجان",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-14-09-2919",
@@ -10918,9 +11249,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "یان چشمه",
     "province": "چهارمحال و بختیاری",
     "county": "بن",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.6684409,
+    "longitude": 50.7267111,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "یان چشمه",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-14-10-2473",
@@ -11006,9 +11339,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "چمن سلطان",
     "province": "لرستان",
     "county": "الیگودرز",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 33.6652163,
+    "longitude": 48.9070691,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "چمن سلطان",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-15-02-1490",
@@ -11028,9 +11363,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "ونایی",
     "province": "لرستان",
     "county": "بروجرد",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 33.915261745,
+    "longitude": 48.591277609,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "ونایی",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-15-02-1492",
@@ -11083,9 +11420,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "بیران شهر",
     "province": "لرستان",
     "county": "خرم آباد",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 33.6485949,
+    "longitude": 48.5597292,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "بیران شهر",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-15-03-2361",
@@ -11226,9 +11565,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "کوهنانی",
     "province": "لرستان",
     "county": "کوهدشت",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 33.403194,
+    "longitude": 47.3258403,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "کوهنانی",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-15-06-2615",
@@ -11327,9 +11668,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "چم پلک",
     "province": "لرستان",
     "county": "چگنی",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 33.704963641,
+    "longitude": 47.792317066,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "چم پلک",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-15-10-2362",
@@ -11349,9 +11692,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "سوری",
     "province": "لرستان",
     "county": "رومشکان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 33.2869796,
+    "longitude": 47.29871186798138,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "سوری",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-15-11-2256",
@@ -11393,9 +11738,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "جعفراباد",
     "province": "ایلام",
     "county": "ایلام",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 33.5044771,
+    "longitude": 46.5394979,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "جعفراباد",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-16-02-1503",
@@ -11415,9 +11762,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "ماژین",
     "province": "ایلام",
     "county": "دره شهر",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.9542152,
+    "longitude": 47.7885783,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "ماژین",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-16-03-2127",
@@ -11492,9 +11841,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "شباب",
     "province": "ایلام",
     "county": "چرداول",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 33.7490262,
+    "longitude": 46.6384231,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "شباب",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-16-04-2851",
@@ -11503,9 +11854,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "بلاوه",
     "province": "ایلام",
     "county": "چرداول",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 33.6669604,
+    "longitude": 46.8043038,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "بلاوه",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-16-04-2617",
@@ -11624,9 +11977,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "مهر",
     "province": "ایلام",
     "county": "ملکشاهی",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 33.43105524,
+    "longitude": 46.465471031,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "مهر",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-16-09-2155",
@@ -11657,9 +12012,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "چشمه شیرین",
     "province": "ایلام",
     "county": "بدره",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 33.2731901,
+    "longitude": 47.160993,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "چشمه شیرین",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-16-11-2574",
@@ -11857,9 +12214,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "سرفاریاب",
     "province": "کهگیلویه و بویراحمد",
     "county": "چرام",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 30.803634581,
+    "longitude": 50.847418619,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "سرفاریاب",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-17-07-2130",
@@ -11879,9 +12238,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "بوستان",
     "province": "کهگیلویه و بویراحمد",
     "county": "باشت",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.6685889,
+    "longitude": 51.7268041,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "بوستان",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-17-08-2129",
@@ -11956,9 +12317,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "عالی شهر",
     "province": "بوشهر",
     "county": "بوشهر",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 28.93264775,
+    "longitude": 51.0705395245829,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "عالی شهر",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-18-01-2481",
@@ -12000,9 +12363,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "آباد",
     "province": "بوشهر",
     "county": "تنگستان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 29.0246495,
+    "longitude": 51.2523566,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "آباد",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-18-03-1519",
@@ -12088,9 +12453,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "بوشکان",
     "province": "بوشهر",
     "county": "دشتستان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 28.8303842,
+    "longitude": 51.6986659,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "بوشکان",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-18-03-2308",
@@ -12121,9 +12488,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "بادوله",
     "province": "بوشهر",
     "county": "دشتی",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 28.3963734,
+    "longitude": 51.5007714,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "بادوله",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-18-04-1521",
@@ -12187,9 +12556,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "دوراهک",
     "province": "بوشهر",
     "county": "دیر",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 27.9471043,
+    "longitude": 51.9598451,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "دوراهک",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-18-05-2484",
@@ -12330,9 +12701,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "بهارستان",
     "province": "بوشهر",
     "county": "جم",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.53595612847668,
+    "longitude": 51.71960715137674,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "بهارستان",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-18-10-2621",
@@ -12363,9 +12736,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "بیدخون",
     "province": "بوشهر",
     "county": "عسلویه",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 27.4809463,
+    "longitude": 52.6688701,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "بیدخون",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-18-10-2878",
@@ -12374,9 +12749,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "چاه مبارک",
     "province": "بوشهر",
     "county": "عسلویه",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 27.3659188,
+    "longitude": 52.7887089,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "چاه مبارک",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-19-01-1528",
@@ -12464,9 +12841,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "کرسف",
     "province": "زنجان",
     "county": "خدابنده",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.0441423,
+    "longitude": 48.5057235,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "کرسف",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-19-03-2833",
@@ -12475,9 +12854,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "نوربهار",
     "province": "زنجان",
     "county": "خدابنده",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.9365669,
+    "longitude": 48.7920048,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "نوربهار",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-19-03-2371",
@@ -12497,9 +12878,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "نیک پی",
     "province": "زنجان",
     "county": "زنجان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.849172096,
+    "longitude": 48.173849369,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "نیک پی",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-19-04-1534",
@@ -12673,9 +13056,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "کلاته",
     "province": "سمنان",
     "county": "دامغان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.3570835,
+    "longitude": 54.1455832,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "کلاته",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-20-02-1542",
@@ -12827,9 +13212,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "کهن آباد",
     "province": "سمنان",
     "county": "آرادان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.2218074,
+    "longitude": 52.5216992,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "کهن آباد",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-20-07-2162",
@@ -12948,9 +13335,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "بخ",
     "province": "یزد",
     "county": "تفت",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 31.3074404,
+    "longitude": 54.0857719,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "بخ",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-21-04-1558",
@@ -13192,9 +13581,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "تازیان پایین",
     "province": "هرمزگان",
     "county": "بندر عباس",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 27.2914701,
+    "longitude": 56.153588,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "تازیان پایین",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-22-02-2088",
@@ -13247,9 +13638,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "چارک",
     "province": "هرمزگان",
     "county": "بندر لنگه",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 26.7318351,
+    "longitude": 54.2791108,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "چارک",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-22-03-2193",
@@ -13291,9 +13684,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "لمزان",
     "province": "هرمزگان",
     "county": "بندر لنگه",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 27.0522974,
+    "longitude": 54.8835685,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "لمزان",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-22-04-2487",
@@ -13357,9 +13752,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "طبل",
     "province": "هرمزگان",
     "county": "قشم",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 26.7552078,
+    "longitude": 55.7260983,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "طبل",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-22-05-2064",
@@ -13390,9 +13787,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "تیرور",
     "province": "هرمزگان",
     "county": "میناب",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 27.3396747,
+    "longitude": 56.9567463,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "تیرور",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-22-05-2003",
@@ -13434,9 +13833,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "بند زرک",
     "province": "هرمزگان",
     "county": "میناب",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 27.0666565,
+    "longitude": 56.9780083,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "بندزرک",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-22-06-1565",
@@ -13456,9 +13857,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "لیردف",
     "province": "هرمزگان",
     "county": "جاسک",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 25.6514239,
+    "longitude": 58.8644285,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "لیردف",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-22-07-2663",
@@ -13489,9 +13892,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "بالا شهر",
     "province": "هرمزگان",
     "county": "رودان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 27.2101162,
+    "longitude": 57.3503066,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "بالاشهر",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-22-07-2006",
@@ -13500,9 +13905,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "بیکاء",
     "province": "هرمزگان",
     "county": "رودان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 27.3554883,
+    "longitude": 57.1799223,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "بیکاء",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-22-08-2626",
@@ -13555,9 +13962,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "هنگوییه",
     "province": "هرمزگان",
     "county": "بستک",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 27.0686333,
+    "longitude": 54.0086692,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "هنگوییه",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-22-09-1568",
@@ -13577,9 +13986,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "کوهیچ",
     "province": "هرمزگان",
     "county": "بستک",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 27.193361626,
+    "longitude": 54.170632306,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "کوهیچ",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-22-10-2005",
@@ -13610,9 +14021,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "پل",
     "province": "هرمزگان",
     "county": "خمیر",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 27.013147282,
+    "longitude": 55.745719223,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "پل",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-22-10-1088",
@@ -13654,9 +14067,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "دشتی",
     "province": "هرمزگان",
     "county": "پارسیان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 29.351488850000003,
+    "longitude": 50.88258348084476,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "دشتی",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-22-12-2815",
@@ -13665,9 +14080,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "کوهستک",
     "province": "هرمزگان",
     "county": "سیریک",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 26.8024898,
+    "longitude": 57.0260523,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "کوهستک",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-22-12-2267",
@@ -13687,9 +14104,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "گروک",
     "province": "هرمزگان",
     "county": "سیریک",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 26.587985516,
+    "longitude": 57.09668359,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "گروک",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-22-13-2061",
@@ -13832,9 +14251,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "قیام‌دشت",
     "province": "تهران",
     "county": "ری",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.5237555,
+    "longitude": 51.6510033,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "قیام دشت",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-23-03-2887",
@@ -13843,9 +14264,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "قلعه‌نو",
     "province": "تهران",
     "county": "ری",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.5119433,
+    "longitude": 51.5155876,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "قلعه نو",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-23-04-1582",
@@ -13876,9 +14299,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "شمشک",
     "province": "تهران",
     "county": "شمیرانات",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.011362,
+    "longitude": 51.4909361,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "شمشک",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-23-04-1583",
@@ -14085,9 +14510,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "احمدآباد مستوفی",
     "province": "تهران",
     "county": "اسلامشهر",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.6351854,
+    "longitude": 51.2124467,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "احمد آباد مستوفی",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-23-12-1585",
@@ -14107,9 +14534,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "نصیرشهر",
     "province": "تهران",
     "county": "رباط‌کریم",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.4902417,
+    "longitude": 51.1405769,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "نصیرشهر",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-23-12-2826",
@@ -14118,9 +14547,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "پرند",
     "province": "تهران",
     "county": "رباط‌کریم",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.463781679,
+    "longitude": 50.977343595,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "پرند",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-23-13-2490",
@@ -14250,9 +14681,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "صالحیه",
     "province": "تهران",
     "county": "بهارستان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.5052878,
+    "longitude": 51.1915512,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "صالحیه",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-23-19-2208",
@@ -14349,9 +14782,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "آراللو",
     "province": "اردبیل",
     "county": "اردبیل",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 38.138569048,
+    "longitude": 48.421704203,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "آراللو",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-24-01-2882",
@@ -14360,9 +14795,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "ثمرین",
     "province": "اردبیل",
     "county": "اردبیل",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 38.3565743,
+    "longitude": 48.1356863,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "ثمرین",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-24-02-1230",
@@ -14448,9 +14885,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "النی",
     "province": "اردبیل",
     "county": "مشگین شهر",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 38.439891,
+    "longitude": 47.7302924,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "النی",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-24-04-2301",
@@ -14494,9 +14933,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "قصابه",
     "province": "اردبیل",
     "county": "مشگین شهر",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 38.3837047,
+    "longitude": 47.5455522,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "قصابه",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-24-05-1232",
@@ -14516,9 +14957,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "زهرا",
     "province": "اردبیل",
     "county": "گرمی",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 39.0466407,
+    "longitude": 48.2920973,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "زهرا",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-24-06-1032",
@@ -14549,9 +14992,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "مغان سر",
     "province": "اردبیل",
     "county": "پارس آباد",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 39.5809745,
+    "longitude": 48.013442464,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "مغان سر",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-24-06-2750",
@@ -14560,9 +15005,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "اسلام اباد",
     "province": "اردبیل",
     "county": "پارس آباد",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 38.1316296,
+    "longitude": 47.9436261,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "اسلام اباد",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-24-07-1218",
@@ -14659,9 +15106,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "اردیموسی",
     "province": "اردبیل",
     "county": "سرعین",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 38.2002138,
+    "longitude": 48.132401,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "اردیموسی",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-24-11-2166",
@@ -15138,9 +15587,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "سیجوال",
     "province": "گلستان",
     "county": "ترکمن",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.8858885,
+    "longitude": 54.1157515,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "سیجوال",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-27-03-1174",
@@ -15160,9 +15611,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "مزرعه",
     "province": "گلستان",
     "county": "علی آباد کتول",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.954110564,
+    "longitude": 54.857821771,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "مزرعه",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-27-03-2837",
@@ -15171,9 +15624,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "سنگدوین",
     "province": "گلستان",
     "county": "علی آباد کتول",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.9961957,
+    "longitude": 54.8565871,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "سنگدوین",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-27-03-2507",
@@ -15237,9 +15692,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "قرق",
     "province": "گلستان",
     "county": "گرگان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.890345725,
+    "longitude": 54.710956493,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "قرق",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-27-06-1030",
@@ -15303,9 +15760,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "دوزین",
     "province": "گلستان",
     "county": "مینودشت",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 37.1252778,
+    "longitude": 55.5777778,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "دوزین",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-27-08-2509",
@@ -15347,9 +15806,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "فراغی",
     "province": "گلستان",
     "county": "کلاله",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 37.527703353,
+    "longitude": 55.593825749,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "فراغی",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-27-10-2581",
@@ -15424,9 +15885,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "تاتار علیا",
     "province": "گلستان",
     "county": "رامیان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 37.100083643,
+    "longitude": 55.061370392,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "تاتارعلیا",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-27-12-2498",
@@ -15448,9 +15911,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "گلیداغ",
     "province": "گلستان",
     "county": "مراوه تپه",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 37.6424301,
+    "longitude": 55.9446797,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "گلیداغ",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-27-13-1155",
@@ -15503,9 +15968,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "صادق آباد",
     "province": "گلستان",
     "county": "گالیکش",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 37.3755556,
+    "longitude": 55.6744444,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "صادق اباد",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-28-01-1349",
@@ -15558,9 +16025,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "چناران شهر",
     "province": "خراسان شمالی",
     "county": "بجنورد",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 37.3996434,
+    "longitude": 57.53965,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "چناران شهر",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-28-02-2431",
@@ -15646,9 +16115,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "زیارت",
     "province": "خراسان شمالی",
     "county": "شیروان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 37.4431601,
+    "longitude": 57.8847592,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "زیارت",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-28-04-2846",
@@ -15657,9 +16128,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "قوشخانه",
     "province": "خراسان شمالی",
     "county": "شیروان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 37.74552,
+    "longitude": 57.7216016,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "قوشخانه",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-28-05-2079",
@@ -15767,9 +16240,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "غلامان",
     "province": "خراسان شمالی",
     "county": "راز و جرگلان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 38.057513,
+    "longitude": 57.1421757,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "غلامان",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-28-08-2943",
@@ -15778,9 +16253,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "یکه سعود",
     "province": "خراسان شمالی",
     "county": "راز و جرگلان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 38.1732277,
+    "longitude": 56.6905627,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "یکه سعود",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-28-09-2430",
@@ -15910,9 +16387,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "درح",
     "province": "خراسان جنوبی",
     "county": "سربیشه",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.2887905,
+    "longitude": 60.4901391,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "درح",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-29-04-1375",
@@ -16110,9 +16589,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "آبیز",
     "province": "خراسان جنوبی",
     "county": "زیرکوه",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 33.6930308,
+    "longitude": 59.9611473,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "آبیز",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-29-10-2242",
@@ -16156,9 +16637,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "دیهوک",
     "province": "خراسان جنوبی",
     "county": "طبس",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 33.2914689,
+    "longitude": 57.5174149,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "دیهوک",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-29-12-2345",
@@ -16257,9 +16740,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "گلسار",
     "province": "البرز",
     "county": "ساوجبلاغ",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.9144669,
+    "longitude": 50.7723122,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "گلسار",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-30-02-2664",
@@ -16334,9 +16819,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "پلنگ آباد",
     "province": "البرز",
     "county": "اشتهارد",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.734447809,
+    "longitude": 50.622654316,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "پلنگ آباد",
+    "coordinateMatchMethod": "county-scoped-exact-match"
   },
   {
     "id": "ir-city-30-06-2282",
