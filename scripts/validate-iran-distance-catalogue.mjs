@@ -41,7 +41,13 @@ for (const item of locations) {
     assert(item.coordinateSource === "unmatched", `Unmatched city has a source: ${item.name}`);
   }
 }
-assert(locatedCities >= 1385, `Expected at least 1385 located cities, got ${locatedCities}`);
+assert(locatedCities >= 1405, `Expected at least 1405 located cities after urban-zone parent mapping, got ${locatedCities}`);
+const urbanZoneMappings = locations.filter((item) => item.coordinateMatchMethod === "urban-zone-parent-city");
+assert(urbanZoneMappings.length === 20, `Expected 20 verified urban-zone parent mappings, got ${urbanZoneMappings.length}`);
+for (const item of urbanZoneMappings) {
+  assert(item.coordinateSource === "salibhdr/typhoon-iran-cities", `Unexpected urban-zone coordinate source: ${item.id}`);
+  assert(item.coordinateSourceId && item.coordinateSourceName, `Missing urban-zone parent provenance: ${item.id}`);
+}
 
 const unresolvedIds = [...unresolvedDocument.matchAll(/`(ir-city-[^\`]+)`/g)].map((match) => match[1]).sort();
 const expectedUnresolvedIds = locations.filter((item) => item.latitude === null).map((item) => item.id).sort();
