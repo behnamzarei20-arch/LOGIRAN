@@ -3,7 +3,12 @@ import { readFileSync } from "node:fs";
 function readArray(path, exportName) {
   const source = readFileSync(path, "utf8");
   const escaped = exportName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const match = source.match(new RegExp(`export const ${escaped}[^=]*=\\s*(\\[[\\s\\S]*\\]);?\\s*$`));
+  const match = source.match(new RegExp(`(?:export )?const ${escaped}[^=]*=\\s*(\\[[\\s\\S]*\\]);?\\s*import { readFileSync } from "node:fs";
+
+function readArray(path, exportName) {
+  const source = readFileSync(path, "utf8");
+  const escaped = exportName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = source.match(new RegExp());
   if (!match) throw new Error(`Could not locate ${exportName} array in ${path}`);
   return JSON.parse(match[1]);
 }
@@ -18,7 +23,7 @@ function validIranPoint(lat, lon) {
 }
 
 const unresolvedDocument = readFileSync("docs/data/iran-distance-unresolved-cities.md", "utf8");
-const locations = readArray("src/data/iranDistanceLocations.ts", "iranDistanceLocations");
+const locations = readArray("src/data/iranDistanceLocations.ts", "iranDistanceLocationRecords");
 const countyCenters = readArray("src/data/iranCountyCenters.ts", "iranCountyCenters");
 const freightHubs = readArray("src/data/iranFreightHubCandidates.ts", "iranFreightHubCandidates");
 const roadTerminals = readArray("src/data/iranRoadTerminalLocations.ts", "iranRoadTerminalLocations");
