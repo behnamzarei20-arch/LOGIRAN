@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 function readArray(path, exportName) {
   const source = readFileSync(path, "utf8");
   const escaped = exportName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const match = source.match(new RegExp(`(?:export )?const ${escaped}[^=]*=\\s*(\\[[\\s\\S]*\\]);?\\s*import { readFileSync } from "node:fs";
+  const match = source.match(new RegExp(\`(?:export )?const \${escaped}[^=]*=\\s*(\\[[\\s\\S]*\\]);?\\s*$\`));
 
 function readArray(path, exportName) {
   const source = readFileSync(path, "utf8");
