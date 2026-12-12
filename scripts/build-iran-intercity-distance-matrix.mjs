@@ -31,6 +31,23 @@ if (raw.length !== 1481 || locations.length !== 1459) {
   throw new Error("Unexpected catalogue sizes: raw=" + raw.length + ", canonical=" + locations.length + " (expected 1481 / 1459)");
 }
 
+// Island destinations use the final mainland road-access point in their province.
+// Distances to/from the island are measured to that road-access endpoint.
+const roadAccessProxyById = new Map([
+  ["ir-city-18-01-1516", "ir-city-18-07-1526"], // Khark -> Bandar Ganaveh
+  ["ir-city-22-02-1572", "ir-city-22-02-1567"]  // Hormoz -> Bandar Abbas
+]);
+const locationsById = new Map(locations.map(location => [location.id, location]));
+const routeLocations = locations.map(location => {
+  const proxyId = roadAccessProxyById.get(location.id);
+  if (!proxyId) return location;
+  const proxy = locationsById.get(proxyId);
+  if (!proxy || proxy.province !== location.province) {
+    throw new Error("Invalid same-province road-access proxy for " + location.id + ": " + proxyId);
+  }
+  return { ...proxy, id: location.id, roadAccessProxyId: proxy.id, roadAccessProxyName: proxy.name };
+});
+
 const pairCount = locations.length * (locations.length - 1) / 2;
 const blockSize = 50;
 const blocks = [];
@@ -71,8 +88,8 @@ for (let a = 0; a < blocks.length; a++) {
     const left = blocks[a], right = blocks[b];
     const same = a === b;
     const points = same
-      ? locations.slice(left.start, left.end)
-      : [...locations.slice(left.start, left.end), ...locations.slice(right.start, right.end)];
+      ? routeLocations.slice(left.start, left.end)
+      : [...routeLocations.slice(left.start, left.end), ...routeLocations.slice(right.start, right.end)];
     const coords = points.map(p => p.longitude + "," + p.latitude).join(";");
     const sourceIndexes = Array.from({ length: left.end - left.start }, (_, i) => i).join(";");
     const destinationOffset = same ? 0 : left.end - left.start;
@@ -106,6 +123,8 @@ mkdirSync(outputDirectory, { recursive: true });
 const reportPath = resolve(outputDirectory, "iranIntercityDistanceMatrix.report.json");
 const report = {
   source: "OpenStreetMap Geofabrik Iran extract + self-hosted OSRM car profile",
+  attribution: "© OpenStreetMap contributors (ODbL)",
+  roadAccessProxies: Object.fromEntries([...roadAccessProxyById].map(([id, proxyId]) => [id, { proxyId, proxyName: locationsById.get(proxyId).name }])),
   generatedAt: new Date().toISOString(),
   cityCount: locations.length,
   uniquePairCount: pairCount,
@@ -131,8 +150,11 @@ writeFileSync(metadataPath, JSON.stringify({
   pairCount,
   missingValue: null,
   source: "OpenStreetMap Geofabrik Iran extract + self-hosted OSRM car profile",
+  attribution: "© OpenStreetMap contributors (ODbL)",
+  roadAccessPolicy: "Island locations use the last mainland road-access point in the same province; the same shared road distance is used in both directions.",
+  roadAccessProxies: Object.fromEntries([...roadAccessProxyById].map(([id, proxyId]) => [id, { proxyId, proxyName: locationsById.get(proxyId).name }])),
   generatedAt: report.generatedAt,
-  locations
+  locations: locations.map(location => ({ ...location, ...(roadAccessProxyById.has(location.id) ? { roadAccessProxyId: roadAccessProxyById.get(location.id), roadAccessProxyName: locationsById.get(roadAccessProxyById.get(location.id)).name } : {}) }))
 }, null, 2) + "\n");
 
 if (matrix.length !== pairCount * 2) throw new Error("Generated binary has an invalid byte length");
