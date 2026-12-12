@@ -5228,9 +5228,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "فتح آباد",
     "province": "فارس",
     "county": "مرودشت",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 29.93861,
+    "longitude": 52.79917,
+    "coordinateSource": "wikipedia-city-2026-12-12",
+    "coordinateSourceName": "Fathabad, Marvdasht",
+    "coordinateMatchMethod": "wikipedia-city-coordinates"
   },
   {
     "id": "ir-city-07-12-1324",
@@ -6094,9 +6096,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "تم شولی",
     "province": "فارس",
     "county": "بختگان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 29.5915,
+    "longitude": 54.04849,
+    "coordinateSource": "geonames-city-place-2026-12-12",
+    "coordinateSourceName": "Tom Shūlī-ye Sevvom",
+    "coordinateSourceId": "7887819",
+    "coordinateMatchMethod": "geonames-locality"
   },
   {
     "id": "ir-city-07-36-1316",
