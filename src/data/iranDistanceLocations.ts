@@ -9776,9 +9776,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "اسفندک",
     "province": "سیستان و بلوچستان",
     "county": "سراوان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 27.11106,
+    "longitude": 62.83594,
+    "coordinateSource": "geonames-city-place-2026-12-12",
+    "coordinateSourceName": "Esfandak",
+    "coordinateSourceId": "1161285",
+    "coordinateMatchMethod": "geonames-city-place"
   },
   {
     "id": "ir-city-11-07-2456",
@@ -9809,9 +9812,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "چانف",
     "province": "سیستان و بلوچستان",
     "county": "نیک شهر",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 26.64322,
+    "longitude": 60.49845,
+    "coordinateSource": "geonames-city-place-2026-12-12",
+    "coordinateSourceName": "Chānof",
+    "coordinateSourceId": "7027297",
+    "coordinateMatchMethod": "geonames-locality"
   },
   {
     "id": "ir-city-11-08-2501",
@@ -10051,9 +10057,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "لادیز",
     "province": "سیستان و بلوچستان",
     "county": "میرجاوه",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 28.91277,
+    "longitude": 61.28774,
+    "coordinateSource": "geonames-city-place-2026-12-12",
+    "coordinateSourceName": "Ladiz-e Sofla",
+    "coordinateSourceId": "7010044",
+    "coordinateMatchMethod": "geonames-city-place"
   },
   {
     "id": "ir-city-11-17-2912",
@@ -10174,9 +10183,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "بریس",
     "province": "سیستان و بلوچستان",
     "county": "دشتیاری",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 25.13556,
+    "longitude": 61.19056,
+    "coordinateSource": "wikipedia-city-2026-12-12",
+    "coordinateSourceName": "Beris",
+    "coordinateMatchMethod": "wikipedia-city-coordinates"
   },
   {
     "id": "ir-city-11-22-1444",
@@ -13993,9 +14004,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "رمکان",
     "province": "هرمزگان",
     "county": "قشم",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 26.86861,
+    "longitude": 56.03889,
+    "coordinateSource": "wikipedia-city-2026-12-12",
+    "coordinateSourceName": "Ramkan",
+    "coordinateMatchMethod": "wikipedia-city-coordinates"
   },
   {
     "id": "ir-city-22-04-1034",
@@ -15285,9 +15298,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "اولتان",
     "province": "اردبیل",
     "county": "پارس آباد",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 39.60694,
+    "longitude": 47.76917,
+    "coordinateSource": "wikipedia-city-2026-12-12",
+    "coordinateSourceName": "Owltan",
+    "coordinateMatchMethod": "wikipedia-city-coordinates"
   },
   {
     "id": "ir-city-24-06-1231",
@@ -15786,9 +15801,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "زیاران",
     "province": "قزوین",
     "county": "آبیک",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.12111,
+    "longitude": 50.52889,
+    "coordinateSource": "wikipedia-city-2026-12-12",
+    "coordinateSourceName": "Ziaran",
+    "coordinateMatchMethod": "wikipedia-city-coordinates"
   },
   {
     "id": "ir-city-26-04-2993",
@@ -16512,9 +16529,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "آوا",
     "province": "خراسان شمالی",
     "county": "سملقان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 37.48139,
+    "longitude": 56.73361,
+    "coordinateSource": "wikipedia-city-2026-12-12",
+    "coordinateSourceName": "Ava",
+    "coordinateMatchMethod": "wikipedia-city-coordinates"
   },
   {
     "id": "ir-city-28-06-1352",
