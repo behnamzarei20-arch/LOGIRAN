@@ -34,7 +34,7 @@ if (raw.length !== 1481 || locations.length !== 1459) {
 // Island destinations use the final mainland road-access point in their province.
 // Distances to/from the island are measured to that road-access endpoint.
 const roadAccessProxyById = new Map([
-  ["ir-city-18-01-1516", "ir-city-18-07-1526"], // Khark -> Bandar Ganaveh
+  ["ir-city-18-01-1516", "ir-city-18-07-1525"], // Khark -> Bandar Rig (nearest mainland road-access city)
   ["ir-city-22-02-1572", "ir-city-22-02-1567"]  // Hormoz -> Bandar Abbas
 ]);
 const locationsById = new Map(locations.map(location => [location.id, location]));
