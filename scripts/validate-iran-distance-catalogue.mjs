@@ -40,7 +40,7 @@ for (const item of locations) {
     assert(item.coordinateSource === "unmatched", `Unmatched city has a source: ${item.name}`);
   }
 }
-assert(locatedCities >= 1356, `Expected at least 1356 located cities, got ${locatedCities}`);
+assert(locatedCities >= 1360, `Expected at least 1360 located cities, got ${locatedCities}`);
 
 assert(countyCenters.length === 484, `Expected 484 county centers, got ${countyCenters.length}`);
 assert(new Set(countyCenters.map((item) => item.countySourceId)).size === 484, "Duplicate county center IDs found");
