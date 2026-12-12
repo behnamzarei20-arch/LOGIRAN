@@ -179,7 +179,7 @@ export const iranFreightHubCandidates: IranFreightHubCandidate[] = [
     "longitude": null,
     "unlocode": null,
     "coordinateSource": null,
-    "coordinateStatus": "requires_zone_centre_verification"
+    "coordinateStatus": "requires-zone-centre-verification"
   },
   {
     "id": "ir-hub-aras-free-zone",
@@ -191,7 +191,7 @@ export const iranFreightHubCandidates: IranFreightHubCandidate[] = [
     "longitude": null,
     "unlocode": null,
     "coordinateSource": null,
-    "coordinateStatus": "requires_zone_centre_verification"
+    "coordinateStatus": "requires-zone-centre-verification"
   },
   {
     "id": "ir-hub-anzali-free-zone",
@@ -203,7 +203,7 @@ export const iranFreightHubCandidates: IranFreightHubCandidate[] = [
     "longitude": null,
     "unlocode": null,
     "coordinateSource": null,
-    "coordinateStatus": "requires_zone_centre_verification"
+    "coordinateStatus": "requires-zone-centre-verification"
   },
   {
     "id": "ir-hub-arvand-free-zone",
@@ -215,7 +215,7 @@ export const iranFreightHubCandidates: IranFreightHubCandidate[] = [
     "longitude": null,
     "unlocode": null,
     "coordinateSource": null,
-    "coordinateStatus": "requires_zone_centre_verification"
+    "coordinateStatus": "requires-zone-centre-verification"
   },
   {
     "id": "ir-hub-kish-free-zone",
@@ -227,7 +227,7 @@ export const iranFreightHubCandidates: IranFreightHubCandidate[] = [
     "longitude": null,
     "unlocode": null,
     "coordinateSource": null,
-    "coordinateStatus": "requires_zone_centre_verification"
+    "coordinateStatus": "requires-zone-centre-verification"
   },
   {
     "id": "ir-hub-qeshm-free-zone",
@@ -239,7 +239,7 @@ export const iranFreightHubCandidates: IranFreightHubCandidate[] = [
     "longitude": null,
     "unlocode": null,
     "coordinateSource": null,
-    "coordinateStatus": "requires_zone_centre_verification"
+    "coordinateStatus": "requires-zone-centre-verification"
   },
   {
     "id": "ir-hub-chabahar-free-zone",
@@ -251,6 +251,6 @@ export const iranFreightHubCandidates: IranFreightHubCandidate[] = [
     "longitude": null,
     "unlocode": null,
     "coordinateSource": null,
-    "coordinateStatus": "requires_zone_centre_verification"
+    "coordinateStatus": "requires-zone-centre-verification"
   }
 ];
