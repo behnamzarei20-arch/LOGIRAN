@@ -766,21 +766,30 @@ async function loadPackedDistanceMatrix(): Promise<DataView> {
     packedDistanceMatrixPromise = (async () => {
       let response: Response | undefined;
       let matrixCache: Cache | undefined;
-      if (typeof caches !== 'undefined') {
-        matrixCache = await caches.open('logiran-distance-matrix-v1');
-        response = await matrixCache.match(DISTANCE_MATRIX_BINARY_URL.href);
+      try {
+        if (typeof caches !== 'undefined') {
+          matrixCache = await caches.open('logiran-distance-matrix-v1');
+          response = await matrixCache.match(DISTANCE_MATRIX_BINARY_URL.href);
+        }
+      } catch {
+        // Cache storage can be unavailable in restricted WebViews; bundled fetch still works.
+        matrixCache = undefined;
       }
       if (!response) {
         response = await fetch(DISTANCE_MATRIX_BINARY_URL, { cache: 'force-cache' });
         if (!response.ok) throw new Error(`Offline distance matrix request failed: ${response.status}`);
-        if (matrixCache) await matrixCache.put(DISTANCE_MATRIX_BINARY_URL.href, response.clone());
+        if (matrixCache) {
+          try { await matrixCache.put(DISTANCE_MATRIX_BINARY_URL.href, response.clone()); } catch { /* Keep the in-memory matrix usable. */ }
+        }
       }
       const buffer = await response.arrayBuffer();
       if (iranDistanceLocations.length !== EXPECTED_DISTANCE_LOCATION_COUNT) {
         throw new Error('Offline distance catalogue version does not match the generated matrix.');
       }
       if (buffer.byteLength !== EXPECTED_DISTANCE_MATRIX_BYTES) {
-        if (matrixCache) await matrixCache.delete(DISTANCE_MATRIX_BINARY_URL.href);
+        if (matrixCache) {
+          try { await matrixCache.delete(DISTANCE_MATRIX_BINARY_URL.href); } catch { /* Ignore cache cleanup errors. */ }
+        }
         throw new Error('Offline distance matrix has an invalid size.');
       }
       return new DataView(buffer);
