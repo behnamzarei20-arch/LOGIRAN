@@ -15,6 +15,7 @@ import { RulesContent } from '@/components/RulesContent';
 import { Card, CardBody } from '@/components/ui/Card';
 import { useAuth } from '@/contexts/AuthContext';
 import { iranLocations } from '@/data/iranLocations';
+import { iranDistanceLocations } from '@/data/iranDistanceLocations';
 import { readDemoVerificationStatus, writeDemoVerificationStatus, type IdentityVerificationStatus } from '@/features/verification/verificationStatus';
 
 // Web/PWA and iOS WebView use browser history; Android uses the native Back event.
@@ -930,6 +931,21 @@ useEffect(() => { window.localStorage.setItem('bbberah_contact_history_v2', JSON
     'اهواز':{lat:31.3183,lon:48.6706}, 'ساری':{lat:36.5659,lon:53.0588}, 'بندرعباس':{lat:27.1832,lon:56.2666},
     'قائمشهر':{lat:36.4638,lon:52.8615}, 'قائم شهر':{lat:36.4638,lon:52.8615}, 'شهر صنعتی البرز':{lat:36.2828,lon:50.0175}
   };
+  const getLoadOriginCoordinates = (load:Load):GeoPoint|null => {
+    const byId = load.fromLocationId
+      ? iranDistanceLocations.find(location => location.id === load.fromLocationId)
+      : undefined;
+    if (byId?.latitude != null && byId.longitude != null) {
+      return { lat:byId.latitude, lon:byId.longitude };
+    }
+    const known = cityCoordinates[load.from];
+    if (known) return known;
+    const matches = iranDistanceLocations.filter(location =>
+      location.name === load.from && location.latitude != null && location.longitude != null
+    );
+    if (matches.length !== 1) return null;
+    return { lat:matches[0].latitude!, lon:matches[0].longitude! };
+  };
   const distanceKm = (a:GeoPoint,b:GeoPoint) => {
     const rad = (v:number) => v * Math.PI / 180;
     const dLat = rad(b.lat-a.lat), dLon = rad(b.lon-a.lon);
@@ -948,8 +964,9 @@ useEffect(() => { window.localStorage.setItem('bbberah_contact_history_v2', JSON
   const filtered = useMemo(() => sortLoadsNewestFirst(loads.filter(l => {
     if (l.status === 'delivered') return false;
     const ol = findCityLocation(l.from), dl = findCityLocation(l.to);
+    const loadOriginPoint = getLoadOriginCoordinates(l);
     const originMatch = origin === '__nearby__'
-      ? !!nearbyUserLocation && !!cityCoordinates[l.from] && distanceKm(nearbyUserLocation, cityCoordinates[l.from]) <= 50
+      ? !!nearbyUserLocation && !!loadOriginPoint && distanceKm(nearbyUserLocation, loadOriginPoint) <= 50
       : origin === '__province__'
         ? !!ol && ol.provinceId === originProvince && (!originCounty || ol.countyId === originCounty)
         : origin
@@ -1328,8 +1345,9 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
   const NearbyResultsPage = () => {
     const nearbyFiltered = sortLoadsNewestFirst(loads.filter(l => {
       if (l.status === 'delivered') return false;
-      if (nearbyLocationStatus !== 'ready' || !nearbyUserLocation || !cityCoordinates[l.from]) return false;
-      if (distanceKm(nearbyUserLocation, cityCoordinates[l.from]) > 50) return false;
+      const loadOriginPoint = getLoadOriginCoordinates(l);
+      if (nearbyLocationStatus !== 'ready' || !nearbyUserLocation || !loadOriginPoint) return false;
+      if (distanceKm(nearbyUserLocation, loadOriginPoint) > 50) return false;
       if (nearbyDestination === '__all__') return true;
       const dl = findCityLocation(l.to);
       if (nearbyDestination === '__province__') return !!dl && dl.provinceId === nearbyDestinationProvince;
