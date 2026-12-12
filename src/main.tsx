@@ -7,6 +7,10 @@ import { ProfilePage } from '@/pages/profile/ProfilePage';
 import './index.css';
 import { ShieldCheck, Eye, EyeOff } from 'lucide-react';
 import { ADMIN_DEMO_MODE } from '@/features/admin/demoMode';
+import { preloadOfflineIntercityDistanceMatrix } from '@/data/iranIntercityDistances';
+
+// Download and persist the bundled national distance matrix during the first online app session.
+void preloadOfflineIntercityDistanceMatrix();
 const OwnerApp = lazy(() => import('@/pages/owner/OwnerApp'));
 
 const AdminWorkspace = lazy(() => import('@/pages/admin/AdminWorkspace').then(module => ({ default: module.AdminWorkspace })));
