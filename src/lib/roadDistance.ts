@@ -1,5 +1,5 @@
 import { iranLocations } from '@/data/iranLocations';
-import { getOfflineIntercityDistanceKm } from '@/data/iranIntercityDistances';
+import { getOfflineIntercityDistanceKm, resolveIranCity } from '@/data/iranIntercityDistances';
 
 type GeoPoint = { lat: number; lon: number };
 type PhotonFeature = { geometry?: { coordinates?: [number, number] }; properties?: { countrycode?: string; name?: string; city?: string } };
@@ -93,6 +93,16 @@ async function cityCoordinates(city: string): Promise<GeoPoint> {
   const cache = readCache<{ point: GeoPoint; savedAt: number }>(GEO_CACHE_KEY);
   const cached = cache[key];
   if (cached && Date.now() - cached.savedAt < 90 * 24 * 60 * 60 * 1000) return cached.point;
+
+  // Use bundled coordinates before geocoding so known Iranian cities remain routable offline.
+  const referenceCity = resolveIranCity(city);
+  if (referenceCity) {
+    const point = { lat: referenceCity.lat, lon: referenceCity.lng };
+    cache[key] = { point, savedAt: Date.now() };
+    writeCache(GEO_CACHE_KEY, cache);
+    return point;
+  }
+
   const query = [city, provinceForCity(city), 'Iran'].filter(Boolean).join(', ');
   const result = await fetchJson<{ features?: PhotonFeature[] }>(`https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=8&lang=fa`);
   const candidates = (result.features || []).filter(feature =>
@@ -133,15 +143,26 @@ export async function getRoadDistanceKm(fromCity: string, toCity: string): Promi
     return legacyRoute.km;
   }
 
-  if (typeof navigator !== 'undefined' && !navigator.onLine) {
-    if (typeof matrixDistance === 'number' && matrixDistance > 0) return matrixDistance;
-    throw new Error('No offline city-centre distance is available for this route');
-  }
-
   let resolvedPoints: [GeoPoint, GeoPoint] | undefined;
   try {
     resolvedPoints = await Promise.all([cityCoordinates(fromCity), cityCoordinates(toCity)]);
     const [from, to] = resolvedPoints;
+
+    // When offline, derive a clearly approximate city-centre road distance from
+    // bundled/cached coordinates instead of rejecting every pair absent from the matrix.
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      const radians = (degrees: number) => degrees * Math.PI / 180;
+      const dLat = radians(to.lat - from.lat);
+      const dLon = radians(to.lon - from.lon);
+      const lat1 = radians(from.lat);
+      const lat2 = radians(to.lat);
+      const haversine = 2 * 6371 * Math.asin(Math.sqrt(
+        Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2
+      ));
+      const estimatedRoadKm = Math.round(haversine * 1.25);
+      if (Number.isFinite(estimatedRoadKm) && estimatedRoadKm > 0) return estimatedRoadKm;
+      throw new Error('Could not estimate offline city-centre distance');
+    }
     const coordinates = `${from.lon},${from.lat};${to.lon},${to.lat}`;
     const result = await fetchJson<{ code?: string; routes?: { distance?: number }[] }>(
       `https://router.project-osrm.org/route/v1/driving/${coordinates}?overview=false&alternatives=false&steps=false`
