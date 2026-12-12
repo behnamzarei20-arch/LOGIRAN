@@ -3421,7 +3421,7 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "longitude": 47.44829,
     "coordinateSource": "geonames-city-place-2026-12-12",
     "coordinateSourceName": "Dīnavar",
-    "coordinateMatchMethod": "geonames-city-place"
+    "coordinateMatchMethod": "geonames-locality"
   },
   {
     "id": "ir-city-05-10-1257",
