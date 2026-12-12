@@ -37,15 +37,15 @@ jobs:
 
       - name: Build self-hosted OSRM driving graph
         run: |
-          docker pull osrm/osrm-backend:v5.27.1
-          docker run --rm -t -v "$PWD/data:/data" osrm/osrm-backend:v5.27.1 \
+          docker pull ghcr.io/project-osrm/osrm-backend:latest
+          docker run --rm -t -v "$PWD/data:/data" ghcr.io/project-osrm/osrm-backend:latest \
             osrm-extract -p /opt/car.lua /data/iran-latest.osm.pbf
-          docker run --rm -t -v "$PWD/data:/data" osrm/osrm-backend:v5.27.1 \
+          docker run --rm -t -v "$PWD/data:/data" ghcr.io/project-osrm/osrm-backend:latest \
             osrm-partition /data/iran-latest.osrm
-          docker run --rm -t -v "$PWD/data:/data" osrm/osrm-backend:v5.27.1 \
+          docker run --rm -t -v "$PWD/data:/data" ghcr.io/project-osrm/osrm-backend:latest \
             osrm-customize /data/iran-latest.osrm
           docker run --detach --name iran-osrm --publish 5000:5000 \
-            -v "$PWD/data:/data" osrm/osrm-backend:v5.27.1 \
+            -v "$PWD/data:/data" ghcr.io/project-osrm/osrm-backend:latest \
             osrm-routed --algorithm mld --max-table-size 10000 /data/iran-latest.osrm
           for attempt in $(seq 1 60); do
             if curl --silent --fail "http://127.0.0.1:5000/nearest/v1/driving/51.389,35.6892"; then
