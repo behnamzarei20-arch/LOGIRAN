@@ -43,7 +43,9 @@ for (const item of locations) {
 }
 assert(locatedCities >= 1421, `Expected at least 1421 located cities after urban-zone parent mapping, got ${locatedCities}`);
 const geonamesCityPlaceMappings = locations.filter((item) => item.coordinateSource === "geonames-city-place-2026-12-12");
-assert(geonamesCityPlaceMappings.length === 6, `Expected 6 GeoNames city-place mappings, got ${geonamesCityPlaceMappings.length}`);
+assert(geonamesCityPlaceMappings.length === 8, `Expected 6 GeoNames city-place mappings, got ${geonamesCityPlaceMappings.length}`);
+const nonRoadConnected = locations.filter((item) => item.roadAccess === "not-road-connected");
+assert(nonRoadConnected.length === 1 && nonRoadConnected[0].name === "تنب بزرگ", `Expected only Greater Tunb to be marked without road access, got ${nonRoadConnected.length}`);
 const urbanZoneMappings = locations.filter((item) => item.coordinateMatchMethod === "urban-zone-parent-city");
 assert(urbanZoneMappings.length === 20, `Expected 20 verified urban-zone parent mappings, got ${urbanZoneMappings.length}`);
 for (const item of urbanZoneMappings) {
