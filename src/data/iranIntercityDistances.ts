@@ -631,9 +631,6 @@ export function resolveIranCity(query: string): IranCity | undefined {
     IRAN_CITIES.find(city => normalizeIranCityName(city.nameFa) === normalized);
 }
 
-/**
- * Instant offline lookup between any two of the 71 reference cities (5,041 matrix cells, including same-city entries).
- */
 // Independently checked route overrides for important freight towns not yet included
 // in the complete 71-city matrix. Values are approximate city-centre road distances.
 const VERIFIED_ROUTE_OVERRIDES_KM: Record<string, number> = {
