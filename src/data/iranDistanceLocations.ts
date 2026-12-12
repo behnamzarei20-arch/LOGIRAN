@@ -6,7 +6,7 @@
  * Coordinates are joined using province + county + normalized city name; unmatched records remain null.
  * This is not a road-distance matrix. See docs/data/iran-distance-location-audit.md and docs/data/iran-distance-data-sources.md.
  */
-export type IranDistanceLocation = { id:string; sourceId:string; sourceCode:string; name:string; province:string; county:string; latitude:number|null; longitude:number|null; coordinateSource:"arnpacc/iran-city-coordinates"|"geonames-county-center-2026-09-19"|"salibhdr/typhoon-iran-cities"|"published-city-reference-2026-12-12"|"wikipedia-city-2026-12-12"|"unmatched"; coordinateSourceName?:string; coordinateSourceId?:string; coordinateFeatureId?:string; coordinateMatchMethod?:"orthographic-alias"|"county-seat-fallback"|"county-scoped-exact-match"|"published-city-reference"|"geonames-locality"|"wikipedia-city-coordinates" };
+export type IranDistanceLocation = { id:string; sourceId:string; sourceCode:string; name:string; province:string; county:string; latitude:number|null; longitude:number|null; coordinateSource:"arnpacc/iran-city-coordinates"|"geonames-county-center-2026-09-19"|"salibhdr/typhoon-iran-cities"|"published-city-reference-2026-12-12"|"wikipedia-city-2026-12-12"|"unmatched"; coordinateSourceName?:string; coordinateSourceId?:string; coordinateFeatureId?:string; coordinateMatchMethod?:"orthographic-alias"|"county-seat-fallback"|"county-scoped-exact-match"|"published-city-reference"|"geonames-locality"|"wikipedia-city-coordinates"|"administrative-code-match" };
 export const iranDistanceLocations: IranDistanceLocation[] = [
   {
     "id": "ir-city-00-01-1101",
@@ -8658,12 +8658,15 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "id": "ir-city-10-08-2445",
     "sourceId": "5229",
     "sourceCode": "2445",
-    "name": "اشترجان",
+    "name": "ایمانشهر",
     "province": "اصفهان",
     "county": "فلاورجان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.4838892,
+    "longitude": 51.45244,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "ایمانشهر",
+    "coordinateMatchMethod": "administrative-code-match",
+    "coordinateSourceId": "189"
   },
   {
     "id": "ir-city-10-08-2997",
@@ -11076,9 +11079,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "فرادبنه",
     "province": "چهارمحال و بختیاری",
     "county": "بروجن",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.0080417,
+    "longitude": 51.2176939,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "فرادنبه",
+    "coordinateMatchMethod": "administrative-code-match",
+    "coordinateSourceId": "1010"
   },
   {
     "id": "ir-city-14-01-2306",
@@ -11610,9 +11616,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "شاهپوراباد",
     "province": "لرستان",
     "county": "الیگودرز",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 33.249382894,
+    "longitude": 49.702541766,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "شاپور اباد",
+    "coordinateMatchMethod": "administrative-code-match",
+    "coordinateSourceId": "880"
   },
   {
     "id": "ir-city-15-01-2876",
@@ -13448,9 +13457,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "رودیان",
     "province": "سمنان",
     "county": "شاهرود",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.3510635,
+    "longitude": 55.0023106,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "رویان",
+    "coordinateMatchMethod": "administrative-code-match",
+    "coordinateSourceId": "701"
   },
   {
     "id": "ir-city-20-04-1548",
@@ -16550,9 +16562,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "آوا",
     "province": "خراسان شمالی",
     "county": "سملقان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 37.478045855,
+    "longitude": 56.736721441,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "آوا",
+    "coordinateMatchMethod": "administrative-code-match",
+    "coordinateSourceId": "43"
   },
   {
     "id": "ir-city-28-06-1352",
@@ -17143,9 +17158,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "مهستان",
     "province": "البرز",
     "county": "ساوجبلاغ",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.9953399,
+    "longitude": 50.7267844,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "شهرجدیدهشتگرد",
+    "coordinateMatchMethod": "administrative-code-match",
+    "coordinateSourceId": "918"
   },
   {
     "id": "ir-city-30-02-2630",
