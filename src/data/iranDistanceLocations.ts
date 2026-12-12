@@ -7930,9 +7930,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "حسن آباد",
     "province": "خراسان رضوی",
     "county": "کلات",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 37.12806,
+    "longitude": 59.49889,
+    "coordinateSource": "wikipedia-city-2026-12-12",
+    "coordinateSourceName": "Hasanabad-e Layen-e Now",
+    "coordinateMatchMethod": "published-city-reference"
   },
   {
     "id": "ir-city-09-29-2656",
@@ -9934,9 +9936,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "چانف",
     "province": "سیستان و بلوچستان",
     "county": "نیک شهر",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 26.64333,
+    "longitude": 60.49861,
+    "coordinateSource": "published-city-reference-2026-12-12",
+    "coordinateSourceName": "Chanf",
+    "coordinateMatchMethod": "published-city-reference"
   },
   {
     "id": "ir-city-11-08-2501",
@@ -10178,9 +10182,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "لادیز",
     "province": "سیستان و بلوچستان",
     "county": "میرجاوه",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 28.92889,
+    "longitude": 61.30694,
+    "coordinateSource": "wikipedia-city-2026-12-12",
+    "coordinateSourceName": "Ladiz-e Sofla",
+    "coordinateMatchMethod": "published-city-reference"
   },
   {
     "id": "ir-city-11-17-2912",
