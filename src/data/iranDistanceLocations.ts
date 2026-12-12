@@ -6,7 +6,7 @@
  * Coordinates are joined using province + county + normalized city name; unmatched records remain null.
  * This is not a road-distance matrix. See docs/data/iran-distance-location-audit.md and docs/data/iran-distance-data-sources.md.
  */
-export type IranDistanceLocation = { id:string; sourceId:string; sourceCode:string; name:string; province:string; county:string; latitude:number|null; longitude:number|null; locationType?:"city"|"urban-zone"; parentLocationId?:string; coordinateSource:"arnpacc/iran-city-coordinates"|"geonames-county-center-2026-09-19"|"salibhdr/typhoon-iran-cities"|"published-city-reference-2026-12-12"|"wikipedia-city-2026-12-12"|"masterking32/iran-states-cities-districts"|"geonames-city-coordinates-2026-12-12"|"osm-city-reference-2026-12-12"|"unmatched"; coordinateSourceName?:string; coordinateSourceId?:string; coordinateFeatureId?:string; coordinateMatchMethod?:"orthographic-alias"|"county-seat-fallback"|"county-scoped-exact-match"|"published-city-reference"|"geonames-locality"|"wikipedia-city-coordinates"|"parent-city-center-fallback"|"province-scoped-exact-match"|"administrative-code-match"|"geonames-city-exact-match"|"osm-city-coordinates" };
+export type IranDistanceLocation = { id:string; sourceId:string; sourceCode:string; name:string; province:string; county:string; latitude:number|null; longitude:number|null; locationType?:"city"|"urban-zone"|"settlement"; parentLocationId?:string; coordinateSource:"arnpacc/iran-city-coordinates"|"geonames-county-center-2026-09-19"|"salibhdr/typhoon-iran-cities"|"published-city-reference-2026-12-12"|"wikipedia-city-2026-12-12"|"masterking32/iran-states-cities-districts"|"geonames-city-coordinates-2026-12-12"|"osm-city-reference-2026-12-12"|"unmatched"; coordinateSourceName?:string; coordinateSourceId?:string; coordinateFeatureId?:string; coordinateMatchMethod?:"orthographic-alias"|"county-seat-fallback"|"county-scoped-exact-match"|"published-city-reference"|"geonames-locality"|"wikipedia-city-coordinates"|"parent-city-center-fallback"|"province-scoped-exact-match"|"administrative-code-match"|"geonames-city-exact-match"|"osm-city-coordinates" };
 export const iranDistanceLocations: IranDistanceLocation[] = [
   {
     "id": "ir-city-00-01-1101",
@@ -6166,9 +6166,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "بیدشهر",
     "province": "فارس",
     "county": "اوز",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 27.98167,
+    "longitude": 53.74111,
+    "coordinateSource": "wikipedia-city-2026-12-12",
+    "coordinateSourceName": "بیدشهر",
+    "coordinateMatchMethod": "wikipedia-city-coordinates",
+    "coordinateSourceId": "Bid Shahr"
   },
   {
     "id": "ir-city-07-37-2183",
@@ -6188,9 +6191,13 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "بلغان",
     "province": "فارس",
     "county": "جویم",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 28.15111,
+    "longitude": 53.6025,
+    "coordinateSource": "wikipedia-city-2026-12-12",
+    "coordinateSourceName": "بلغان",
+    "coordinateMatchMethod": "wikipedia-city-coordinates",
+    "locationType": "settlement",
+    "coordinateSourceId": "Bolghan"
   },
   {
     "id": "ir-city-08-01-1328",
@@ -6221,9 +6228,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "کشکوییه",
     "province": "کرمان",
     "county": "بافت",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 28.96667,
+    "longitude": 56.59083,
+    "coordinateSource": "wikipedia-city-2026-12-12",
+    "coordinateSourceName": "کشکوییه",
+    "coordinateMatchMethod": "wikipedia-city-coordinates",
+    "coordinateSourceId": "Kashkuiyeh, Baft"
   },
   {
     "id": "ir-city-08-02-1330",
@@ -7132,9 +7142,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "پاسفید",
     "province": "کرمان",
     "county": "فاریاب",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 28.18194,
+    "longitude": 57.29583,
+    "coordinateSource": "wikipedia-city-2026-12-12",
+    "coordinateSourceName": "هور پاسفید",
+    "coordinateMatchMethod": "wikipedia-city-coordinates",
+    "coordinateSourceId": "Hur-e Pasefid"
   },
   {
     "id": "ir-city-08-23-2315",
@@ -7486,9 +7499,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "آلماجق",
     "province": "خراسان رضوی",
     "county": "قوچان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.94333,
+    "longitude": 58.68111,
+    "coordinateSource": "wikipedia-city-2026-12-12",
+    "coordinateSourceName": "الماجق",
+    "coordinateMatchMethod": "wikipedia-city-coordinates",
+    "coordinateSourceId": "Almajeq"
   },
   {
     "id": "ir-city-09-13-1022",
@@ -7745,9 +7761,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "سده",
     "province": "خراسان رضوی",
     "county": "خواف",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 34.82917,
+    "longitude": 59.89028,
+    "coordinateSource": "wikipedia-city-2026-12-12",
+    "coordinateSourceName": "سده",
+    "coordinateMatchMethod": "wikipedia-city-coordinates",
+    "coordinateSourceId": "Sedeh, Razavi Khorasan"
   },
   {
     "id": "ir-city-09-19-2605",
@@ -8331,9 +8350,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "شامکان",
     "province": "خراسان رضوی",
     "county": "ششتمد",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.99833,
+    "longitude": 58.20028,
+    "coordinateSource": "wikipedia-city-2026-12-12",
+    "coordinateSourceName": "شامکان",
+    "coordinateMatchMethod": "wikipedia-city-coordinates",
+    "coordinateSourceId": "Shamkan"
   },
   {
     "id": "ir-city-09-44-2854",
@@ -8509,9 +8531,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "ویست",
     "province": "اصفهان",
     "county": "خوانسار",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 33.3475,
+    "longitude": 50.11444,
+    "coordinateSource": "wikipedia-city-2026-12-12",
+    "coordinateSourceName": "ویست",
+    "coordinateMatchMethod": "wikipedia-city-coordinates",
+    "coordinateSourceId": "Vist, Iran"
   },
   {
     "id": "ir-city-10-04-1413",
@@ -8647,9 +8672,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "طاد",
     "province": "اصفهان",
     "county": "فلاورجان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.45028,
+    "longitude": 51.52444,
+    "coordinateSource": "wikipedia-city-2026-12-12",
+    "coordinateSourceName": "طاد",
+    "coordinateMatchMethod": "wikipedia-city-coordinates",
+    "coordinateSourceId": "Tad, Isfahan"
   },
   {
     "id": "ir-city-10-08-2215",
