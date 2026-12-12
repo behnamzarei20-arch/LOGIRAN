@@ -7,7 +7,7 @@
  * This is not a road-distance matrix. See docs/data/iran-distance-location-audit.md and docs/data/iran-distance-data-sources.md.
  */
 export type IranDistanceLocation = { id:string; sourceId:string; sourceCode:string; name:string; province:string; county:string; latitude:number|null; longitude:number|null; locationType?:"city"|"urban-zone"; parentLocationId?:string; coordinateSource:"arnpacc/iran-city-coordinates"|"geonames-county-center-2026-09-19"|"salibhdr/typhoon-iran-cities"|"published-city-reference-2026-12-12"|"wikipedia-city-2026-12-12"|"masterking32/iran-states-cities-districts"|"geonames-city-coordinates-2026-12-12"|"osm-city-reference-2026-12-12"|"unmatched"; coordinateSourceName?:string; coordinateSourceId?:string; coordinateFeatureId?:string; coordinateMatchMethod?:"orthographic-alias"|"county-seat-fallback"|"county-scoped-exact-match"|"published-city-reference"|"geonames-locality"|"wikipedia-city-coordinates"|"parent-city-center-fallback"|"province-scoped-exact-match"|"administrative-code-match"|"geonames-city-exact-match"|"osm-city-coordinates" };
-export const iranDistanceLocations: IranDistanceLocation[] = [
+const iranDistanceLocationRecords: IranDistanceLocation[] = [
   {
     "id": "ir-city-00-01-1101",
     "sourceId": "4487",
@@ -17559,3 +17559,14 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "coordinateSource": "arnpacc/iran-city-coordinates"
   }
 ];
+
+/**
+ * Canonical routing locations: exclude administrative urban-zone aliases whose
+ * coordinates resolve to their parent city, and the duplicate Gلوگاه record.
+ * Same-name cities in different counties remain distinct when their coordinates differ.
+ */
+export const iranDistanceLocations: IranDistanceLocation[] = iranDistanceLocationRecords.filter(
+  (location) =>
+    location.locationType !== "urban-zone" &&
+    location.id !== "ir-city-02-02-2390",
+);

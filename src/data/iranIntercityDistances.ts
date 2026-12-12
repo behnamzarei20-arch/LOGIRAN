@@ -4,6 +4,8 @@
  * Vehicle-agnostic approximate road distances (km) for 71 major Iranian cities, ports and freight hubs. This is a reference fallback, not an official or exhaustive national dataset.
  */
 
+import { iranDistanceLocations } from './iranDistanceLocations';
+
 export interface IranCity {
   id: string;
   nameFa: string;
@@ -727,4 +729,69 @@ export async function getRealRoadDistanceKm(
   }
 
   return getOfflineIntercityDistanceKm(origin.id, destination.id);
+}
+
+const DISTANCE_MATRIX_BINARY_URL = new URL('./iranIntercityDistanceMatrix.bin', import.meta.url);
+let packedDistanceMatrixPromise: Promise<DataView | null> | null = null;
+
+const normalizeDistanceLocation = (value: string) => value.trim().normalize('NFKC')
+  .replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/[ۀة]/g, 'ه')
+  .replace(/[\u200c\u200f\s]/g, '');
+
+export function resolveIranDistanceLocation(query: string) {
+  const normalized = normalizeDistanceLocation(query);
+  if (!normalized) return undefined;
+  const byId = iranDistanceLocations.find((item) => item.id === query.trim());
+  if (byId) return byId;
+
+  const parts = query.split(',').map((part) => normalizeDistanceLocation(part));
+  const candidates = iranDistanceLocations.filter((item) => {
+    if (normalizeDistanceLocation(item.name) !== parts[0]) return false;
+    if (parts.length > 1 && !parts.slice(1).some((part) =>
+      part === normalizeDistanceLocation(item.county) ||
+      part === normalizeDistanceLocation(item.province)
+    )) return false;
+    return true;
+  });
+  return candidates.length === 1 ? candidates[0] : undefined;
+}
+
+async function loadPackedDistanceMatrix(): Promise<DataView | null> {
+  if (!packedDistanceMatrixPromise) {
+    packedDistanceMatrixPromise = (async () => {
+      try {
+        const response = await fetch(DISTANCE_MATRIX_BINARY_URL);
+        if (!response.ok) return null;
+        const buffer = await response.arrayBuffer();
+        const expectedPairs = iranDistanceLocations.length * (iranDistanceLocations.length - 1) / 2;
+        if (buffer.byteLength !== expectedPairs * 2) return null;
+        return new DataView(buffer);
+      } catch {
+        return null;
+      }
+    })();
+  }
+  return packedDistanceMatrixPromise;
+}
+
+/** Lookup in the generated, fully offline triangular road-distance matrix. */
+export async function getGeneratedOfflineIntercityDistanceKm(
+  originQuery: string,
+  destinationQuery: string
+): Promise<number | null> {
+  const origin = resolveIranDistanceLocation(originQuery);
+  const destination = resolveIranDistanceLocation(destinationQuery);
+  if (!origin || !destination) return null;
+
+  const originIndex = iranDistanceLocations.indexOf(origin);
+  const destinationIndex = iranDistanceLocations.indexOf(destination);
+  if (originIndex === destinationIndex) return 0;
+
+  const matrix = await loadPackedDistanceMatrix();
+  if (!matrix) return null;
+
+  const i = Math.min(originIndex, destinationIndex);
+  const j = Math.max(originIndex, destinationIndex);
+  const pairIndex = i * (2 * iranDistanceLocations.length - i - 1) / 2 + (j - i - 1);
+  return matrix.getUint16(pairIndex * 2, true);
 }

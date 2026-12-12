@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 function readArray(path, exportName) {
   const source = readFileSync(path, "utf8");
   const escaped = exportName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const match = source.match(new RegExp(`export const ${escaped}[^=]*=\\s*(\\[[\\s\\S]*\\]);?\\s*$`));
+  const match = source.match(new RegExp(`(?:export )?const ${escaped}[^=]*=\\s*(\\[[\\s\\S]*?\\]);`));
   if (!match) throw new Error(`Could not locate ${exportName} array in ${path}`);
   return JSON.parse(match[1]);
 }
@@ -18,13 +18,21 @@ function validIranPoint(lat, lon) {
 }
 
 const unresolvedDocument = readFileSync("docs/data/iran-distance-unresolved-cities.md", "utf8");
-const locations = readArray("src/data/iranDistanceLocations.ts", "iranDistanceLocations");
+const locations = readArray("src/data/iranDistanceLocations.ts", "iranDistanceLocationRecords");
 const countyCenters = readArray("src/data/iranCountyCenters.ts", "iranCountyCenters");
 const freightHubs = readArray("src/data/iranFreightHubCandidates.ts", "iranFreightHubCandidates");
 const roadTerminals = readArray("src/data/iranRoadTerminalLocations.ts", "iranRoadTerminalLocations");
 
 assert(locations.length === 1481, `Expected 1481 city locations, got ${locations.length}`);
 const locationIds = new Set(locations.map((item) => item.id));
+const canonicalLocations = locations.filter((item) =>
+  item.locationType !== "urban-zone" && item.id !== "ir-city-02-02-2390"
+);
+assert(canonicalLocations.length === 1459, `Expected 1459 canonical routing locations, got ${canonicalLocations.length}`);
+const canonicalKeys = canonicalLocations.map((item) =>
+  [item.province, item.name, item.latitude, item.longitude].join("|")
+);
+assert(new Set(canonicalKeys).size === canonicalLocations.length, "Duplicate canonical routing locations found");
 assert(locationIds.size === locations.length, "Duplicate city location IDs found");
 
 let locatedCities = 0;
