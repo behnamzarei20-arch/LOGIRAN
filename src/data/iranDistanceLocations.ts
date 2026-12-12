@@ -13510,9 +13510,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "رضوان",
     "province": "سمنان",
     "county": "میامی",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 37.184878,
+    "longitude": 55.798249,
+    "coordinateSource": "geonames-city-place-2026-12-12",
+    "coordinateSourceName": "Reẕvān",
+    "coordinateMatchMethod": "geonames-city-place"
   },
   {
     "id": "ir-city-20-08-1541",
@@ -14000,9 +14002,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "لافت",
     "province": "هرمزگان",
     "county": "قشم",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 26.896,
+    "longitude": 55.7584,
+    "coordinateSource": "geonames-city-place-2026-12-12",
+    "coordinateSourceName": "Bandar-e Lāft",
+    "coordinateMatchMethod": "geonames-city-place"
   },
   {
     "id": "ir-city-22-04-1573",
@@ -14960,9 +14964,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "جلیل‌آباد",
     "province": "تهران",
     "county": "پیشوا",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.34323915,
+    "longitude": 51.78639093,
+    "coordinateSource": "geonames-city-place-2026-12-12",
+    "coordinateSourceName": "Jalīlābād",
+    "coordinateMatchMethod": "geonames-city-place"
   },
   {
     "id": "ir-city-23-19-2278",
@@ -15528,9 +15534,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "قاهان",
     "province": "قم",
     "county": "جعفرآباد",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 34.724484,
+    "longitude": 50.263248,
+    "coordinateSource": "geonames-city-place-2026-12-12",
+    "coordinateSourceName": "Qāhān",
+    "coordinateMatchMethod": "geonames-city-place"
   },
   {
     "id": "ir-city-25-03-2275",
