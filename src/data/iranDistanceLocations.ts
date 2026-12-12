@@ -13284,9 +13284,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "گوزلدره‌سفلی",
     "province": "زنجان",
     "county": "سلطانیه",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.48594,
+    "longitude": 48.637002,
+    "coordinateSource": "geonames-city-place-2026-12-12",
+    "coordinateSourceName": "Gowzal Darreh Sofla",
+    "coordinateMatchMethod": "geonames-city-place"
   },
   {
     "id": "ir-city-20-01-2263",
@@ -16853,9 +16855,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "باغستان",
     "province": "خراسان جنوبی",
     "county": "فردوس",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 34.102042,
+    "longitude": 58.292831,
+    "coordinateSource": "geonames-city-place-2026-12-12",
+    "coordinateSourceName": "Bāghestān-e ‘Olyā",
+    "coordinateMatchMethod": "geonames-city-place"
   },
   {
     "id": "ir-city-29-07-1372",
