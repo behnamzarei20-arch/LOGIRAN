@@ -5443,9 +5443,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "خیرگو",
     "province": "فارس",
     "county": "لامرد",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 27.51611,
+    "longitude": 53.25028,
+    "coordinateSource": "wikipedia-city-2026-12-12",
+    "coordinateSourceName": "Kheyrgu",
+    "coordinateMatchMethod": "wikipedia-city-coordinates"
   },
   {
     "id": "ir-city-07-16-1295",
@@ -5957,9 +5959,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "رحمت آباد",
     "province": "فارس",
     "county": "زرقان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 29.6336,
+    "longitude": 53.0312,
+    "coordinateSource": "geonames-city-place-2026-12-12",
+    "coordinateSourceName": "Raḩmatābād",
+    "coordinateSourceId": "118926",
+    "coordinateMatchMethod": "geonames-locality"
   },
   {
     "id": "ir-city-07-31-2503",
@@ -6074,9 +6079,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "خواجه جمالی",
     "province": "فارس",
     "county": "بختگان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 29.81444,
+    "longitude": 53.84417,
+    "coordinateSource": "wikipedia-city-2026-12-12",
+    "coordinateSourceName": "Khvajeh Jamali",
+    "coordinateMatchMethod": "wikipedia-city-coordinates"
   },
   {
     "id": "ir-city-07-35-2199",
@@ -6963,9 +6970,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "رحمت آباد",
     "province": "کرمان",
     "county": "ریگان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 28.64333,
+    "longitude": 59.05972,
+    "coordinateSource": "wikipedia-city-2026-12-12",
+    "coordinateSourceName": "Rahmatabad, Rigan",
+    "coordinateMatchMethod": "wikipedia-city-coordinates"
   },
   {
     "id": "ir-city-08-17-1014",
@@ -6974,9 +6983,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "عباس آباد سردار",
     "province": "کرمان",
     "county": "ریگان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 28.68139,
+    "longitude": 59.07611,
+    "coordinateSource": "wikipedia-city-2026-12-12",
+    "coordinateSourceName": "Abbasabad-e Sardar",
+    "coordinateMatchMethod": "wikipedia-city-coordinates"
   },
   {
     "id": "ir-city-08-17-2316",
