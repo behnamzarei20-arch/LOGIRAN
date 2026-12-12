@@ -1,0 +1,67 @@
+import { readFileSync } from "node:fs";
+
+function readArray(path, exportName) {
+  const source = readFileSync(path, "utf8");
+  const escaped = exportName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = source.match(new RegExp(`export const ${escaped}[^=]*=\\s*(\\[[\\s\\S]*\\]);?\\s*$`));
+  if (!match) throw new Error(`Could not locate ${exportName} array in ${path}`);
+  return JSON.parse(match[1]);
+}
+
+function assert(condition, message) {
+  if (!condition) throw new Error(message);
+}
+
+function validIranPoint(lat, lon) {
+  return Number.isFinite(lat) && Number.isFinite(lon)
+    && lat >= 24 && lat <= 41 && lon >= 43 && lon <= 64;
+}
+
+const locations = readArray("src/data/iranDistanceLocations.ts", "iranDistanceLocations");
+const countyCenters = readArray("src/data/iranCountyCenters.ts", "iranCountyCenters");
+const freightHubs = readArray("src/data/iranFreightHubCandidates.ts", "iranFreightHubCandidates");
+
+assert(locations.length === 1481, `Expected 1481 city locations, got ${locations.length}`);
+const locationIds = new Set(locations.map((item) => item.id));
+assert(locationIds.size === locations.length, "Duplicate city location IDs found");
+
+let locatedCities = 0;
+for (const item of locations) {
+  assert(item.id && item.name && item.province && item.county, `Missing identity fields: ${item.id}`);
+  const hasLat = item.latitude !== null;
+  const hasLon = item.longitude !== null;
+  assert(hasLat === hasLon, `Incomplete coordinate pair: ${item.name}`);
+  if (hasLat) {
+    assert(validIranPoint(item.latitude, item.longitude), `Out-of-range coordinate: ${item.name}`);
+    assert(item.coordinateSource !== "unmatched", `Coordinate source missing: ${item.name}`);
+    locatedCities++;
+  } else {
+    assert(item.coordinateSource === "unmatched", `Unmatched city has a source: ${item.name}`);
+  }
+}
+assert(locatedCities >= 1342, `Expected at least 1342 located cities, got ${locatedCities}`);
+
+assert(countyCenters.length === 484, `Expected 484 county centers, got ${countyCenters.length}`);
+assert(new Set(countyCenters.map((item) => item.countySourceId)).size === 484, "Duplicate county center IDs found");
+for (const item of countyCenters) {
+  assert(locationIds.has(item.locationId), `County center points to missing city: ${item.countyName}`);
+  assert(validIranPoint(item.latitude, item.longitude), `Invalid county center coordinate: ${item.countyName}`);
+}
+
+assert(freightHubs.length === 21, `Expected 21 freight hub candidates, got ${freightHubs.length}`);
+assert(new Set(freightHubs.map((item) => item.id)).size === freightHubs.length, "Duplicate freight hub IDs found");
+for (const item of freightHubs) {
+  const hasLat = item.latitude !== null;
+  const hasLon = item.longitude !== null;
+  assert(hasLat === hasLon, `Incomplete freight hub coordinate pair: ${item.name}`);
+  if (hasLat) assert(validIranPoint(item.latitude, item.longitude), `Invalid freight hub coordinate: ${item.name}`);
+}
+
+console.log(JSON.stringify({
+  cityLocations: locations.length,
+  locatedCities,
+  missingCityCoordinates: locations.length - locatedCities,
+  countyCenters: countyCenters.length,
+  freightHubCandidates: freightHubs.length,
+  freightHubsWithCoordinates: freightHubs.filter((item) => item.latitude !== null).length
+}, null, 2));
