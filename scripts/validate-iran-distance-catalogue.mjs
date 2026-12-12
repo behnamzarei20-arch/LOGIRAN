@@ -49,7 +49,7 @@ for (const item of countyCenters) {
   assert(validIranPoint(item.latitude, item.longitude), `Invalid county center coordinate: ${item.countyName}`);
 }
 
-assert(freightHubs.length === 21, `Expected 21 freight hub candidates, got ${freightHubs.length}`);
+assert(freightHubs.length === 26, `Expected 26 freight hub candidates, got ${freightHubs.length}`);
 assert(new Set(freightHubs.map((item) => item.id)).size === freightHubs.length, "Duplicate freight hub IDs found");
 for (const item of freightHubs) {
   const hasLat = item.latitude !== null;
