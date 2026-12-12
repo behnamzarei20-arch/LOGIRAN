@@ -622,9 +622,8 @@ const normalizeIranCityName = (value: string) => value
   .replace(/ك/g, 'ک')
   .replace(/[ةۀ]/g, 'ه')
   .replace(/[إأآ]/g, 'ا')
-  .replace(/[\u200c\u200f\s]/g, '');
   .replace(/[\u200c\u200f]/g, '')
-
+  .replace(/\s+/g, '');
 export function resolveIranCity(query: string): IranCity | undefined {
   const trimmed = query.trim();
   const normalized = normalizeIranCityName(trimmed);
@@ -738,8 +737,9 @@ const EXPECTED_DISTANCE_MATRIX_BYTES =
 let packedDistanceMatrixPromise: Promise<DataView> | null = null;
 
 const normalizeDistanceLocation = (value: string) => value.trim().normalize('NFKC')
-  .replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/[ۀة]/g, 'ه')
-  .replace(/[\\u200c\\u200f\\s]/g, '');
+  .replace(/[يى]/g, 'ی')
+  .replace(/ك/g, 'ک')
+  .replace(/[ۀة]/g, 'ه')
   .replace(/[\u200c\u200f\s]/g, '');
 export function resolveIranDistanceLocation(query: string) {
   const trimmed = query.trim();
