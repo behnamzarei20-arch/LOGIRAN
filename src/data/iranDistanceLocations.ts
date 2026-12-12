@@ -6,7 +6,7 @@
  * Coordinates are joined using province + county + normalized city name; unmatched records remain null.
  * This is not a road-distance matrix. See docs/data/iran-distance-location-audit.md and docs/data/iran-distance-data-sources.md.
  */
-export type IranDistanceLocation = { id:string; sourceId:string; sourceCode:string; name:string; province:string; county:string; latitude:number|null; longitude:number|null; coordinateSource:"arnpacc/iran-city-coordinates"|"geonames-county-center-2026-09-19"|"salibhdr/typhoon-iran-cities"|"published-city-reference-2026-12-12"|"wikipedia-city-2026-12-12"|"unmatched"; coordinateSourceName?:string; coordinateSourceId?:string; coordinateFeatureId?:string; coordinateMatchMethod?:"orthographic-alias"|"county-seat-fallback"|"county-scoped-exact-match"|"published-city-reference"|"geonames-locality"|"wikipedia-city-coordinates"|"parent-city-center-fallback" };
+export type IranDistanceLocation = { id:string; sourceId:string; sourceCode:string; name:string; province:string; county:string; latitude:number|null; longitude:number|null; coordinateSource:"arnpacc/iran-city-coordinates"|"geonames-county-center-2026-09-19"|"salibhdr/typhoon-iran-cities"|"published-city-reference-2026-12-12"|"wikipedia-city-2026-12-12"|"unmatched"; coordinateSourceName?:string; coordinateSourceId?:string; coordinateFeatureId?:string; coordinateMatchMethod?:"orthographic-alias"|"county-seat-fallback"|"county-scoped-exact-match"|"published-city-reference"|"geonames-locality"|"wikipedia-city-coordinates"|"parent-city-center-fallback"|"province-scoped-exact-match" };
 export const iranDistanceLocations: IranDistanceLocation[] = [
   {
     "id": "ir-city-00-01-1101",
@@ -9541,9 +9541,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "سجزی",
     "province": "اصفهان",
     "county": "کوهپایه",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.678786,
+    "longitude": 52.1280799,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "سجزی",
+    "coordinateSourceId": "776",
+    "coordinateMatchMethod": "province-scoped-exact-match"
   },
   {
     "id": "ir-city-10-26-2186",
@@ -16604,9 +16607,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "آوا",
     "province": "خراسان شمالی",
     "county": "سملقان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 37.478045855,
+    "longitude": 56.736721441,
+    "coordinateSource": "salibhdr/typhoon-iran-cities",
+    "coordinateSourceName": "آوا",
+    "coordinateSourceId": "43",
+    "coordinateMatchMethod": "province-scoped-exact-match"
   },
   {
     "id": "ir-city-28-06-1352",
