@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { iranLocations } from '@/data/iranLocations';
+import { iranDistanceLocations } from '@/data/iranDistanceLocations';
 import { getRoadDistanceKm } from '@/lib/roadDistance';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
@@ -9,7 +9,7 @@ import { ArrowRight, Bell, Headset, Home, PackagePlus, ClipboardList, UserRound,
 type OwnerLoad = {
   id:string; title:string; from:string; to:string; type:string; vehicle:string;
   weight:number; price:number; pickup:string; delivery:string; status:'open'|'delivered';
-  distance:number; routeDistance:number; description:string; phone:string; publishedAt:number;
+  distance:number; routeDistance:number; fromLocationId?:string; toLocationId?:string; description:string; phone:string; publishedAt:number;
   isNew:boolean; isUrgent?:boolean; publisherType?:string; publisherRating?:number; rubari:boolean; barbari:boolean; freeCall:boolean; priceIndex:number; priceMode:'سرویسی'|'تنی'; acceptOffers:boolean;
 };
 const STORAGE_KEY='logiran-owner-loads-v1';
@@ -21,11 +21,12 @@ const field='w-full min-w-0 rounded-2xl border border-slate-200 bg-white px-4 py
 const label='mb-2 block text-sm font-bold text-slate-600';
 
 
-const ownerCityOptions = iranLocations.flatMap(province =>
-  province.counties.flatMap(county =>
-    county.cities.map(city => ({ city, province: province.name }))
-  )
-);
+const ownerCityOptions = iranDistanceLocations.map(location => ({
+  id: location.id,
+  city: location.name,
+  county: location.county,
+  province: location.province,
+}));
 const normalizeCitySearch = (value:string) => value
   .replace(/[يى]/g,'ی')
   .replace(/ك/g,'ک')
@@ -34,8 +35,8 @@ const normalizeCitySearch = (value:string) => value
   .replace(/[\u200c\u200f\u202a-\u202e]/g,'')
   .replace(/\s+/g,'');
 
-function OwnerCityAutocomplete({ labelText, value, placeholder, onChange }: {
-  labelText:string; value:string; placeholder:string; onChange:(value:string)=>void;
+function OwnerCityAutocomplete({ labelText, value, placeholder, onChange, onLocationChange }: {
+  labelText:string; value:string; placeholder:string; onChange:(value:string)=>void; onLocationChange:(id:string)=>void;
 }) {
   const [focused,setFocused]=useState(false);
   const normalized=normalizeCitySearch(value.trim());
@@ -58,7 +59,7 @@ function OwnerCityAutocomplete({ labelText, value, placeholder, onChange }: {
       className={field}
       placeholder={placeholder}
       value={value}
-      onChange={event=>{onChange(event.target.value);setFocused(true);}}
+      onChange={event=>{onChange(event.target.value);onLocationChange('');setFocused(true);}}
       onFocus={()=>setFocused(true)}
       onBlur={()=>setFocused(false)}
       autoComplete="off"
@@ -73,9 +74,9 @@ function OwnerCityAutocomplete({ labelText, value, placeholder, onChange }: {
         role="option"
         aria-selected={false}
         onMouseDown={event=>event.preventDefault()}
-        onClick={()=>{onChange(option.city);setFocused(false);}}
+        onClick={()=>{onChange(option.city);onLocationChange(option.id);setFocused(false);}}
         className="flex min-h-11 w-full items-center justify-between gap-3 border-b border-slate-100 px-4 py-2 text-right text-sm font-bold text-slate-800 last:border-b-0 hover:bg-orange-50 active:bg-orange-100"
-      ><span>{option.city}</span><span className="shrink-0 text-xs font-medium text-slate-500">[ {option.province} ]</span></button>):<div className="px-4 py-3 text-center text-sm text-slate-400">شهری با این نام پیدا نشد.</div>}
+      ><span>{option.city}</span><span className="shrink-0 text-xs font-medium text-slate-500">[ {option.county} · {option.province} ]</span></button>):<div className="px-4 py-3 text-center text-sm text-slate-400">شهری با این نام پیدا نشد.</div>}
     </div>}
   </div>;
 }
@@ -134,7 +135,7 @@ export default function OwnerApp(){
   const [notice,setNotice]=useState('');
   const [phone,setPhone]=useState(()=>localStorage.getItem('logiran-owner-phone-v1')||'');
   const [name,setName]=useState(()=>localStorage.getItem('logiran-owner-name-v1')||'');
-  const [from,setFrom]=useState(''),[to,setTo]=useState(''),[vehicle,setVehicle]=useState('تریلی'),[goods,setGoods]=useState('');
+  const [from,setFrom]=useState(''),[to,setTo]=useState(''),[fromLocationId,setFromLocationId]=useState(''),[toLocationId,setToLocationId]=useState(''),[vehicle,setVehicle]=useState('تریلی'),[goods,setGoods]=useState('');
   const [weight,setWeight]=useState(''),[freeWeight,setFreeWeight]=useState(false),[price,setPrice]=useState(''),[description,setDescription]=useState('');
   const [loadMode,setLoadMode]=useState<'دربستی'|'روباری'>('دربستی');
   const [priceMode,setPriceMode]=useState<'سرویسی'|'تنی'>('سرویسی');
@@ -147,20 +148,23 @@ export default function OwnerApp(){
   // Resolve those distances here in the cargo-owner app, never in the driver app.
   const routeDistanceRequestsRef=useRef(new Set<string>());
   useEffect(()=>{
-    const pending=loads.filter(load=>
-      (Number(load.routeDistance)||0)<=0 &&
-      normalizeCitySearch(load.from)!==normalizeCitySearch(load.to) &&
-      !routeDistanceRequestsRef.current.has(load.id)
-    );
+    const pending=loads.filter(load=>{
+      const hasCanonicalStoredDistance =
+        Number.isFinite(Number(load.routeDistance)) &&
+        (Number(load.routeDistance)>0 || Boolean(load.fromLocationId && load.toLocationId));
+      return !hasCanonicalStoredDistance &&
+        normalizeCitySearch(load.from)!==normalizeCitySearch(load.to) &&
+        !routeDistanceRequestsRef.current.has(load.id);
+    });
     if(!pending.length)return;
     pending.forEach(load=>routeDistanceRequestsRef.current.add(load.id));
     let active=true;
     void Promise.all(pending.map(async load=>{
-      try{return {id:load.id,km:await getRoadDistanceKm(load.from,load.to)};}
+      try{return {id:load.id,km:await getRoadDistanceKm(load.fromLocationId||load.from,load.toLocationId||load.to)};}
       catch{return null;}
     })).then(results=>{
       if(!active)return;
-      const distances=new Map(results.filter((item):item is {id:string;km:number}=>Boolean(item&&item.km>0)).map(item=>[item.id,item.km]));
+      const distances=new Map(results.filter((item):item is {id:string;km:number}=>Boolean(item&&Number.isFinite(item.km)&&item.km>=0)).map(item=>[item.id,item.km]));
       if(distances.size) setLoads(current=>current.map(load=>distances.has(load.id)?{...load,routeDistance:distances.get(load.id)!}:load));
     });
     return()=>{active=false;};
@@ -173,24 +177,25 @@ export default function OwnerApp(){
     if(publishing)return;
     if(!phone.trim()||!/^09\d{9}$/.test(phone.trim())){setNotice('شماره تماس معتبر وارد کنید.');return}
     if(!from.trim()||!to.trim()||!goods.trim()||!weight||(!freeWeight&&Number(weight)<=0)||!price||Number(price)<=0){setNotice('مبدأ، مقصد، کالا، وزن و کرایه را کامل کنید.');return}
-    if(normalizeCitySearch(from)===normalizeCitySearch(to)){setNotice('شهر مبدأ و مقصد باید متفاوت باشند.');return}
+    if(!fromLocationId||!toLocationId){setNotice('مبدأ و مقصد را از فهرست شهرهای بانک مسافت انتخاب کنید.');return}
+    if(fromLocationId===toLocationId){setNotice('شهر مبدأ و مقصد باید متفاوت باشند.');return}
     setPublishing(true);
     let routeDistance=0;
     try {
-      routeDistance=await getRoadDistanceKm(from.trim(),to.trim());
+      routeDistance=await getRoadDistanceKm(fromLocationId,toLocationId);
     } catch {
       setPublishing(false);
-      setNotice('مسافت جاده‌ای این مسیر محاسبه نشد. اتصال اینترنت یا نام شهرها را بررسی کنید؛ بار بدون مسافت ثبت نمی‌شود.');
+      setNotice('مسافت این مسیر در بانک آفلاین موجود نیست یا فایل بانک بارگذاری نشده است؛ بار ثبت نشد.');
       return;
     }
-    if(!Number.isFinite(routeDistance)||routeDistance<=0){
+    if(!Number.isFinite(routeDistance)||routeDistance<0){
       setPublishing(false);
       setNotice('برای این مسیر مسافت معتبر پیدا نشد؛ بار ثبت نشد.');
       return;
     }
     const now=Date.now();
-    const item:OwnerLoad={id:`owner-${now}-${Math.random().toString(36).slice(2,7)}`,title:`${goods.trim()} ${from.trim()} به ${to.trim()}`,from:from.trim(),to:to.trim(),type:goods.trim(),vehicle,weight:freeWeight?0:Number(weight)*1000,price:Number(price),pickup:pickup.trim()||'زمان بارگیری با هماهنگی',delivery:'با هماهنگی',status:'open',distance:0,routeDistance,description:`${loadMode} · ${priceMode} · ${description.trim()}`,phone:phone.trim(),publishedAt:now,isNew:true,isUrgent:urgent,publisherType:'کاربر جدید',rubari:loadMode==='روباری',barbari:loadMode==='دربستی',freeCall:false,priceIndex:0,priceMode,acceptOffers};
-    localStorage.setItem('logiran-owner-phone-v1',phone.trim());setLoads(prev=>[item,...prev]);setFrom('');setTo('');setGoods('');setWeight('');setPrice('');setDescription('');setPickup('');setFreeWeight(false);setUrgent(false);setAcceptOffers(false);setPublishing(false);setNotice('اعلام بار ثبت شد.');go('history');
+    const item:OwnerLoad={id:`owner-${now}-${Math.random().toString(36).slice(2,7)}`,title:`${goods.trim()} ${from.trim()} به ${to.trim()}`,from:from.trim(),to:to.trim(),fromLocationId,toLocationId,type:goods.trim(),vehicle,weight:freeWeight?0:Number(weight)*1000,price:Number(price),pickup:pickup.trim()||'زمان بارگیری با هماهنگی',delivery:'با هماهنگی',status:'open',distance:0,routeDistance,description:`${loadMode} · ${priceMode} · ${description.trim()}`,phone:phone.trim(),publishedAt:now,isNew:true,isUrgent:urgent,publisherType:'کاربر جدید',rubari:loadMode==='روباری',barbari:loadMode==='دربستی',freeCall:false,priceIndex:0,priceMode,acceptOffers};
+    localStorage.setItem('logiran-owner-phone-v1',phone.trim());setLoads(prev=>[item,...prev]);setFrom('');setTo('');setFromLocationId('');setToLocationId('');setGoods('');setWeight('');setPrice('');setDescription('');setPickup('');setFreeWeight(false);setUrgent(false);setAcceptOffers(false);setPublishing(false);setNotice('اعلام بار ثبت شد.');go('history');
   };
   const finish=(id:string)=>{setLoads(prev=>prev.map(x=>x.id===id?{...x,status:'delivered'}:x));setNotice('وضعیت اعلام بار به پایان‌یافته تغییر کرد.');};
   const title=page==='create'?'اعلام بار جدید':page==='history'?'تاریخچه اعلام بار':page==='profile'?'پروفایل صاحب کالا':page==='support'?'پشتیبانی':page==='notifications'?'اعلان‌ها':'';
@@ -227,7 +232,7 @@ export default function OwnerApp(){
       {page==='create'&&<div className="space-y-5">
         <section className="rounded-2xl bg-white p-4 shadow-sm">
           <label className={label}>شماره تماس جهت هماهنگی</label><input className={field} type="tel" inputMode="tel" dir="ltr" placeholder="09123456789" value={phone} onChange={e=>setPhone(e.target.value)}/>
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2"><OwnerCityAutocomplete labelText="شهر مبدأ" placeholder="مثلاً تهران" value={from} onChange={setFrom}/><OwnerCityAutocomplete labelText="شهر مقصد" placeholder="مثلاً مشهد" value={to} onChange={setTo}/></div>
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2"><OwnerCityAutocomplete labelText="شهر مبدأ" placeholder="مثلاً تهران" value={from} onChange={setFrom} onLocationChange={setFromLocationId}/><OwnerCityAutocomplete labelText="شهر مقصد" placeholder="مثلاً مشهد" value={to} onChange={setTo} onLocationChange={setToLocationId}/></div>
         </section>
         <section className="rounded-2xl bg-white p-4 shadow-sm">
           <div className="mb-4 grid grid-cols-2 rounded-2xl bg-slate-100 p-1">{(['روباری','دربستی'] as const).map(x=><button key={x} onClick={()=>setLoadMode(x)} className={`rounded-xl py-3 font-bold ${loadMode===x?'bg-white text-[#032E5C] shadow-sm':'text-slate-500'}`}>{x}</button>)}</div>

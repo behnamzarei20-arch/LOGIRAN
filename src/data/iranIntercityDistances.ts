@@ -622,9 +622,8 @@ const normalizeIranCityName = (value: string) => value
   .replace(/ك/g, 'ک')
   .replace(/[ةۀ]/g, 'ه')
   .replace(/[إأآ]/g, 'ا')
-  .replace(/[\u200c\u200f\u202a-\u202e]/g, '')
+  .replace(/[\u200c\u200f]/g, '')
   .replace(/\s+/g, '');
-
 export function resolveIranCity(query: string): IranCity | undefined {
   const trimmed = query.trim();
   const normalized = normalizeIranCityName(trimmed);
@@ -732,49 +731,88 @@ export async function getRealRoadDistanceKm(
 }
 
 const DISTANCE_MATRIX_BINARY_URL = new URL('./iranIntercityDistanceMatrix.bin', import.meta.url);
-let packedDistanceMatrixPromise: Promise<DataView | null> | null = null;
+const EXPECTED_DISTANCE_LOCATION_COUNT = 1459;
+const EXPECTED_DISTANCE_MATRIX_BYTES =
+  (EXPECTED_DISTANCE_LOCATION_COUNT * (EXPECTED_DISTANCE_LOCATION_COUNT - 1) / 2) * 2;
+let packedDistanceMatrixPromise: Promise<DataView> | null = null;
 
 const normalizeDistanceLocation = (value: string) => value.trim().normalize('NFKC')
-  .replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/[ۀة]/g, 'ه')
+  .replace(/[يى]/g, 'ی')
+  .replace(/ك/g, 'ک')
+  .replace(/[ۀة]/g, 'ه')
   .replace(/[\u200c\u200f\s]/g, '');
-
 export function resolveIranDistanceLocation(query: string) {
-  const normalized = normalizeDistanceLocation(query);
-  if (!normalized) return undefined;
-  const byId = iranDistanceLocations.find((item) => item.id === query.trim());
+  const trimmed = query.trim();
+  if (!trimmed) return undefined;
+  const byId = iranDistanceLocations.find((item) => item.id === trimmed);
   if (byId) return byId;
 
-  const parts = query.split(',').map((part) => normalizeDistanceLocation(part));
+  const parts = trimmed.split(',').map((part) => normalizeDistanceLocation(part));
+  if (parts.length > 3 || !parts[0]) return undefined;
   const candidates = iranDistanceLocations.filter((item) => {
     if (normalizeDistanceLocation(item.name) !== parts[0]) return false;
-    if (parts.length > 1 && !parts.slice(1).some((part) =>
-      part === normalizeDistanceLocation(item.county) ||
-      part === normalizeDistanceLocation(item.province)
-    )) return false;
-    return true;
+    if (parts.length === 1) return true;
+    const county = normalizeDistanceLocation(item.county);
+    const province = normalizeDistanceLocation(item.province);
+    if (parts.length === 2) return parts[1] === county || parts[1] === province;
+    return parts[1] === county && parts[2] === province;
   });
+  // Never guess when a city name is shared by multiple administrative locations.
   return candidates.length === 1 ? candidates[0] : undefined;
 }
 
-async function loadPackedDistanceMatrix(): Promise<DataView | null> {
+async function loadPackedDistanceMatrix(): Promise<DataView> {
   if (!packedDistanceMatrixPromise) {
     packedDistanceMatrixPromise = (async () => {
+      let response: Response | undefined;
+      let matrixCache: Cache | undefined;
       try {
-        const response = await fetch(DISTANCE_MATRIX_BINARY_URL);
-        if (!response.ok) return null;
-        const buffer = await response.arrayBuffer();
-        const expectedPairs = iranDistanceLocations.length * (iranDistanceLocations.length - 1) / 2;
-        if (buffer.byteLength !== expectedPairs * 2) return null;
-        return new DataView(buffer);
+        if (typeof caches !== 'undefined') {
+          matrixCache = await caches.open('logiran-distance-matrix-v1');
+          response = await matrixCache.match(DISTANCE_MATRIX_BINARY_URL.href);
+        }
       } catch {
-        return null;
+        // Cache storage can be unavailable in restricted WebViews; bundled fetch still works.
+        matrixCache = undefined;
       }
-    })();
+      if (!response) {
+        response = await fetch(DISTANCE_MATRIX_BINARY_URL, { cache: 'force-cache' });
+        if (!response.ok) throw new Error(`Offline distance matrix request failed: ${response.status}`);
+        if (matrixCache) {
+          try { await matrixCache.put(DISTANCE_MATRIX_BINARY_URL.href, response.clone()); } catch { /* Keep the in-memory matrix usable. */ }
+        }
+      }
+      const buffer = await response.arrayBuffer();
+      if (iranDistanceLocations.length !== EXPECTED_DISTANCE_LOCATION_COUNT) {
+        throw new Error('Offline distance catalogue version does not match the generated matrix.');
+      }
+      if (buffer.byteLength !== EXPECTED_DISTANCE_MATRIX_BYTES) {
+        if (matrixCache) {
+          try { await matrixCache.delete(DISTANCE_MATRIX_BINARY_URL.href); } catch { /* Ignore cache cleanup errors. */ }
+        }
+        throw new Error('Offline distance matrix has an invalid size.');
+      }
+      return new DataView(buffer);
+    })().catch((error) => {
+      // Permit a later retry after a transient first-load/network failure.
+      packedDistanceMatrixPromise = null;
+      throw error;
+    });
   }
   return packedDistanceMatrixPromise;
 }
 
-/** Lookup in the generated, fully offline triangular road-distance matrix. */
+/** Preload and persist the generated matrix for later offline sessions. */
+export async function preloadOfflineIntercityDistanceMatrix(): Promise<boolean> {
+  try {
+    await loadPackedDistanceMatrix();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Lookup in the generated, bundled, offline triangular road-distance matrix. */
 export async function getGeneratedOfflineIntercityDistanceKm(
   originQuery: string,
   destinationQuery: string
@@ -787,8 +825,12 @@ export async function getGeneratedOfflineIntercityDistanceKm(
   const destinationIndex = iranDistanceLocations.indexOf(destination);
   if (originIndex === destinationIndex) return 0;
 
-  const matrix = await loadPackedDistanceMatrix();
-  if (!matrix) return null;
+  let matrix: DataView;
+  try {
+    matrix = await loadPackedDistanceMatrix();
+  } catch {
+    return null;
+  }
 
   const i = Math.min(originIndex, destinationIndex);
   const j = Math.max(originIndex, destinationIndex);
