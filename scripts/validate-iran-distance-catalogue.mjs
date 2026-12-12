@@ -25,6 +25,14 @@ const roadTerminals = readArray("src/data/iranRoadTerminalLocations.ts", "iranRo
 
 assert(locations.length === 1481, `Expected 1481 city locations, got ${locations.length}`);
 const locationIds = new Set(locations.map((item) => item.id));
+const canonicalLocations = locations.filter((item) =>
+  item.locationType !== "urban-zone" && item.id !== "ir-city-02-02-2390"
+);
+assert(canonicalLocations.length === 1459, `Expected 1459 canonical routing locations, got ${canonicalLocations.length}`);
+const canonicalKeys = canonicalLocations.map((item) =>
+  [item.province, item.name, item.latitude, item.longitude].join("|")
+);
+assert(new Set(canonicalKeys).size === canonicalLocations.length, "Duplicate canonical routing locations found");
 assert(locationIds.size === locations.length, "Duplicate city location IDs found");
 
 let locatedCities = 0;
