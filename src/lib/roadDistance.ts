@@ -127,7 +127,7 @@ async function cityCoordinates(city: string): Promise<GeoPoint> {
   return point;
 }
 
-/** Road distance between city centres. The built-in 71-city matrix is authoritative for covered cities; OSRM serves other cities, with a coordinate-based estimate as a last resort. */
+/** Road distance between city centres. Prefer the generated offline OSM matrix; never fabricate a road distance from straight-line geometry. */
 export async function getRoadDistanceKm(fromCity: string, toCity: string): Promise<number> {
   if (normalize(fromCity) === normalize(toCity)) return 0;
   const routeKey = `${normalize(fromCity)}>${normalize(toCity)}`;
@@ -158,21 +158,6 @@ export async function getRoadDistanceKm(fromCity: string, toCity: string): Promi
     resolvedPoints = await Promise.all([cityCoordinates(fromCity), cityCoordinates(toCity)]);
     const [from, to] = resolvedPoints;
 
-    // When offline, derive a clearly approximate city-centre road distance from
-    // bundled/cached coordinates instead of rejecting every pair absent from the matrix.
-    if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      const radians = (degrees: number) => degrees * Math.PI / 180;
-      const dLat = radians(to.lat - from.lat);
-      const dLon = radians(to.lon - from.lon);
-      const lat1 = radians(from.lat);
-      const lat2 = radians(to.lat);
-      const haversine = 2 * 6371 * Math.asin(Math.sqrt(
-        Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2
-      ));
-      const estimatedRoadKm = Math.round(haversine * 1.25);
-      if (Number.isFinite(estimatedRoadKm) && estimatedRoadKm > 0) return estimatedRoadKm;
-      throw new Error('Could not estimate offline city-centre distance');
-    }
     const coordinates = `${from.lon},${from.lat};${to.lon},${to.lat}`;
     const result = await fetchJson<{ code?: string; routes?: { distance?: number }[] }>(
       `https://router.project-osrm.org/route/v1/driving/${coordinates}?overview=false&alternatives=false&steps=false`
@@ -192,22 +177,6 @@ export async function getRoadDistanceKm(fromCity: string, toCity: string): Promi
   } catch (error) {
     if (typeof matrixDistance === 'number' && matrixDistance > 0) return matrixDistance;
 
-    // For cities outside the offline matrix, do not leave the load without a distance
-    // when geocoding succeeds but the routing service is unavailable. This is explicitly
-    // a road-distance estimate (great-circle distance × 1.25), not an OSRM route.
-    try {
-      const [from, to] = resolvedPoints || await Promise.all([cityCoordinates(fromCity), cityCoordinates(toCity)]);
-      const radians = (degrees: number) => degrees * Math.PI / 180;
-      const dLat = radians(to.lat - from.lat);
-      const dLon = radians(to.lon - from.lon);
-      const lat1 = radians(from.lat);
-      const lat2 = radians(to.lat);
-      const haversine = 2 * 6371 * Math.asin(Math.sqrt(
-        Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2
-      ));
-      const estimatedRoadKm = Math.round(haversine * 1.25);
-      if (Number.isFinite(estimatedRoadKm) && estimatedRoadKm > 0) return estimatedRoadKm;
-    } catch { /* Geocoding may also be unavailable; do not invent a distance. */ }
     throw error;
   }
 }
