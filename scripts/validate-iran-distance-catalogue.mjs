@@ -41,7 +41,7 @@ for (const item of locations) {
     assert(item.coordinateSource === "unmatched", `Unmatched city has a source: ${item.name}`);
   }
 }
-assert(locatedCities >= 1428, `Expected at least 1428 located cities, got ${locatedCities}`);
+assert(locatedCities >= 1433, `Expected at least 1433 located cities, got ${locatedCities}`);
 for (const item of locations.filter((entry) => entry.locationType === "urban-zone")) {
   const parent = locations.find((entry) => entry.id === item.parentLocationId);
   assert(parent && parent.latitude === item.latitude && parent.longitude === item.longitude, `Invalid urban-zone parent mapping: ${item.id}`);
