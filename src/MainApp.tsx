@@ -29,7 +29,7 @@ type LoadStatus = 'open' | 'reserved' | 'delivered';
 type Load = {
   id: string; title: string; from: string; to: string; type: string; vehicle: string;
   weight: number; price: number; pickup: string; delivery: string; status: LoadStatus;
-  distance: number; routeDistance: number; description: string; phone: string;
+  distance: number; routeDistance: number; fromLocationId?: string; toLocationId?: string; description: string; phone: string;
   publishedAt?: number | string; isUrgent?: boolean; isNew?: boolean;
   publisherType?: string; publisherRating?: number; rubari?: boolean; barbari?: boolean; freeCall?: boolean; priceIndex?: number;
   priceMode?: 'سرویسی' | 'تنی'; acceptOffers?: boolean;
