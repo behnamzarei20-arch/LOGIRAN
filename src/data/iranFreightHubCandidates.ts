@@ -1,5 +1,5 @@
-/** Candidate freight hubs and ports. Coordinates are explicit source points, not inferred city centroids. */
-export type IranFreightHubCandidate = {id:string;name:string;hostCityOrArea:string;province:string;kind:"port"|"free_zone"|"dry_port";latitude:number|null;longitude:number|null;unlocode:string|null;coordinateSource:string|null;coordinateStatus:"published-location-coordinate"|"coordinate-not-published"|"requires-zone-centre-verification"};
+/** Candidate freight hubs, ports, free zones and major industrial parks. */
+export type IranFreightHubCandidate = {id:string;name:string;hostCityOrArea:string;province:string;kind:"port"|"free_zone"|"dry_port"|"industrial_park";latitude:number|null;longitude:number|null;unlocode:string|null;coordinateSource:string|null;coordinateStatus:"published-location-coordinate"|"coordinate-not-published"|"requires-zone-centre-verification"|"requires-site-coordinate-verification";developmentStatus?:"operational"|"approved_or_development";source?:string};
 export const iranFreightHubCandidates: IranFreightHubCandidate[] = [
   {
     "id": "ir-hub-bandar-abbas-port",
@@ -252,5 +252,75 @@ export const iranFreightHubCandidates: IranFreightHubCandidate[] = [
     "unlocode": null,
     "coordinateSource": null,
     "coordinateStatus": "requires-zone-centre-verification"
+  },
+  {
+    "id": "ir-hub-industrial-kavian",
+    "name": "شهرک صنعتی کاویان",
+    "hostCityOrArea": "فریمان، محدوده سنگ‌بست",
+    "province": "خراسان رضوی",
+    "kind": "industrial_park",
+    "latitude": null,
+    "longitude": null,
+    "unlocode": null,
+    "coordinateSource": null,
+    "coordinateStatus": "requires-site-coordinate-verification",
+    "developmentStatus": "operational",
+    "source": "Tasnim; report on 34 industrial park projects approved in 1403; local industrial estate records identify Fereiman/Sang Bast"
+  },
+  {
+    "id": "ir-hub-industrial-chemical-processes-shahreza",
+    "name": "شهرک صنعتی فرایندهای شیمیایی",
+    "hostCityOrArea": "شهرضا",
+    "province": "اصفهان",
+    "kind": "industrial_park",
+    "latitude": null,
+    "longitude": null,
+    "unlocode": null,
+    "coordinateSource": null,
+    "coordinateStatus": "requires-site-coordinate-verification",
+    "developmentStatus": "approved_or_development",
+    "source": "Iran Cabinet resolution 224091/ت60420هـ dated 1401-11-30"
+  },
+  {
+    "id": "ir-hub-industrial-shahroud-2",
+    "name": "شهرک صنعتی شماره ۲ شاهرود",
+    "hostCityOrArea": "شاهرود",
+    "province": "سمنان",
+    "kind": "industrial_park",
+    "latitude": null,
+    "longitude": null,
+    "unlocode": null,
+    "coordinateSource": null,
+    "coordinateStatus": "requires-site-coordinate-verification",
+    "developmentStatus": "approved_or_development",
+    "source": "Iran Cabinet resolution 224091/ت60420هـ dated 1401-11-30"
+  },
+  {
+    "id": "ir-hub-industrial-kurdistan-large",
+    "name": "شهرک صنعتی بزرگ کردستان",
+    "hostCityOrArea": "حدفاصل دیواندره، بیجار و سنندج",
+    "province": "کردستان",
+    "kind": "industrial_park",
+    "latitude": null,
+    "longitude": null,
+    "unlocode": null,
+    "coordinateSource": null,
+    "coordinateStatus": "requires-site-coordinate-verification",
+    "developmentStatus": "approved_or_development",
+    "source": "Iran Cabinet resolution 224091/ت60420هـ dated 1401-11-30"
+  },
+  {
+    "id": "ir-hub-industrial-shahid-soleimani-zarandieh",
+    "name": "شهرک صنعتی شهید سلیمانی",
+    "hostCityOrArea": "زرندیه، محدوده مامونیه",
+    "province": "مرکزی",
+    "kind": "industrial_park",
+    "latitude": null,
+    "longitude": null,
+    "unlocode": null,
+    "coordinateSource": null,
+    "coordinateStatus": "requires-site-coordinate-verification",
+    "developmentStatus": "approved_or_development",
+    "source": "Iran Cabinet resolution 224091/ت60420هـ dated 1401-11-30"
   }
 ];
