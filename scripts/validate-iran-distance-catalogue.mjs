@@ -20,6 +20,7 @@ function validIranPoint(lat, lon) {
 const locations = readArray("src/data/iranDistanceLocations.ts", "iranDistanceLocations");
 const countyCenters = readArray("src/data/iranCountyCenters.ts", "iranCountyCenters");
 const freightHubs = readArray("src/data/iranFreightHubCandidates.ts", "iranFreightHubCandidates");
+const roadTerminals = readArray("src/data/iranRoadTerminalLocations.ts", "iranRoadTerminalLocations");
 
 assert(locations.length === 1481, `Expected 1481 city locations, got ${locations.length}`);
 const locationIds = new Set(locations.map((item) => item.id));
@@ -57,11 +58,19 @@ for (const item of freightHubs) {
   if (hasLat) assert(validIranPoint(item.latitude, item.longitude), `Invalid freight hub coordinate: ${item.name}`);
 }
 
+assert(roadTerminals.length === 16, `Expected 16 UN/LOCODE road terminals, got ${roadTerminals.length}`);
+assert(new Set(roadTerminals.map((item) => item.unlocode)).size === roadTerminals.length, "Duplicate UN/LOCODE road terminal codes found");
+for (const item of roadTerminals) {
+  assert(locationIds.has(item.locationId), `Road terminal points to missing city: ${item.name}`);
+  assert(validIranPoint(item.latitude, item.longitude), `Invalid road terminal coordinate: ${item.name}`);
+}
+
 console.log(JSON.stringify({
   cityLocations: locations.length,
   locatedCities,
   missingCityCoordinates: locations.length - locatedCities,
   countyCenters: countyCenters.length,
   freightHubCandidates: freightHubs.length,
+  unlocodeRoadTerminals: roadTerminals.length,
   freightHubsWithCoordinates: freightHubs.filter((item) => item.latitude !== null).length
 }, null, 2));
