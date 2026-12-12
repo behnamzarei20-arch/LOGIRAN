@@ -8658,7 +8658,7 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "id": "ir-city-10-08-2445",
     "sourceId": "5229",
     "sourceCode": "2445",
-    "name": "ایمانشهر",
+    "name": "اشترجان",
     "province": "اصفهان",
     "county": "فلاورجان",
     "latitude": 32.4838892,
