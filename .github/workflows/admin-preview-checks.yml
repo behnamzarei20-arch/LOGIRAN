@@ -25,6 +25,8 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: TypeScript typecheck
         run: npm run typecheck
+      - name: Validate offline distance location catalogue
+        run: npm run validate:distance-data
       - name: ESLint changed admin preview files
         run: npx eslint src/features/admin/demoData.ts src/features/admin/demoMode.ts src/pages/admin/AdminWorkspace.tsx src/main.tsx
       - name: Production build with demo disabled
