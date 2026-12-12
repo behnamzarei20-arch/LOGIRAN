@@ -1,12 +1,12 @@
 /**
  * LOGIRAN offline distance location catalogue — candidate dataset.
  * Administrative records: IranCountryDivisions 1404 (MIT).
- * City coordinates: arnpacc (MIT), SaliBhdr/typhoon-iran-cities (MIT), GeoNames (CC BY 4.0), and Wikipedia city-coordinate references.
+ * City coordinates: arnpacc (MIT), SaliBhdr/typhoon-iran-cities (MIT), GeoNames (CC BY 4.0), Wikipedia and Mindat city-coordinate references.
  * County-seat coordinates: GeoNames via sajaddp/list-of-cities-in-Iran enrichment, CC BY 4.0.
  * Source record IDs are retained when available. Coordinates are joined using province + county + normalized city name.
  * This is not a road-distance matrix. See docs/data/iran-distance-location-audit.md and docs/data/iran-distance-data-sources.md.
  */
-export type IranDistanceLocation = { id:string; sourceId:string; sourceCode:string; name:string; province:string; county:string; latitude:number|null; longitude:number|null; coordinateSource:"arnpacc/iran-city-coordinates"|"geonames-county-center-2026-09-19"|"salibhdr/typhoon-iran-cities"|"geonames-city-place-2026-12-12"|"wikipedia-city-2026-12-12"|"unmatched"; coordinateSourceName?:string; coordinateSourceId?:string; coordinateFeatureId?:string; coordinateMatchMethod?:"orthographic-alias"|"county-seat-fallback"|"county-scoped-exact-match"|"geonames-city-place"|"geonames-locality"|"wikipedia-city-coordinates" };
+export type IranDistanceLocation = { id:string; sourceId:string; sourceCode:string; name:string; province:string; county:string; latitude:number|null; longitude:number|null; coordinateSource:"arnpacc/iran-city-coordinates"|"geonames-county-center-2026-09-19"|"salibhdr/typhoon-iran-cities"|"geonames-city-place-2026-12-12"|"wikipedia-city-2026-12-12"|"mindat-populated-place-2026-12-12"|"unmatched"; coordinateSourceName?:string; coordinateSourceId?:string; coordinateFeatureId?:string; coordinateMatchMethod?:"orthographic-alias"|"county-seat-fallback"|"county-scoped-exact-match"|"geonames-city-place"|"geonames-locality"|"wikipedia-city-coordinates"|"mindat-populated-place" };
 export const iranDistanceLocations: IranDistanceLocation[] = [
   {
     "id": "ir-city-00-01-1101",
@@ -6116,9 +6116,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "کوره",
     "province": "فارس",
     "county": "اوز",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 27.92,
+    "longitude": 53.795,
+    "coordinateSource": "wikipedia-city-2026-12-12",
+    "coordinateSourceName": "Kureh",
+    "coordinateMatchMethod": "wikipedia-city-coordinates"
   },
   {
     "id": "ir-city-07-36-1090",
@@ -6127,9 +6129,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "بیدشهر",
     "province": "فارس",
     "county": "اوز",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 27.98167,
+    "longitude": 53.74111,
+    "coordinateSource": "wikipedia-city-2026-12-12",
+    "coordinateSourceName": "Bid Shahr",
+    "coordinateMatchMethod": "wikipedia-city-coordinates"
   },
   {
     "id": "ir-city-07-37-2183",
@@ -6215,9 +6219,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "دهبکری",
     "province": "کرمان",
     "county": "بم",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 29.0523,
+    "longitude": 57.91,
+    "coordinateSource": "mindat-populated-place-2026-12-12",
+    "coordinateSourceName": "Deh Bakri",
+    "coordinateSourceId": "137051",
+    "coordinateMatchMethod": "mindat-populated-place"
   },
   {
     "id": "ir-city-08-03-2339",
@@ -6730,9 +6737,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "چاه مرید",
     "province": "کرمان",
     "county": "کهنوج",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 27.94131,
+    "longitude": 57.55515,
+    "coordinateSource": "geonames-city-place-2026-12-12",
+    "coordinateSourceName": "Chāh Morīd",
+    "coordinateSourceId": "6961588",
+    "coordinateMatchMethod": "geonames-city-place"
   },
   {
     "id": "ir-city-08-10-1348",
