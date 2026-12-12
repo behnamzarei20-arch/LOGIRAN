@@ -7066,19 +7066,19 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "longitude": 58.8845,
     "coordinateSource": "arnpacc/iran-city-coordinates"
   },
-    {
+      {
     "id": "ir-city-08-19-1010",
     "sourceId": "5088",
     "sourceCode": "1010",
     "name": "دهنو اسلام آباد",
     "province": "کرمان",
     "county": "فهرج",
-    "latitude": 28.78778,
-    "longitude": 59.07889,
-    "coordinateSource": "wikipedia-city-2026-12-12",
-    "coordinateSourceName": "Dehnow-e Eslamabad — Fahraj, Kerman",
-    "coordinateSourceId": "https://en.wikipedia.org/wiki/Dehnow-e_Eslamabad",
-    "coordinateMatchMethod": "wikipedia-city-coordinates"
+    "latitude": 28.78984,
+    "longitude": 59.12088,
+    "coordinateSource": "osm-city-reference-2026-12-12",
+    "coordinateSourceName": "Dehnow-e Eslamabad — OpenStreetMap/Mapcarta town node",
+    "coordinateSourceId": "OSM node 8237303337; https://mapcarta.com/N8237303337",
+    "coordinateMatchMethod": "osm-city-coordinates"
   },
   {
     "id": "ir-city-08-20-1334",
