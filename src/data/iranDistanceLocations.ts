@@ -1,12 +1,12 @@
 /**
  * LOGIRAN offline distance location catalogue — candidate dataset.
  * Administrative records: IranCountryDivisions 1404 (MIT).
- * City coordinates: arnpacc (MIT), SaliBhdr/typhoon-iran-cities (MIT), and GeoNames (CC BY 4.0).
+ * City coordinates: arnpacc (MIT), SaliBhdr/typhoon-iran-cities (MIT), GeoNames (CC BY 4.0), and Wikipedia city-coordinate references.
  * County-seat coordinates: GeoNames via sajaddp/list-of-cities-in-Iran enrichment, CC BY 4.0.
  * Source record IDs are retained when available. Coordinates are joined using province + county + normalized city name.
  * This is not a road-distance matrix. See docs/data/iran-distance-location-audit.md and docs/data/iran-distance-data-sources.md.
  */
-export type IranDistanceLocation = { id:string; sourceId:string; sourceCode:string; name:string; province:string; county:string; latitude:number|null; longitude:number|null; coordinateSource:"arnpacc/iran-city-coordinates"|"geonames-county-center-2026-09-19"|"salibhdr/typhoon-iran-cities"|"geonames-city-place-2026-12-12"|"unmatched"; coordinateSourceName?:string; coordinateSourceId?:string; coordinateFeatureId?:string; coordinateMatchMethod?:"orthographic-alias"|"county-seat-fallback"|"county-scoped-exact-match"|"geonames-city-place"|"geonames-locality" };
+export type IranDistanceLocation = { id:string; sourceId:string; sourceCode:string; name:string; province:string; county:string; latitude:number|null; longitude:number|null; coordinateSource:"arnpacc/iran-city-coordinates"|"geonames-county-center-2026-09-19"|"salibhdr/typhoon-iran-cities"|"geonames-city-place-2026-12-12"|"wikipedia-city-2026-12-12"|"unmatched"; coordinateSourceName?:string; coordinateSourceId?:string; coordinateFeatureId?:string; coordinateMatchMethod?:"orthographic-alias"|"county-seat-fallback"|"county-scoped-exact-match"|"geonames-city-place"|"geonames-locality"|"wikipedia-city-coordinates" };
 export const iranDistanceLocations: IranDistanceLocation[] = [
   {
     "id": "ir-city-00-01-1101",
@@ -1170,9 +1170,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "زرگر",
     "province": "مازندران",
     "county": "بابل",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.51639,
+    "longitude": 52.57444,
+    "coordinateSource": "wikipedia-city-2026-12-12",
+    "coordinateSourceName": "Zargar",
+    "coordinateMatchMethod": "wikipedia-city-coordinates"
   },
   {
     "id": "ir-city-02-02-2587",
@@ -1660,9 +1662,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "لاریم",
     "province": "مازندران",
     "county": "جویبار",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.72321,
+    "longitude": 52.93623,
+    "coordinateSource": "geonames-city-place-2026-12-12",
+    "coordinateSourceName": "Lārīm",
+    "coordinateSourceId": "125853",
+    "coordinateMatchMethod": "geonames-city-place"
   },
   {
     "id": "ir-city-02-22-1157",
@@ -1682,9 +1687,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "آستانه سرا",
     "province": "مازندران",
     "county": "فریدونکنار",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.63861,
+    "longitude": 52.49972,
+    "coordinateSource": "wikipedia-city-2026-12-12",
+    "coordinateSourceName": "Astaneh-ye Sara",
+    "coordinateMatchMethod": "wikipedia-city-coordinates"
   },
   {
     "id": "ir-city-02-23-1152",
@@ -2123,9 +2130,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "کردکندی",
     "province": "آذربایجان شرقی",
     "county": "بستان آباد",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 37.95732,
+    "longitude": 46.9557,
+    "coordinateSource": "geonames-city-place-2026-12-12",
+    "coordinateSourceName": "Kord Kandi",
+    "coordinateSourceId": "126578",
+    "coordinateMatchMethod": "geonames-city-place"
   },
   {
     "id": "ir-city-03-13-1207",
