@@ -1,12 +1,12 @@
 /**
  * LOGIRAN offline distance location catalogue — candidate dataset.
- * Administrative records: Hameds/IranCountryDivisions, Iran Statistics Center source year 1404 (MIT).
- * Stable catalogue IDs are composed from province/county/city administrative codes, not row IDs.
- * City coordinates: arnpacc/iran-city-coordinates (MIT); unmatched records intentionally remain null.
- * This is not a road-distance matrix. Never derive a road distance from null coordinates.
- * See docs/data/iran-distance-location-audit.md before production use.
+ * Administrative records: IranCountryDivisions 1404 (MIT).
+ * City coordinates: arnpacc/iran-city-coordinates (MIT) where directly matched.
+ * County-seat coordinates: GeoNames via sajaddp/list-of-cities-in-Iran enrichment, CC BY 4.0.
+ * This is not a road-distance matrix. Unmatched coordinates intentionally remain null.
+ * See docs/data/iran-distance-location-audit.md and docs/data/iran-distance-data-sources.md.
  */
-export type IranDistanceLocation = { id:string; sourceId:string; sourceCode:string; name:string; province:string; county:string; latitude:number|null; longitude:number|null; coordinateSource:"arnpacc/iran-city-coordinates"|"unmatched" };
+export type IranDistanceLocation = { id:string; sourceId:string; sourceCode:string; name:string; province:string; county:string; latitude:number|null; longitude:number|null; coordinateSource:"arnpacc/iran-city-coordinates"|"geonames-county-center-2026-09-19"|"unmatched" };
 export const iranDistanceLocations: IranDistanceLocation[] = [
   {
     "id": "ir-city-00-01-1101",
@@ -268,9 +268,9 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "مامونیه",
     "province": "مرکزی",
     "county": "زرندیه",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.30454,
+    "longitude": 50.49934,
+    "coordinateSource": "geonames-county-center-2026-09-19"
   },
   {
     "id": "ir-city-00-10-2017",
@@ -444,9 +444,9 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "هشتپر (تالش)",
     "province": "گیلان",
     "county": "طوالش",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 37.79658,
+    "longitude": 48.90521,
+    "coordinateSource": "geonames-county-center-2026-09-19"
   },
   {
     "id": "ir-city-01-04-2381",
@@ -1357,9 +1357,9 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "قایم شهر",
     "province": "مازندران",
     "county": "قایم شهر",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.46671,
+    "longitude": 52.86762,
+    "coordinateSource": "geonames-county-center-2026-09-19"
   },
   {
     "id": "ir-city-02-10-2747",
@@ -3392,9 +3392,9 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "کرند",
     "province": "کرمانشاه",
     "county": "دالاهو",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 34.2842,
+    "longitude": 46.2423,
+    "coordinateSource": "geonames-county-center-2026-09-19"
   },
   {
     "id": "ir-city-05-13-2760",
@@ -4360,9 +4360,9 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "کوت عبداله",
     "province": "خوزستان",
     "county": "کارون",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 31.23917,
+    "longitude": 48.65639,
+    "coordinateSource": "geonames-county-center-2026-09-19"
   },
   {
     "id": "ir-city-06-28-2314",
@@ -5680,9 +5680,9 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "قایمیه",
     "province": "فارس",
     "county": "کوه چنار",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 29.61919,
+    "longitude": 51.6535,
+    "coordinateSource": "geonames-county-center-2026-09-19"
   },
   {
     "id": "ir-city-07-33-2424",
@@ -6703,9 +6703,9 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "ارزوییه",
     "province": "کرمان",
     "county": "ارزوییه",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 28.45318,
+    "longitude": 56.35994,
+    "coordinateSource": "geonames-county-center-2026-09-19"
   },
   {
     "id": "ir-city-08-23-1012",
@@ -6725,9 +6725,9 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "گنبکی",
     "province": "کرمان",
     "county": "گنبکی",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 28.72242,
+    "longitude": 58.86416,
+    "coordinateSource": "geonames-county-center-2026-09-19"
   },
   {
     "id": "ir-city-08-25-2821",
@@ -6736,9 +6736,9 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "زهکلوت",
     "province": "کرمان",
     "county": "جازموریان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 27.79256,
+    "longitude": 58.58682,
+    "coordinateSource": "geonames-county-center-2026-09-19"
   },
   {
     "id": "ir-city-09-04-1357",
@@ -7814,9 +7814,9 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "گلبهار",
     "province": "خراسان رضوی",
     "county": "گلبهار",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.56976,
+    "longitude": 59.1904,
+    "coordinateSource": "geonames-county-center-2026-09-19"
   },
   {
     "id": "ir-city-09-44-2068",
@@ -8463,9 +8463,9 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "نایین",
     "province": "اصفهان",
     "county": "نایین",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.86004,
+    "longitude": 53.08693,
+    "coordinateSource": "geonames-county-center-2026-09-19"
   },
   {
     "id": "ir-city-10-13-2078",
@@ -8969,9 +8969,9 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "بویین و میاندشت",
     "province": "اصفهان",
     "county": "بویین و میاندشت",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 33.07612,
+    "longitude": 50.16432,
+    "coordinateSource": "geonames-county-center-2026-09-19"
   },
   {
     "id": "ir-city-10-24-2250",
@@ -9123,9 +9123,9 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "چاه بهار",
     "province": "سیستان و بلوچستان",
     "county": "چاه بهار",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 25.2919,
+    "longitude": 60.643,
+    "coordinateSource": "geonames-county-center-2026-09-19"
   },
   {
     "id": "ir-city-11-02-2894",
@@ -9431,9 +9431,9 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "مهرستان",
     "province": "سیستان و بلوچستان",
     "county": "مهرستان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 27.131,
+    "longitude": 61.67445,
+    "coordinateSource": "geonames-county-center-2026-09-19"
   },
   {
     "id": "ir-city-11-13-2893",
@@ -9552,9 +9552,9 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "قصرقند",
     "province": "سیستان و بلوچستان",
     "county": "قصرقند",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "arnpacc/iran-city-coordinates"
+    "latitude": 26.23244,
+    "longitude": 60.73932,
+    "coordinateSource": "geonames-county-center-2026-09-19"
   },
   {
     "id": "ir-city-11-18-2892",
@@ -10432,9 +10432,9 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "قروه درگزین",
     "province": "همدان",
     "county": "درگزین",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.30954,
+    "longitude": 49.10023,
+    "coordinateSource": "geonames-county-center-2026-09-19"
   },
   {
     "id": "ir-city-14-01-2152",
@@ -13644,9 +13644,9 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "سردشت",
     "province": "هرمزگان",
     "county": "بشاگرد",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 26.45574,
+    "longitude": 57.90271,
+    "coordinateSource": "geonames-county-center-2026-09-19"
   },
   {
     "id": "ir-city-22-13-2062",
@@ -14755,9 +14755,9 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "بویین زهرا",
     "province": "قزوین",
     "county": "بویین زهرا",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.7669,
+    "longitude": 50.0578,
+    "coordinateSource": "geonames-county-center-2026-09-19"
   },
   {
     "id": "ir-city-26-01-2638",
@@ -15063,9 +15063,9 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "بندرترکمن",
     "province": "گلستان",
     "county": "ترکمن",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.90124,
+    "longitude": 54.07195,
+    "coordinateSource": "geonames-county-center-2026-09-19"
   },
   {
     "id": "ir-city-27-02-2975",
@@ -15371,9 +15371,9 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "مراوه",
     "province": "گلستان",
     "county": "مراوه تپه",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 37.9041,
+    "longitude": 55.95596,
+    "coordinateSource": "geonames-county-center-2026-09-19"
   },
   {
     "id": "ir-city-27-12-2885",
@@ -15855,9 +15855,9 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "قاین",
     "province": "خراسان جنوبی",
     "county": "قاینات",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 33.72654,
+    "longitude": 59.18439,
+    "coordinateSource": "geonames-county-center-2026-09-19"
   },
   {
     "id": "ir-city-29-04-2643",
@@ -16075,9 +16075,9 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "طبس",
     "province": "خراسان جنوبی",
     "county": "طبس",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 33.59586,
+    "longitude": 56.92437,
+    "coordinateSource": "geonames-county-center-2026-09-19"
   },
   {
     "id": "ir-city-29-11-2624",
@@ -16097,9 +16097,9 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "عشق آباد",
     "province": "خراسان جنوبی",
     "county": "عشق آباد",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 34.36633,
+    "longitude": 56.92993,
+    "coordinateSource": "geonames-county-center-2026-09-19"
   },
   {
     "id": "ir-city-30-01-1590",
@@ -16273,9 +16273,9 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "فردیس",
     "province": "البرز",
     "county": "فردیس",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.7292,
+    "longitude": 50.98483,
+    "coordinateSource": "geonames-county-center-2026-09-19"
   },
   {
     "id": "ir-city-30-06-2271",
