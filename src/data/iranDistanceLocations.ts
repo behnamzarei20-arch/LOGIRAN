@@ -14025,9 +14025,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "تنب بزرگ",
     "province": "هرمزگان",
     "county": "ابوموسی",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 26.25,
+    "longitude": 55.26667,
+    "coordinateSource": "wikipedia-city-2026-12-12",
+    "coordinateSourceName": "Greater Tunb / Tomb-e Bozorg",
+    "coordinateMatchMethod": "published-city-reference"
   },
   {
     "id": "ir-city-22-01-1563",
@@ -17408,9 +17410,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "مهستان",
     "province": "البرز",
     "county": "ساوجبلاغ",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.97917,
+    "longitude": 50.74139,
+    "coordinateSource": "wikipedia-city-2026-12-12",
+    "coordinateSourceName": "Mahestan (Shahr-e Jadid-e Hashtgerd)",
+    "coordinateMatchMethod": "published-city-reference"
   },
   {
     "id": "ir-city-30-02-2630",
