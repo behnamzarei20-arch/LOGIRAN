@@ -6159,16 +6159,19 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "coordinateSourceName": "Kureh city, Oaz, coordinates from city article",
     "coordinateMatchMethod": "published-city-reference"
   },
-  {
+    {
     "id": "ir-city-07-36-1090",
     "sourceId": "5011",
     "sourceCode": "1090",
     "name": "بیدشهر",
     "province": "فارس",
     "county": "اوز",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 27.9862987,
+    "longitude": 53.73699652,
+    "coordinateSource": "published-city-reference-2026-12-12",
+    "coordinateSourceName": "IranGah — بیدشهر، اوز/لارستان، فارس",
+    "coordinateSourceId": "https://irangaah.ir/villages/larestan/bidshahr/bid-shehr",
+    "coordinateMatchMethod": "published-city-reference"
   },
   {
     "id": "ir-city-07-37-2183",
@@ -7063,16 +7066,19 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "longitude": 58.8845,
     "coordinateSource": "arnpacc/iran-city-coordinates"
   },
-  {
+    {
     "id": "ir-city-08-19-1010",
     "sourceId": "5088",
     "sourceCode": "1010",
     "name": "دهنو اسلام آباد",
     "province": "کرمان",
     "county": "فهرج",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 28.78778,
+    "longitude": 59.07889,
+    "coordinateSource": "wikipedia-city-2026-12-12",
+    "coordinateSourceName": "Dehnow-e Eslamabad — Fahraj, Kerman",
+    "coordinateSourceId": "https://en.wikipedia.org/wiki/Dehnow-e_Eslamabad",
+    "coordinateMatchMethod": "wikipedia-city-coordinates"
   },
   {
     "id": "ir-city-08-20-1334",
@@ -7129,16 +7135,19 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "longitude": 57.2287,
     "coordinateSource": "arnpacc/iran-city-coordinates"
   },
-  {
+    {
     "id": "ir-city-08-22-1011",
     "sourceId": "5094",
     "sourceCode": "1011",
     "name": "پاسفید",
     "province": "کرمان",
     "county": "فاریاب",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 28.19667575,
+    "longitude": 57.31275518,
+    "coordinateSource": "published-city-reference-2026-12-12",
+    "coordinateSourceName": "IranGah — پاسفید، بخش فاریاب، کرمان",
+    "coordinateSourceId": "https://irangaah.ir/villages/kahnuj/hur/pasefid",
+    "coordinateMatchMethod": "published-city-reference"
   },
   {
     "id": "ir-city-08-23-2315",
@@ -7483,16 +7492,19 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "longitude": 58.5087,
     "coordinateSource": "arnpacc/iran-city-coordinates"
   },
-  {
+    {
     "id": "ir-city-09-13-1020",
     "sourceId": "5123",
     "sourceCode": "1020",
     "name": "آلماجق",
     "province": "خراسان رضوی",
     "county": "قوچان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.94434666,
+    "longitude": 58.68009256,
+    "coordinateSource": "published-city-reference-2026-12-12",
+    "coordinateSourceName": "IranGah — الماجق، قوچان، خراسان رضوی",
+    "coordinateSourceId": "https://irangaah.ir/villages/quchan/dughayi/alemajegh",
+    "coordinateMatchMethod": "published-city-reference"
   },
   {
     "id": "ir-city-09-13-1022",
@@ -8687,16 +8699,19 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "longitude": 51.5418,
     "coordinateSource": "arnpacc/iran-city-coordinates"
   },
-  {
+    {
     "id": "ir-city-10-08-1049",
     "sourceId": "5225",
     "sourceCode": "1049",
     "name": "بوستان زر",
     "province": "اصفهان",
     "county": "فلاورجان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.49472,
+    "longitude": 51.51028,
+    "coordinateSource": "wikipedia-city-2026-12-12",
+    "coordinateSourceName": "بوستان زر (بوستان)، فلاورجان، اصفهان",
+    "coordinateSourceId": "https://fa.wikipedia.org/wiki/بوستان_(فلاورجان)",
+    "coordinateMatchMethod": "wikipedia-city-coordinates"
   },
   {
     "id": "ir-city-10-08-1419",
@@ -10791,16 +10806,19 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "longitude": 48.4509,
     "coordinateSource": "arnpacc/iran-city-coordinates"
   },
-  {
+    {
     "id": "ir-city-13-02-1091",
     "sourceId": "5404",
     "sourceCode": "1091",
     "name": "علی آباددمق",
     "province": "همدان",
     "county": "ملایر",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 34.53122,
+    "longitude": 48.6056,
+    "coordinateSource": "osm-city-reference-2026-12-12",
+    "coordinateSourceName": "Aliabad-e Damaq — OpenStreetMap/Mapcarta",
+    "coordinateSourceId": "OSM node 8289450107; https://mapcarta.com/12633690",
+    "coordinateMatchMethod": "osm-city-coordinates"
   },
   {
     "id": "ir-city-13-02-2253",
@@ -11111,16 +11129,19 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "longitude": 48.9721,
     "coordinateSource": "arnpacc/iran-city-coordinates"
   },
-  {
+    {
     "id": "ir-city-13-10-1064",
     "sourceId": "5432",
     "sourceCode": "1064",
     "name": "شاهنجرین",
     "province": "همدان",
     "county": "درگزین",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.30667,
+    "longitude": 49.17083,
+    "coordinateSource": "wikipedia-city-2026-12-12",
+    "coordinateSourceName": "Shahanjarin, Dargazin, Hamadan",
+    "coordinateSourceId": "https://en.wikipedia.org/wiki/Shahanjarin",
+    "coordinateMatchMethod": "wikipedia-city-coordinates"
   },
   {
     "id": "ir-city-13-10-2870",
@@ -12603,16 +12624,19 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "longitude": 51.4423,
     "coordinateSource": "arnpacc/iran-city-coordinates"
   },
-  {
+    {
     "id": "ir-city-17-05-1082",
     "sourceId": "5555",
     "sourceCode": "1082",
     "name": "سرآسیاب یوسفی",
     "province": "کهگیلویه و بویراحمد",
     "county": "بهمیی",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 31.03667,
+    "longitude": 50.21694,
+    "coordinateSource": "wikipedia-city-2026-12-12",
+    "coordinateSourceName": "سرآسیاب یوسفی، بهمئی، کهگیلویه و بویراحمد",
+    "coordinateSourceId": "https://fa.wikipedia.org/wiki/سرآسیاب_یوسفی",
+    "coordinateMatchMethod": "wikipedia-city-coordinates"
   },
   {
     "id": "ir-city-17-05-2368",
@@ -13963,16 +13987,19 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "longitude": 54.2072,
     "coordinateSource": "arnpacc/iran-city-coordinates"
   },
-  {
+    {
     "id": "ir-city-21-08-2985",
     "sourceId": "5671",
     "sourceCode": "2985",
     "name": "مجومرد",
     "province": "یزد",
     "county": "اشکذر",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.02139,
+    "longitude": 54.1975,
+    "coordinateSource": "wikipedia-city-2026-12-12",
+    "coordinateSourceName": "مجومرد (رضوانشهر)، اشکذر، یزد",
+    "coordinateSourceId": "https://fa.wikipedia.org/wiki/مجومرد",
+    "coordinateMatchMethod": "wikipedia-city-coordinates"
   },
   {
     "id": "ir-city-21-09-1559",
@@ -14307,16 +14334,19 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "longitude": 57.4498,
     "coordinateSource": "arnpacc/iran-city-coordinates"
   },
-  {
+    {
     "id": "ir-city-22-05-1035",
     "sourceId": "5700",
     "sourceCode": "1035",
     "name": "زهوکی",
     "province": "هرمزگان",
     "county": "میناب",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 27.07800566,
+    "longitude": 57.06042532,
+    "coordinateSource": "published-city-reference-2026-12-12",
+    "coordinateSourceName": "IranGah — زهوکی، میناب، هرمزگان",
+    "coordinateSourceId": "https://irangaah.ir/villages/minab/band-e-zarak/zehooki",
+    "coordinateMatchMethod": "published-city-reference"
   },
   {
     "id": "ir-city-22-05-1036",
@@ -14540,16 +14570,19 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "coordinateMatchMethod": "county-scoped-exact-match",
     "coordinateSourceId": "344"
   },
-  {
+    {
     "id": "ir-city-22-10-1088",
     "sourceId": "5719",
     "sourceCode": "1088",
     "name": "کهورستان",
     "province": "هرمزگان",
     "county": "خمیر",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 27.2105,
+    "longitude": 55.5557,
+    "coordinateSource": "osm-city-reference-2026-12-12",
+    "coordinateSourceName": "Kahūrestān — OpenStreetMap/Mapcarta",
+    "coordinateSourceId": "https://mapcarta.com/12604932",
+    "coordinateMatchMethod": "osm-city-coordinates"
   },
   {
     "id": "ir-city-22-11-2004",
@@ -16711,16 +16744,19 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "longitude": 57.8574,
     "coordinateSource": "arnpacc/iran-city-coordinates"
   },
-  {
+    {
     "id": "ir-city-28-04-1038",
     "sourceId": "5900",
     "sourceCode": "1038",
     "name": "خانلق",
     "province": "خراسان شمالی",
     "county": "شیروان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 37.4229389,
+    "longitude": 57.9393194,
+    "coordinateSource": "wikipedia-city-2026-12-12",
+    "coordinateSourceName": "خانلق، شیروان، خراسان شمالی",
+    "coordinateSourceId": "https://fa.wikipedia.org/wiki/خانلق_(شیروان)",
+    "coordinateMatchMethod": "wikipedia-city-coordinates"
   },
   {
     "id": "ir-city-28-04-1368",
