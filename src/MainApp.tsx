@@ -961,12 +961,22 @@ useEffect(() => { window.localStorage.setItem('bbberah_contact_history_v2', JSON
       { enableHighAccuracy:true, timeout:10000, maximumAge:30000 }
     );
   };
-  const filtered = useMemo(() => sortLoadsNewestFirst(loads.filter(l => {
+  const nearbyLoadDistanceKm = (load:Load) => {
+    const point = getLoadOriginCoordinates(load);
+    return nearbyUserLocation && point ? distanceKm(nearbyUserLocation, point) : Number.POSITIVE_INFINITY;
+  };
+  const sortLoadsByNearbyDistance = (items:Load[]) => [...items].sort((a,b) =>
+    nearbyLoadDistanceKm(a) - nearbyLoadDistanceKm(b) ||
+    loadPublishedTimestamp(b) - loadPublishedTimestamp(a)
+  );
+  const sortLoadsForSearch = (items:Load[]) =>
+    origin === '__nearby__' ? sortLoadsByNearbyDistance(items) : sortLoadsNewestFirst(items);
+  const filtered = useMemo(() => sortLoadsForSearch(loads.filter(l => {
     if (l.status === 'delivered') return false;
     const ol = findCityLocation(l.from), dl = findCityLocation(l.to);
     const loadOriginPoint = getLoadOriginCoordinates(l);
     const originMatch = origin === '__nearby__'
-      ? !!nearbyUserLocation && !!loadOriginPoint && distanceKm(nearbyUserLocation, loadOriginPoint) <= 100
+      ? !!nearbyUserLocation && !!loadOriginPoint && distanceKm(nearbyUserLocation, loadOriginPoint) <= 300
       : origin === '__province__'
         ? !!ol && ol.provinceId === originProvince && (!originCounty || ol.countyId === originCounty)
         : origin
@@ -1343,10 +1353,11 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
   };
 
   const NearbyResultsPage = () => {
-    const nearbyMatchingLoads = sortLoadsNewestFirst(loads.filter(l => {
+    const nearbyMatchingLoads = sortLoadsByNearbyDistance(loads.filter(l => {
       if (l.status === 'delivered') return false;
       const loadOriginPoint = getLoadOriginCoordinates(l);
       if (nearbyLocationStatus !== 'ready' || !nearbyUserLocation || !loadOriginPoint) return false;
+      if (distanceKm(nearbyUserLocation, loadOriginPoint) > 300) return false;
       if (nearbyDestination === '__all__') return true;
       const dl = findCityLocation(l.to);
       if (nearbyDestination === '__province__') return !!dl && dl.provinceId === nearbyDestinationProvince;
@@ -1354,24 +1365,24 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
       if (!nearbyDestinationProvince) return true;
       return !!dl && dl.provinceId === nearbyDestinationProvince && (!nearbyDestinationCounty || dl.countyId === nearbyDestinationCounty);
     }));
-    const nearbyFiltered = nearbyMatchingLoads.filter(l => {
-      const point = getLoadOriginCoordinates(l);
-      return !!point && distanceKm(nearbyUserLocation!, point) <= 100;
-    });
-    const nearbyDistant = nearbyMatchingLoads.filter(l => {
-      const point = getLoadOriginCoordinates(l);
-      return !!point && distanceKm(nearbyUserLocation!, point) > 100;
-    });
+    const nearbyWithin100 = nearbyMatchingLoads.filter(l => nearbyLoadDistanceKm(l) <= 100);
+    const nearbyWithin200 = nearbyMatchingLoads.filter(l => nearbyLoadDistanceKm(l) > 100 && nearbyLoadDistanceKm(l) <= 200);
+    const nearbyWithin300 = nearbyMatchingLoads.filter(l => nearbyLoadDistanceKm(l) > 200 && nearbyLoadDistanceKm(l) <= 300);
     const renderLoads = (items:Load[]) => items.map(l=><LoadCard key={l.id} load={l} showNewUserBadge={isFirstNewUserAnnouncement(l)} onOpen={()=>{setSelected(l);go('cargo-detail')}} onOffer={()=>requestOffer(l)}/>);
-    return nearbyFiltered.length || nearbyDistant.length ? (
+    return nearbyWithin100.length || nearbyWithin200.length || nearbyWithin300.length ? (
       <div className="space-y-4">
-        {nearbyFiltered.length > 0 && <section className="space-y-3">
+        {nearbyWithin100.length > 0 && <section className="space-y-3">
           <h3 className="text-base font-black text-slate-800">بارهای تا ۱۰۰ کیلومتری شما</h3>
-          {renderLoads(nearbyFiltered)}
+          {renderLoads(nearbyWithin100)}
         </section>}
-        {nearbyDistant.length > 0 && <section className="space-y-3">
-          <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-bold text-amber-900">بارهای زیر بیش از ۱۰۰ کیلومتر از مبدا شما فاصله دارند</div>
-          {renderLoads(nearbyDistant)}
+        {(nearbyWithin200.length > 0 || nearbyWithin300.length > 0) && <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-bold text-amber-900">بارهای زیر بیش از ۱۰۰ کیلومتر از مبدا شما فاصله دارند</div>}
+        {nearbyWithin200.length > 0 && <section className="space-y-3">
+          <h3 className="text-base font-black text-slate-800">بارهای ۱۰۰ تا ۲۰۰ کیلومتری شما</h3>
+          {renderLoads(nearbyWithin200)}
+        </section>}
+        {nearbyWithin300.length > 0 && <section className="space-y-3">
+          <h3 className="text-base font-black text-slate-800">بارهای ۲۰۰ تا ۳۰۰ کیلومتری شما</h3>
+          {renderLoads(nearbyWithin300)}
         </section>}
       </div>
     ) : (
@@ -1398,31 +1409,24 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
 
     if (searchSubmitted) {
       if (origin === '__nearby__') {
-        const nearbyDistantLoads = sortLoadsNewestFirst(loads.filter(l => {
-          if (l.status === 'delivered' || !nearbyUserLocation) return false;
-          const point = getLoadOriginCoordinates(l);
-          if (!point || distanceKm(nearbyUserLocation, point) <= 100) return false;
-          const dl = findCityLocation(l.to);
-          const destinationMatch = destination === '__all__'
-            ? true
-            : destination === '__province__'
-              ? !!dl && dl.provinceId === destinationProvince
-              : destination
-                ? l.to === destination
-                : !destinationProvince
-                  ? true
-                  : !!dl && dl.provinceId === destinationProvince && (!destinationCounty || dl.countyId === destinationCounty);
-          return destinationMatch;
-        }));
-        return filtered.length || nearbyDistantLoads.length ? (
+        const nearbyWithin100 = filtered.filter(l => nearbyLoadDistanceKm(l) <= 100);
+        const nearbyWithin200 = filtered.filter(l => nearbyLoadDistanceKm(l) > 100 && nearbyLoadDistanceKm(l) <= 200);
+        const nearbyWithin300 = filtered.filter(l => nearbyLoadDistanceKm(l) > 200 && nearbyLoadDistanceKm(l) <= 300);
+        const renderNearbyLoads = (items:Load[]) => items.map(l=><LoadCard key={l.id} load={l} showNewUserBadge={isFirstNewUserAnnouncement(l)} onOpen={()=>{setSelected(l);go('cargo-detail')}} onOffer={()=>requestOffer(l)}/>);
+        return nearbyWithin100.length || nearbyWithin200.length || nearbyWithin300.length ? (
           <div className="space-y-4">
-            {filtered.length > 0 && <section className="space-y-3">
+            {nearbyWithin100.length > 0 && <section className="space-y-3">
               <h3 className="text-base font-black text-slate-800">بارهای تا ۱۰۰ کیلومتری شما</h3>
-              {filtered.map(l=><LoadCard key={l.id} load={l} showNewUserBadge={isFirstNewUserAnnouncement(l)} onOpen={()=>{setSelected(l);go('cargo-detail')}} onOffer={()=>requestOffer(l)}/>)}
+              {renderNearbyLoads(nearbyWithin100)}
             </section>}
-            {nearbyDistantLoads.length > 0 && <section className="space-y-3">
-              <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-bold text-amber-900">بارهای زیر بیش از ۱۰۰ کیلومتر از مبدا شما فاصله دارند</div>
-              {nearbyDistantLoads.map(l=><LoadCard key={l.id} load={l} showNewUserBadge={isFirstNewUserAnnouncement(l)} onOpen={()=>{setSelected(l);go('cargo-detail')}} onOffer={()=>requestOffer(l)}/>)}
+            {(nearbyWithin200.length > 0 || nearbyWithin300.length > 0) && <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-bold text-amber-900">بارهای زیر بیش از ۱۰۰ کیلومتر از مبدا شما فاصله دارند</div>}
+            {nearbyWithin200.length > 0 && <section className="space-y-3">
+              <h3 className="text-base font-black text-slate-800">بارهای ۱۰۰ تا ۲۰۰ کیلومتری شما</h3>
+              {renderNearbyLoads(nearbyWithin200)}
+            </section>}
+            {nearbyWithin300.length > 0 && <section className="space-y-3">
+              <h3 className="text-base font-black text-slate-800">بارهای ۲۰۰ تا ۳۰۰ کیلومتری شما</h3>
+              {renderNearbyLoads(nearbyWithin300)}
             </section>}
           </div>
         ) : (
