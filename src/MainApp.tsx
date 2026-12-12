@@ -950,11 +950,13 @@ useEffect(() => { window.localStorage.setItem('bbberah_contact_history_v2', JSON
     const ol = findCityLocation(l.from), dl = findCityLocation(l.to);
     const originMatch = origin === '__nearby__'
       ? !!nearbyUserLocation && !!cityCoordinates[l.from] && distanceKm(nearbyUserLocation, cityCoordinates[l.from]) <= 50
-      : origin
-        ? l.from === origin
-        : !originProvince
-          ? true
-          : !!ol && ol.provinceId === originProvince && (!originCounty || ol.countyId === originCounty);
+      : origin === '__province__'
+        ? !!ol && ol.provinceId === originProvince && (!originCounty || ol.countyId === originCounty)
+        : origin
+          ? l.from === origin
+          : !originProvince
+            ? true
+            : !!ol && ol.provinceId === originProvince && (!originCounty || ol.countyId === originCounty);
     const destinationMatch = destination === '__all__'
       ? true
       : destination === '__province__'
@@ -1443,7 +1445,7 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
       if (isOrigin) {
         setOriginProvince(id);
         setOriginCounty('');
-        setOrigin('');
+        setOrigin('__province__');
         setOriginText(province?.name || '');
         setSearchSubmitted(false);
         setActiveSearchField('destination');
