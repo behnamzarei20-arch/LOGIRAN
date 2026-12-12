@@ -148,11 +148,14 @@ export default function OwnerApp(){
   // Resolve those distances here in the cargo-owner app, never in the driver app.
   const routeDistanceRequestsRef=useRef(new Set<string>());
   useEffect(()=>{
-    const pending=loads.filter(load=>
-      (Number(load.routeDistance)||0)<=0 &&
-      normalizeCitySearch(load.from)!==normalizeCitySearch(load.to) &&
-      !routeDistanceRequestsRef.current.has(load.id)
-    );
+    const pending=loads.filter(load=>{
+      const hasCanonicalStoredDistance =
+        Number.isFinite(Number(load.routeDistance)) &&
+        (Number(load.routeDistance)>0 || Boolean(load.fromLocationId && load.toLocationId));
+      return !hasCanonicalStoredDistance &&
+        normalizeCitySearch(load.from)!==normalizeCitySearch(load.to) &&
+        !routeDistanceRequestsRef.current.has(load.id);
+    });
     if(!pending.length)return;
     pending.forEach(load=>routeDistanceRequestsRef.current.add(load.id));
     let active=true;
@@ -161,7 +164,7 @@ export default function OwnerApp(){
       catch{return null;}
     })).then(results=>{
       if(!active)return;
-      const distances=new Map(results.filter((item):item is {id:string;km:number}=>Boolean(item&&item.km>0)).map(item=>[item.id,item.km]));
+      const distances=new Map(results.filter((item):item is {id:string;km:number}=>Boolean(item&&Number.isFinite(item.km)&&item.km>=0)).map(item=>[item.id,item.km]));
       if(distances.size) setLoads(current=>current.map(load=>distances.has(load.id)?{...load,routeDistance:distances.get(load.id)!}:load));
     });
     return()=>{active=false;};
