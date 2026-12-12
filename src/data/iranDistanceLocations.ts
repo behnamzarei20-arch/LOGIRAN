@@ -5238,9 +5238,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "فتح آباد",
     "province": "فارس",
     "county": "مرودشت",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 29.939941,
+    "longitude": 52.799222889,
+    "coordinateSource": "published-city-reference-2026-12-12",
+    "coordinateSourceName": "Fathabad city, Marvdasht, coordinates from city article",
+    "coordinateMatchMethod": "published-city-reference"
   },
   {
     "id": "ir-city-07-12-1324",
@@ -5451,9 +5453,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "خیرگو",
     "province": "فارس",
     "county": "لامرد",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 27.5152806,
+    "longitude": 53.2510806,
+    "coordinateSource": "published-city-reference-2026-12-12",
+    "coordinateSourceName": "Khairgu city, Lamerd, coordinates from city article",
+    "coordinateMatchMethod": "published-city-reference"
   },
   {
     "id": "ir-city-07-16-1295",
@@ -5969,9 +5973,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "رحمت آباد",
     "province": "فارس",
     "county": "زرقان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 29.6315306,
+    "longitude": 53.0316111,
+    "coordinateSource": "published-city-reference-2026-12-12",
+    "coordinateSourceName": "Rahmatabad city, Zarqan, coordinates from city article",
+    "coordinateMatchMethod": "published-city-reference"
   },
   {
     "id": "ir-city-07-31-2503",
@@ -6027,9 +6033,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "توجردی",
     "province": "فارس",
     "county": "سرچهان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 29.925885694,
+    "longitude": 53.970724194,
+    "coordinateSource": "published-city-reference-2026-12-12",
+    "coordinateSourceName": "Tojordi city, Sarchehan, coordinates from city article",
+    "coordinateMatchMethod": "published-city-reference"
   },
   {
     "id": "ir-city-07-33-2108",
@@ -6110,9 +6118,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "تم شولی",
     "province": "فارس",
     "county": "بختگان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 29.55,
+    "longitude": 54.017,
+    "coordinateSource": "published-city-reference-2026-12-12",
+    "coordinateSourceName": "Tam Shuli city, Bakhtegan, coordinates from city article",
+    "coordinateMatchMethod": "published-city-reference"
   },
   {
     "id": "ir-city-07-36-1316",
@@ -6132,9 +6142,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "کوره",
     "province": "فارس",
     "county": "اوز",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 27.919855,
+    "longitude": 53.796133111,
+    "coordinateSource": "published-city-reference-2026-12-12",
+    "coordinateSourceName": "Kureh city, Oaz, coordinates from city article",
+    "coordinateMatchMethod": "published-city-reference"
   },
   {
     "id": "ir-city-07-36-1090",
