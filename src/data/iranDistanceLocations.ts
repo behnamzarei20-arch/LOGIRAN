@@ -7235,9 +7235,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "نسر",
     "province": "خراسان رضوی",
     "county": "تربت حیدریه",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.52489505,
+    "longitude": 59.443718,
+    "coordinateSource": "published-city-reference-2026-12-12",
+    "coordinateSourceName": "Naser, IranGaah coordinates; city status corroborated by Iran Cabinet conversion resolution 1399/12/27",
+    "coordinateMatchMethod": "published-city-reference"
   },
   {
     "id": "ir-city-09-05-2434",
@@ -7414,9 +7416,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "مزرج",
     "province": "خراسان رضوی",
     "county": "قوچان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 37.1511111,
+    "longitude": 58.5558306,
+    "coordinateSource": "published-city-reference-2026-12-12",
+    "coordinateSourceName": "Mezrej, published city coordinates; Wikipedia city article and IranGaah settlement record",
+    "coordinateMatchMethod": "published-city-reference"
   },
   {
     "id": "ir-city-09-13-1378",
