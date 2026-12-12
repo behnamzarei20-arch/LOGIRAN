@@ -6,7 +6,7 @@
  * Coordinates are joined using province + county + normalized city name; unmatched records remain null.
  * This is not a road-distance matrix. See docs/data/iran-distance-location-audit.md and docs/data/iran-distance-data-sources.md.
  */
-export type IranDistanceLocation = { id:string; sourceId:string; sourceCode:string; name:string; province:string; county:string; latitude:number|null; longitude:number|null; locationType?:"city"|"urban-zone"; parentLocationId?:string; coordinateSource:"arnpacc/iran-city-coordinates"|"geonames-county-center-2026-09-19"|"salibhdr/typhoon-iran-cities"|"published-city-reference-2026-12-12"|"wikipedia-city-2026-12-12"|"masterking32/iran-states-cities-districts"|"geonames-city-coordinates-2026-12-12"|"unmatched"; coordinateSourceName?:string; coordinateSourceId?:string; coordinateFeatureId?:string; coordinateMatchMethod?:"orthographic-alias"|"county-seat-fallback"|"county-scoped-exact-match"|"published-city-reference"|"geonames-locality"|"wikipedia-city-coordinates"|"parent-city-center-fallback"|"province-scoped-exact-match"|"administrative-code-match"|"geonames-city-exact-match" };
+export type IranDistanceLocation = { id:string; sourceId:string; sourceCode:string; name:string; province:string; county:string; latitude:number|null; longitude:number|null; locationType?:"city"|"urban-zone"; parentLocationId?:string; coordinateSource:"arnpacc/iran-city-coordinates"|"geonames-county-center-2026-09-19"|"salibhdr/typhoon-iran-cities"|"published-city-reference-2026-12-12"|"wikipedia-city-2026-12-12"|"masterking32/iran-states-cities-districts"|"geonames-city-coordinates-2026-12-12"|"osm-city-reference-2026-12-12"|"unmatched"; coordinateSourceName?:string; coordinateSourceId?:string; coordinateFeatureId?:string; coordinateMatchMethod?:"orthographic-alias"|"county-seat-fallback"|"county-scoped-exact-match"|"published-city-reference"|"geonames-locality"|"wikipedia-city-coordinates"|"parent-city-center-fallback"|"province-scoped-exact-match"|"administrative-code-match"|"geonames-city-exact-match"|"osm-city-coordinates" };
 export const iranDistanceLocations: IranDistanceLocation[] = [
   {
     "id": "ir-city-00-01-1101",
@@ -7497,9 +7497,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "شهر کهنه",
     "province": "خراسان رضوی",
     "county": "قوچان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 37.14059,
+    "longitude": 58.39157,
+    "coordinateSource": "osm-city-reference-2026-12-12",
+    "coordinateSourceName": "شهر کهنه",
+    "coordinateMatchMethod": "osm-city-coordinates",
+    "coordinateSourceId": "node 4419612651"
   },
   {
     "id": "ir-city-09-14-1381",
@@ -7519,9 +7522,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "فرگ قلعه",
     "province": "خراسان رضوی",
     "county": "کاشمر",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.22194,
+    "longitude": 58.55694,
+    "coordinateSource": "wikipedia-city-2026-12-12",
+    "coordinateSourceName": "فرگ قلعه",
+    "coordinateMatchMethod": "wikipedia-city-coordinates",
+    "coordinateSourceId": "Q5434744"
   },
   {
     "id": "ir-city-09-15-1383",
@@ -7962,9 +7968,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "عبدل آباد",
     "province": "خراسان رضوی",
     "county": "مه ولات",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.06833,
+    "longitude": 58.79667,
+    "coordinateSource": "wikipedia-city-2026-12-12",
+    "coordinateSourceName": "عبدل‌آباد",
+    "coordinateMatchMethod": "wikipedia-city-coordinates",
+    "coordinateSourceId": "Abdolabad, Mahvelat"
   },
   {
     "id": "ir-city-09-30-1360",
@@ -13795,9 +13804,14 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "یزد_منطقه تاریخی",
     "province": "یزد",
     "county": "یزد",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 31.9052,
+    "longitude": 54.3701,
+    "coordinateSource": "arnpacc/iran-city-coordinates",
+    "coordinateSourceName": "مرکز شهر مادر؛ ناحیه تاریخی یزد",
+    "coordinateSourceId": "ir-city-21-05-1562",
+    "coordinateMatchMethod": "parent-city-center-fallback",
+    "locationType": "urban-zone",
+    "parentLocationId": "ir-city-21-05-1562"
   },
   {
     "id": "ir-city-21-05-1562",
@@ -14150,9 +14164,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "رمکان",
     "province": "هرمزگان",
     "county": "قشم",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 26.86722,
+    "longitude": 56.04018,
+    "coordinateSource": "osm-city-reference-2026-12-12",
+    "coordinateSourceName": "رمکان",
+    "coordinateMatchMethod": "osm-city-coordinates",
+    "coordinateSourceId": "node 4458282581"
   },
   {
     "id": "ir-city-22-04-1034",
@@ -14268,9 +14285,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "کرگان",
     "province": "هرمزگان",
     "county": "میناب",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 26.95406,
+    "longitude": 56.95259,
+    "coordinateSource": "osm-city-reference-2026-12-12",
+    "coordinateSourceName": "کرگان",
+    "coordinateMatchMethod": "osm-city-coordinates",
+    "coordinateSourceId": "node 4458284555"
   },
   {
     "id": "ir-city-22-05-2910",
@@ -15213,9 +15233,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "سعیدآباد",
     "province": "تهران",
     "county": "پردیس",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.73551,
+    "longitude": 51.70087,
+    "coordinateSource": "osm-city-reference-2026-12-12",
+    "coordinateSourceName": "سعیدآباد جاجرود",
+    "coordinateMatchMethod": "osm-city-coordinates",
+    "coordinateSourceId": "node 4461340104"
   },
   {
     "id": "ir-city-23-20-1051",
@@ -15224,9 +15247,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "خسروآباد",
     "province": "تهران",
     "county": "پردیس",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.75278,
+    "longitude": 51.70056,
+    "coordinateSource": "wikipedia-city-2026-12-12",
+    "coordinateSourceName": "خسروآباد",
+    "coordinateMatchMethod": "wikipedia-city-coordinates",
+    "coordinateSourceId": "Khosrowabad, Tehran"
   },
   {
     "id": "ir-city-23-20-2628",
@@ -15472,9 +15498,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "اولتان",
     "province": "اردبیل",
     "county": "پارس آباد",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 39.60587,
+    "longitude": 47.76906,
+    "coordinateSource": "osm-city-reference-2026-12-12",
+    "coordinateSourceName": "اولتان",
+    "coordinateMatchMethod": "osm-city-coordinates",
+    "coordinateSourceId": "node 3668045658"
   },
   {
     "id": "ir-city-24-06-1231",
@@ -15635,9 +15664,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "بران علیا",
     "province": "اردبیل",
     "county": "اصلاندوز",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 39.31779,
+    "longitude": 47.51986,
+    "coordinateSource": "osm-city-reference-2026-12-12",
+    "coordinateSourceName": "بران علیا",
+    "coordinateMatchMethod": "osm-city-coordinates",
+    "coordinateSourceId": "node 4442739242"
   },
   {
     "id": "ir-city-24-12-2492",
@@ -16476,9 +16508,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "ینقاق",
     "province": "گلستان",
     "county": "گالیکش",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 37.29688,
+    "longitude": 55.36884,
+    "coordinateSource": "osm-city-reference-2026-12-12",
+    "coordinateSourceName": "ینقاق",
+    "coordinateMatchMethod": "osm-city-coordinates",
+    "coordinateSourceId": "node 4047530243"
   },
   {
     "id": "ir-city-27-14-1187",
