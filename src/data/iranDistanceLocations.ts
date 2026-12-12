@@ -6,7 +6,7 @@
  * Coordinates are joined using province + county + normalized city name; unmatched records remain null.
  * This is not a road-distance matrix. See docs/data/iran-distance-location-audit.md and docs/data/iran-distance-data-sources.md.
  */
-export type IranDistanceLocation = { id:string; sourceId:string; sourceCode:string; name:string; province:string; county:string; latitude:number|null; longitude:number|null; coordinateSource:"arnpacc/iran-city-coordinates"|"geonames-county-center-2026-09-19"|"salibhdr/typhoon-iran-cities"|"published-city-reference-2026-12-12"|"wikipedia-city-2026-12-12"|"masterking32/iran-states-cities-districts"|"unmatched"; coordinateSourceName?:string; coordinateSourceId?:string; coordinateFeatureId?:string; coordinateMatchMethod?:"orthographic-alias"|"county-seat-fallback"|"county-scoped-exact-match"|"published-city-reference"|"geonames-locality"|"wikipedia-city-coordinates"|"administrative-code-match"|"province-scoped-exact-match" };
+export type IranDistanceLocation = { id:string; sourceId:string; sourceCode:string; name:string; province:string; county:string; latitude:number|null; longitude:number|null; locationType?:"city"|"urban-zone"; parentLocationId?:string; coordinateSource:"arnpacc/iran-city-coordinates"|"geonames-county-center-2026-09-19"|"salibhdr/typhoon-iran-cities"|"published-city-reference-2026-12-12"|"wikipedia-city-2026-12-12"|"masterking32/iran-states-cities-districts"|"parent-city-alias"|"unmatched"; coordinateSourceName?:string; coordinateSourceId?:string; coordinateFeatureId?:string; coordinateMatchMethod?:"orthographic-alias"|"county-seat-fallback"|"county-scoped-exact-match"|"published-city-reference"|"geonames-locality"|"wikipedia-city-coordinates"|"administrative-code-match"|"province-scoped-exact-match"|"parent-city-centre" };
 export const iranDistanceLocations: IranDistanceLocation[] = [
   {
     "id": "ir-city-00-01-1101",
@@ -4959,9 +4959,14 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "شیراز6",
     "province": "فارس",
     "county": "شیراز",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 29.606,
+    "longitude": 52.5378,
+    "coordinateSource": "parent-city-alias",
+    "locationType": "urban-zone",
+    "parentLocationId": "ir-city-07-07-1309",
+    "coordinateSourceName": "شیراز",
+    "coordinateMatchMethod": "parent-city-centre",
+    "coordinateSourceId": "ir-city-07-07-1309"
   },
   {
     "id": "ir-city-07-07-2015",
@@ -7408,9 +7413,14 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "سبزوار1",
     "province": "خراسان رضوی",
     "county": "سبزوار",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.2134,
+    "longitude": 57.6809,
+    "coordinateSource": "parent-city-alias",
+    "locationType": "urban-zone",
+    "parentLocationId": "ir-city-09-08-1367",
+    "coordinateSourceName": "سبزوار",
+    "coordinateMatchMethod": "parent-city-centre",
+    "coordinateSourceId": "ir-city-09-08-1367"
   },
   {
     "id": "ir-city-09-08-2678",
@@ -7419,9 +7429,14 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "سبزوار2",
     "province": "خراسان رضوی",
     "county": "سبزوار",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.2134,
+    "longitude": 57.6809,
+    "coordinateSource": "parent-city-alias",
+    "locationType": "urban-zone",
+    "parentLocationId": "ir-city-09-08-1367",
+    "coordinateSourceName": "سبزوار",
+    "coordinateMatchMethod": "parent-city-centre",
+    "coordinateSourceId": "ir-city-09-08-1367"
   },
   {
     "id": "ir-city-09-13-1376",
@@ -11713,9 +11728,14 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "بروجرد1",
     "province": "لرستان",
     "county": "بروجرد",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 33.8943,
+    "longitude": 48.7561,
+    "coordinateSource": "parent-city-alias",
+    "locationType": "urban-zone",
+    "parentLocationId": "ir-city-15-02-1492",
+    "coordinateSourceName": "بروجرد",
+    "coordinateMatchMethod": "parent-city-centre",
+    "coordinateSourceId": "ir-city-15-02-1492"
   },
   {
     "id": "ir-city-15-02-2689",
@@ -11724,9 +11744,14 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "بروجرد2",
     "province": "لرستان",
     "county": "بروجرد",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 33.8943,
+    "longitude": 48.7561,
+    "coordinateSource": "parent-city-alias",
+    "locationType": "urban-zone",
+    "parentLocationId": "ir-city-15-02-1492",
+    "coordinateSourceName": "بروجرد",
+    "coordinateMatchMethod": "parent-city-centre",
+    "coordinateSourceId": "ir-city-15-02-1492"
   },
   {
     "id": "ir-city-15-03-2474",
@@ -11782,9 +11807,14 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "خرم آباد1",
     "province": "لرستان",
     "county": "خرم آباد",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 33.4842,
+    "longitude": 48.3538,
+    "coordinateSource": "parent-city-alias",
+    "locationType": "urban-zone",
+    "parentLocationId": "ir-city-15-03-1496",
+    "coordinateSourceName": "خرم آباد",
+    "coordinateMatchMethod": "parent-city-centre",
+    "coordinateSourceId": "ir-city-15-03-1496"
   },
   {
     "id": "ir-city-15-03-2686",
@@ -11793,9 +11823,14 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "خرم آباد2",
     "province": "لرستان",
     "county": "خرم آباد",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 33.4842,
+    "longitude": 48.3538,
+    "coordinateSource": "parent-city-alias",
+    "locationType": "urban-zone",
+    "parentLocationId": "ir-city-15-03-1496",
+    "coordinateSourceName": "خرم آباد",
+    "coordinateMatchMethod": "parent-city-centre",
+    "coordinateSourceId": "ir-city-15-03-1496"
   },
   {
     "id": "ir-city-15-03-2687",
@@ -11804,9 +11839,14 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "خرم آباد3",
     "province": "لرستان",
     "county": "خرم آباد",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 33.4842,
+    "longitude": 48.3538,
+    "coordinateSource": "parent-city-alias",
+    "locationType": "urban-zone",
+    "parentLocationId": "ir-city-15-03-1496",
+    "coordinateSourceName": "خرم آباد",
+    "coordinateMatchMethod": "parent-city-centre",
+    "coordinateSourceId": "ir-city-15-03-1496"
   },
   {
     "id": "ir-city-15-04-2727",
@@ -12636,9 +12676,14 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "بوشهر1",
     "province": "بوشهر",
     "county": "بوشهر",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 28.9311,
+    "longitude": 50.8458,
+    "coordinateSource": "parent-city-alias",
+    "locationType": "urban-zone",
+    "parentLocationId": "ir-city-18-01-1517",
+    "coordinateSourceName": "بوشهر",
+    "coordinateMatchMethod": "parent-city-centre",
+    "coordinateSourceId": "ir-city-18-01-1517"
   },
   {
     "id": "ir-city-18-01-2693",
@@ -12647,9 +12692,14 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "بوشهر2",
     "province": "بوشهر",
     "county": "بوشهر",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 28.9311,
+    "longitude": 50.8458,
+    "coordinateSource": "parent-city-alias",
+    "locationType": "urban-zone",
+    "parentLocationId": "ir-city-18-01-1517",
+    "coordinateSourceName": "بوشهر",
+    "coordinateMatchMethod": "parent-city-centre",
+    "coordinateSourceId": "ir-city-18-01-1517"
   },
   {
     "id": "ir-city-18-01-2867",
@@ -14793,9 +14843,14 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "شهریار1",
     "province": "تهران",
     "county": "شهریار",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.6589,
+    "longitude": 51.0586,
+    "coordinateSource": "parent-city-alias",
+    "locationType": "urban-zone",
+    "parentLocationId": "ir-city-23-09-1588",
+    "coordinateSourceName": "شهریار",
+    "coordinateMatchMethod": "parent-city-centre",
+    "coordinateSourceId": "ir-city-23-09-1588"
   },
   {
     "id": "ir-city-23-09-2695",
@@ -14804,9 +14859,14 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "شهریار2",
     "province": "تهران",
     "county": "شهریار",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.6589,
+    "longitude": 51.0586,
+    "coordinateSource": "parent-city-alias",
+    "locationType": "urban-zone",
+    "parentLocationId": "ir-city-23-09-1588",
+    "coordinateSourceName": "شهریار",
+    "coordinateMatchMethod": "parent-city-centre",
+    "coordinateSourceId": "ir-city-23-09-1588"
   },
   {
     "id": "ir-city-23-09-2696",
@@ -14815,9 +14875,14 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "شهریار3",
     "province": "تهران",
     "county": "شهریار",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.6589,
+    "longitude": 51.0586,
+    "coordinateSource": "parent-city-alias",
+    "locationType": "urban-zone",
+    "parentLocationId": "ir-city-23-09-1588",
+    "coordinateSourceName": "شهریار",
+    "coordinateMatchMethod": "parent-city-centre",
+    "coordinateSourceId": "ir-city-23-09-1588"
   },
   {
     "id": "ir-city-23-09-2293",
@@ -14870,9 +14935,14 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "اسلام‌شهر1",
     "province": "تهران",
     "county": "اسلامشهر",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.5479,
+    "longitude": 51.2319,
+    "coordinateSource": "parent-city-alias",
+    "locationType": "urban-zone",
+    "parentLocationId": "ir-city-23-10-1581",
+    "coordinateSourceName": "اسلامشهر",
+    "coordinateMatchMethod": "parent-city-centre",
+    "coordinateSourceId": "ir-city-23-10-1581"
   },
   {
     "id": "ir-city-23-10-2290",
@@ -14881,9 +14951,14 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "اسلام‌شهر2",
     "province": "تهران",
     "county": "اسلامشهر",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.5479,
+    "longitude": 51.2319,
+    "coordinateSource": "parent-city-alias",
+    "locationType": "urban-zone",
+    "parentLocationId": "ir-city-23-10-1581",
+    "coordinateSourceName": "اسلامشهر",
+    "coordinateMatchMethod": "parent-city-centre",
+    "coordinateSourceId": "ir-city-23-10-1581"
   },
   {
     "id": "ir-city-23-10-2560",
@@ -14892,9 +14967,14 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "اسلام‌شهر3",
     "province": "تهران",
     "county": "اسلامشهر",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 35.5479,
+    "longitude": 51.2319,
+    "coordinateSource": "parent-city-alias",
+    "locationType": "urban-zone",
+    "parentLocationId": "ir-city-23-10-1581",
+    "coordinateSourceName": "اسلامشهر",
+    "coordinateMatchMethod": "parent-city-centre",
+    "coordinateSourceId": "ir-city-23-10-1581"
   },
   {
     "id": "ir-city-23-10-2770",
@@ -16436,9 +16516,14 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "بجنورد1",
     "province": "خراسان شمالی",
     "county": "بجنورد",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 37.476,
+    "longitude": 57.332,
+    "coordinateSource": "parent-city-alias",
+    "locationType": "urban-zone",
+    "parentLocationId": "ir-city-28-02-1353",
+    "coordinateSourceName": "بجنورد",
+    "coordinateMatchMethod": "parent-city-centre",
+    "coordinateSourceId": "ir-city-28-02-1353"
   },
   {
     "id": "ir-city-28-02-2700",
@@ -16447,9 +16532,14 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "بجنورد2",
     "province": "خراسان شمالی",
     "county": "بجنورد",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 37.476,
+    "longitude": 57.332,
+    "coordinateSource": "parent-city-alias",
+    "locationType": "urban-zone",
+    "parentLocationId": "ir-city-28-02-1353",
+    "coordinateSourceName": "بجنورد",
+    "coordinateMatchMethod": "parent-city-centre",
+    "coordinateSourceId": "ir-city-28-02-1353"
   },
   {
     "id": "ir-city-28-02-2847",
@@ -16740,9 +16830,14 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "بیرجند1",
     "province": "خراسان جنوبی",
     "county": "بیرجند",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.8658,
+    "longitude": 59.2214,
+    "coordinateSource": "parent-city-alias",
+    "locationType": "urban-zone",
+    "parentLocationId": "ir-city-29-01-1355",
+    "coordinateSourceName": "بیرجند",
+    "coordinateMatchMethod": "parent-city-centre",
+    "coordinateSourceId": "ir-city-29-01-1355"
   },
   {
     "id": "ir-city-29-01-2702",
@@ -16751,9 +16846,14 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "بیرجند2",
     "province": "خراسان جنوبی",
     "county": "بیرجند",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.8658,
+    "longitude": 59.2214,
+    "coordinateSource": "parent-city-alias",
+    "locationType": "urban-zone",
+    "parentLocationId": "ir-city-29-01-1355",
+    "coordinateSourceName": "بیرجند",
+    "coordinateMatchMethod": "parent-city-centre",
+    "coordinateSourceId": "ir-city-29-01-1355"
   },
   {
     "id": "ir-city-29-02-2051",
