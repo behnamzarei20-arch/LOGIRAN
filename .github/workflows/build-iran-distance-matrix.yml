@@ -83,6 +83,8 @@ jobs:
             exit 0
           fi
           git commit -m "data: generate complete offline Iran road-distance matrix"
+          git fetch origin main
+          git rebase origin/main
           git push origin HEAD:main
 
       - name: Stop OSRM
