@@ -17,6 +17,7 @@ function validIranPoint(lat, lon) {
     && lat >= 24 && lat <= 41 && lon >= 43 && lon <= 64;
 }
 
+const unresolvedDocument = readFileSync("docs/data/iran-distance-unresolved-cities.md", "utf8");
 const locations = readArray("src/data/iranDistanceLocations.ts", "iranDistanceLocations");
 const countyCenters = readArray("src/data/iranCountyCenters.ts", "iranCountyCenters");
 const freightHubs = readArray("src/data/iranFreightHubCandidates.ts", "iranFreightHubCandidates");
@@ -41,6 +42,12 @@ for (const item of locations) {
   }
 }
 assert(locatedCities >= 1385, `Expected at least 1385 located cities, got ${locatedCities}`);
+
+const unresolvedIds = [...unresolvedDocument.matchAll(/`(ir-city-[^\`]+)`/g)].map((match) => match[1]).sort();
+const expectedUnresolvedIds = locations.filter((item) => item.latitude === null).map((item) => item.id).sort();
+assert(unresolvedIds.length === expectedUnresolvedIds.length, `Unresolved-city document has ${unresolvedIds.length} IDs; catalogue has ${expectedUnresolvedIds.length} missing coordinate records`);
+assert(unresolvedIds.every((id, index) => id === expectedUnresolvedIds[index]), "Unresolved-city document IDs do not match catalogue records with null coordinates");
+assert(unresolvedDocument.includes(`تعداد فعلی: ${expectedUnresolvedIds.length} شهر`), "Unresolved-city document count does not match catalogue");
 
 assert(countyCenters.length === 484, `Expected 484 county centers, got ${countyCenters.length}`);
 assert(new Set(countyCenters.map((item) => item.countySourceId)).size === 484, "Duplicate county center IDs found");
