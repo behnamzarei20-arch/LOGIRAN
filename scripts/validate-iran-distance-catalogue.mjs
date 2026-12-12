@@ -41,7 +41,14 @@ for (const item of locations) {
     assert(item.coordinateSource === "unmatched", `Unmatched city has a source: ${item.name}`);
   }
 }
-assert(locatedCities >= 1407, `Expected at least 1407 located cities, got ${locatedCities}`);
+assert(locatedCities >= 1437, `Expected at least 1437 located cities, got ${locatedCities}`);
+
+const geonamesCityPlaceMappings = locations.filter((item) => item.coordinateSource === "geonames-city-place-2026-12-12");
+assert(geonamesCityPlaceMappings.length === 8, `Expected 8 GeoNames city-place mappings, got ${geonamesCityPlaceMappings.length}`);
+const parentCityFallbacks = locations.filter((item) => item.coordinateMatchMethod === "parent-city-center-fallback");
+assert(parentCityFallbacks.length === 20, `Expected 20 parent-city fallback mappings, got ${parentCityFallbacks.length}`);
+const nonRoadConnected = locations.filter((item) => item.roadAccess === "not-road-connected");
+assert(nonRoadConnected.length === 1 && nonRoadConnected[0].name === "تنب بزرگ", `Expected only Greater Tunb to be marked without road access, got ${nonRoadConnected.length}`);
 
 const unresolvedIds = [...unresolvedDocument.matchAll(/`(ir-city-[^\`]+)`/g)].map((match) => match[1]).sort();
 const expectedUnresolvedIds = locations.filter((item) => item.latitude === null).map((item) => item.id).sort();
