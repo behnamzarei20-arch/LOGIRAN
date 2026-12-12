@@ -7,6 +7,10 @@
 - arnpacc/iran-city-coordinates؛ مجوز MIT؛ تطبیق نام و استان و ثبت aliasهای املایی.
 - SaliBhdr/typhoon-iran-cities؛ مجوز MIT؛ فایل city_coordinates.csv به city_idهای cities.csv متصل شده و سپس با استان، شهرستان و نام به فهرست ۱۴۰۴ تطبیق داده شده است. مستندات منبع می‌گوید داده مختصات از مجموعه ahmadazizi/iran-cities گرفته شده و این داده‌ها live geocoding نیستند.
 
+## مختصات مستقیم شهرها از GeoNames
+- مختصات ۱۱ شهر از رکوردهای مستقیم GeoNames با تطبیق استان و شهرستان ثبت شد؛ شناسه‌های GeoNames در فیلد coordinateSourceId هر رکورد آمده‌اند.
+- انتساب: GeoNames, CC BY 4.0. مختصات نقطه‌ای مکان هستند و ممکن است مرکز آبادی/نقطه سکونت باشند، نه centroid هندسی محدوده.
+
 ## مراکز شهرستان و مختصات
 - GeoNames, Iran extract curated on 2026-09-19, distributed in sajaddp/list-of-cities-in-Iran under CC BY 4.0.
 - انتساب لازم: “GeoNames, CC BY 4.0; curated county-seat coordinates via sajaddp/list-of-cities-in-Iran (accessed 2026-12-12).”
