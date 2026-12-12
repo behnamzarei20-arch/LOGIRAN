@@ -41,11 +41,16 @@ for (const item of locations) {
     assert(item.coordinateSource === "unmatched", `Unmatched city has a source: ${item.name}`);
   }
 }
-assert(locatedCities >= 1444, `Expected at least 1444 located cities, got ${locatedCities}`);
+assert(locatedCities >= 1458, `Expected at least 1458 located cities, got ${locatedCities}`);
 for (const item of locations.filter((entry) => entry.locationType === "urban-zone")) {
   const parent = locations.find((entry) => entry.id === item.parentLocationId);
   assert(parent && parent.latitude === item.latitude && parent.longitude === item.longitude, `Invalid urban-zone parent mapping: ${item.id}`);
 }
+
+const nonRoadConnected = locations.filter((item) => item.roadAccess === "not-road-connected");
+assert(nonRoadConnected.length === 1 && nonRoadConnected[0].name === "تنب بزرگ", `Expected only Greater Tunb to be marked without road access, got ${nonRoadConnected.length}`);
+const urbanZones = locations.filter((item) => item.locationType === "urban-zone");
+assert(urbanZones.length === 21, `Expected 21 urban-zone records, got ${urbanZones.length}`);
 
 const unresolvedIds = [...unresolvedDocument.matchAll(/`(ir-city-[^\`]+)`/g)].map((match) => match[1]).sort();
 const expectedUnresolvedIds = locations.filter((item) => item.latitude === null).map((item) => item.id).sort();
