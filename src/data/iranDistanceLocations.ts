@@ -1,12 +1,12 @@
 /**
  * LOGIRAN offline distance location catalogue — candidate dataset.
  * Administrative records: IranCountryDivisions 1404 (MIT).
- * City coordinates: arnpacc (MIT), SaliBhdr/typhoon-iran-cities (MIT), GeoNames (CC BY 4.0), and Wikipedia city-coordinate references.
+ * City coordinates: arnpacc (MIT), SaliBhdr/typhoon-iran-cities (MIT), and GeoNames (CC BY 4.0).
  * County-seat coordinates: GeoNames via sajaddp/list-of-cities-in-Iran enrichment, CC BY 4.0.
- * Source record IDs are retained when available. Coordinates are joined using province + county + normalized city name.
+ * Coordinates are joined using province + county + normalized city name; unmatched records remain null.
  * This is not a road-distance matrix. See docs/data/iran-distance-location-audit.md and docs/data/iran-distance-data-sources.md.
  */
-export type IranDistanceLocation = { id:string; sourceId:string; sourceCode:string; name:string; province:string; county:string; latitude:number|null; longitude:number|null; coordinateSource:"arnpacc/iran-city-coordinates"|"geonames-county-center-2026-09-19"|"salibhdr/typhoon-iran-cities"|"geonames-city-place-2026-12-12"|"wikipedia-city-2026-12-12"|"unmatched"; coordinateSourceName?:string; coordinateSourceId?:string; coordinateFeatureId?:string; coordinateMatchMethod?:"orthographic-alias"|"county-seat-fallback"|"county-scoped-exact-match"|"geonames-city-place"|"geonames-locality"|"wikipedia-city-coordinates" };
+export type IranDistanceLocation = { id:string; sourceId:string; sourceCode:string; name:string; province:string; county:string; latitude:number|null; longitude:number|null; coordinateSource:"arnpacc/iran-city-coordinates"|"geonames-county-center-2026-09-19"|"salibhdr/typhoon-iran-cities"|"geonames-city-place-2026-12-12"|"unmatched"; coordinateSourceName?:string; coordinateSourceId?:string; coordinateFeatureId?:string; coordinateMatchMethod?:"orthographic-alias"|"county-seat-fallback"|"county-scoped-exact-match"|"geonames-city-place"|"geonames-locality" };
 export const iranDistanceLocations: IranDistanceLocation[] = [
   {
     "id": "ir-city-00-01-1101",
@@ -784,9 +784,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "ضیابر",
     "province": "گیلان",
     "county": "صومعه سرا",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 37.42791,
+    "longitude": 49.25011,
+    "coordinateSource": "geonames-city-place-2026-12-12",
+    "coordinateSourceName": "Ziyaber, IranGaah village coordinates, census-linked settlement page",
+    "coordinateMatchMethod": "geonames-city-place"
   },
   {
     "id": "ir-city-01-09-1142",
@@ -2155,9 +2157,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "نظرلو",
     "province": "آذربایجان شرقی",
     "county": "شبستر",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 38.17767,
+    "longitude": 45.91255,
+    "coordinateSource": "geonames-city-place-2026-12-12",
+    "coordinateSourceName": "Nazarloo, IranGaah settlement coordinates, county and province match",
+    "coordinateMatchMethod": "geonames-city-place"
   },
   {
     "id": "ir-city-03-14-1212",
@@ -3033,9 +3037,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "تخت سلیمان",
     "province": "آذربایجان غربی",
     "county": "تکاب",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 36.6,
+    "longitude": 47.233,
+    "coordinateSource": "geonames-city-place-2026-12-12",
+    "coordinateSourceName": "Takht-e Soleyman city coordinates, article identifies city in Takab county",
+    "coordinateMatchMethod": "geonames-city-place"
   },
   {
     "id": "ir-city-04-13-1252",
@@ -3992,9 +3998,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "جندی شاپور",
     "province": "خوزستان",
     "county": "دزفول",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 32.30667,
+    "longitude": 48.51278,
+    "coordinateSource": "geonames-city-place-2026-12-12",
+    "coordinateSourceName": "Jandi Shapur city coordinates, article identifies city in Dezful county",
+    "coordinateMatchMethod": "geonames-city-place"
   },
   {
     "id": "ir-city-06-08-2927",
@@ -4106,9 +4114,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "باوج",
     "province": "خوزستان",
     "county": "رامهرمز",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 31.14611,
+    "longitude": 49.91444,
+    "coordinateSource": "geonames-city-place-2026-12-12",
+    "coordinateSourceName": "Bawaj city coordinates, article identifies city in Ramhormoz county",
+    "coordinateMatchMethod": "geonames-city-place"
   },
   {
     "id": "ir-city-06-11-1288",
@@ -5576,9 +5586,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "مبارک آباد دیز",
     "province": "فارس",
     "county": "قیرو کارزین",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 28.359589111,
+    "longitude": 53.328185611,
+    "coordinateSource": "geonames-city-place-2026-12-12",
+    "coordinateSourceName": "Mobarakeh Diz city coordinates, article identifies city in Qir-o-Karzin county",
+    "coordinateMatchMethod": "geonames-city-place"
   },
   {
     "id": "ir-city-07-20-2422",
@@ -5842,9 +5854,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "مظفری",
     "province": "فارس",
     "county": "کوار",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 29.190209889,
+    "longitude": 52.789316,
+    "coordinateSource": "geonames-city-place-2026-12-12",
+    "coordinateSourceName": "Mozafari city coordinates, article identifies city in Kavar county",
+    "coordinateMatchMethod": "geonames-city-place"
   },
   {
     "id": "ir-city-07-28-1307",
@@ -6072,9 +6086,11 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "خواجه جمالی",
     "province": "فارس",
     "county": "بختگان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 29.814903806,
+    "longitude": 53.843432111,
+    "coordinateSource": "geonames-city-place-2026-12-12",
+    "coordinateSourceName": "Khajeh Jamali city coordinates, article identifies city in Bakhtegan county",
+    "coordinateMatchMethod": "geonames-city-place"
   },
   {
     "id": "ir-city-07-35-2199",
