@@ -185,7 +185,7 @@ function LoadCard({ load, showNewUserBadge = false, onOpen, onOffer }: { load:Lo
             <path d="M142 10H8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeDasharray="2 3"/>
             <path d="M8 10L14 5M8 10L14 15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
           </svg>
-          {load.routeDistance > 0 && <span className="whitespace-nowrap text-sm font-bold text-gray-600">{fa(load.routeDistance)} کیلومتر</span>}
+          {Number.isFinite(load.routeDistance) && load.routeDistance >= 0 && <span className="whitespace-nowrap text-sm font-bold text-gray-600">{fa(load.routeDistance)} کیلومتر</span>}
         </div>
         <div className="min-w-0 text-center">
           <div className="mb-1 flex h-5 items-center justify-center" aria-label="مقصد">
@@ -1789,7 +1789,7 @@ const ProfilePage = () => <div className="space-y-3">
               <path d="M142 10H8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeDasharray="2 3"/>
               <path d="M8 10L14 5M8 10L14 15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
-            {selected.routeDistance > 0 && <span className="whitespace-nowrap text-xs font-black text-black">{fa(selected.routeDistance)} کیلومتر</span>}
+            {Number.isFinite(selected.routeDistance) && selected.routeDistance >= 0 && <span className="whitespace-nowrap text-xs font-black text-black">{fa(selected.routeDistance)} کیلومتر</span>}
           </div>
           <div className="min-w-0 text-center">
             <MapPin className="mx-auto mb-1 h-5 w-5 text-[#FB9817]"/>
