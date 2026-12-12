@@ -35,8 +35,8 @@ const normalizeCitySearch = (value:string) => value
   .replace(/[\u200c\u200f\u202a-\u202e]/g,'')
   .replace(/\s+/g,'');
 
-function OwnerCityAutocomplete({ labelText, value, placeholder, onChange }: {
-  labelText:string; value:string; placeholder:string; onChange:(value:string)=>void;
+function OwnerCityAutocomplete({ labelText, value, placeholder, onChange, onLocationChange }: {
+  labelText:string; value:string; placeholder:string; onChange:(value:string)=>void; onLocationChange:(id:string)=>void;
 }) {
   const [focused,setFocused]=useState(false);
   const normalized=normalizeCitySearch(value.trim());
@@ -174,7 +174,8 @@ export default function OwnerApp(){
     if(publishing)return;
     if(!phone.trim()||!/^09\d{9}$/.test(phone.trim())){setNotice('شماره تماس معتبر وارد کنید.');return}
     if(!from.trim()||!to.trim()||!goods.trim()||!weight||(!freeWeight&&Number(weight)<=0)||!price||Number(price)<=0){setNotice('مبدأ، مقصد، کالا، وزن و کرایه را کامل کنید.');return}
-    if(!fromLocationId||!toLocationId){setNotice('مبدأ و مقصد را از فهرست شهرهای بانک مسافت انتخاب کنید.');return}\n    if(fromLocationId===toLocationId){setNotice('شهر مبدأ و مقصد باید متفاوت باشند.');return}
+    if(!fromLocationId||!toLocationId){setNotice('مبدأ و مقصد را از فهرست شهرهای بانک مسافت انتخاب کنید.');return}
+    if(fromLocationId===toLocationId){setNotice('شهر مبدأ و مقصد باید متفاوت باشند.');return}
     setPublishing(true);
     let routeDistance=0;
     try {
