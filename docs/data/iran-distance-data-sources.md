@@ -2,7 +2,10 @@
 
 ## تقسیمات کشوری و فهرست شهرها
 - Hameds/IranCountryDivisions, داده‌های ۱۴۰۴، مبتنی بر منبع رسمی تقسیمات کشوری؛ مجوز مخزن MIT.
-- arnpacc/iran-city-coordinates؛ مجوز MIT؛ برای مختصات شهرهایی که تطبیق مستقیم نام و استان داشته‌اند.
+
+## مختصات شهرها
+- arnpacc/iran-city-coordinates؛ مجوز MIT؛ تطبیق نام و استان و ثبت aliasهای املایی.
+- SaliBhdr/typhoon-iran-cities؛ مجوز MIT؛ فایل city_coordinates.csv به city_idهای cities.csv متصل شده و سپس با استان، شهرستان و نام به فهرست ۱۴۰۴ تطبیق داده شده است. مستندات منبع می‌گوید داده مختصات از مجموعه ahmadazizi/iran-cities گرفته شده و این داده‌ها live geocoding نیستند.
 
 ## مراکز شهرستان و مختصات
 - GeoNames, Iran extract curated on 2026-09-19, distributed in sajaddp/list-of-cities-in-Iran under CC BY 4.0.
