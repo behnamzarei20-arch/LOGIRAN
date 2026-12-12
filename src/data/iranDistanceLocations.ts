@@ -13943,9 +13943,13 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "تنب بزرگ",
     "province": "هرمزگان",
     "county": "ابوموسی",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 26.26495,
+    "longitude": 55.30602,
+    "coordinateSource": "published-city-reference-2026-12-12",
+    "coordinateSourceName": "Greater Tunb Island (Mapcarta / Encyclopaedia Iranica)",
+    "coordinateSourceId": "Mapcarta:Greater-Tunb; Iranica:Tonb-Islands",
+    "coordinateMatchMethod": "published-city-reference",
+    "roadAccess": "not-road-connected"
   },
   {
     "id": "ir-city-22-01-1563",
@@ -14464,14 +14468,7 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "sourceCode": "1088",
     "name": "کهورستان",
     "province": "هرمزگان",
-    "county": "خمیر",
-    "latitude": 26.26495,
-    "longitude": 55.30602,
-    "coordinateSource": "published-city-reference-2026-12-12",
-    "coordinateSourceName": "Greater Tunb Island (Mapcarta/Encyclopaedia Iranica)",
-    "coordinateSourceId": "Mapcarta:Greater-Tunb; Iranica:Tonb-Islands",
-    "coordinateMatchMethod": "published-city-reference",
-    "roadAccess": "not-road-connected"
+    "county": "خمیر"
   },
   {
     "id": "ir-city-22-11-2004",
