@@ -16,6 +16,7 @@
 - فهرست بنادر تجاری PMO از پروفایل Ports and Maritime Organization در IAPH.
 - مختصات و کد نقاط بندری/حمل‌ونقل: UNECE UN/LOCODE, release 2025-1, country list IR.
 - انتساب لازم: “UNECE, UN/LOCODE 2025-1, Iran country list.” مختصات UN/LOCODE نقطه مکان ثبت‌شده است و لزوماً ورودی دقیق محوطه بندر نیست.
+- ۱۶ رکورد دارای Function=Road terminal و Status=Recognized location (RL) به‌صورت ارجاع به شهر موجود ثبت شده‌اند؛ مختصات و کدها از فهرست رسمی UN/LOCODE گرفته شده‌اند.
 - بندر خشک سلفچگان در UN/LOCODE با عملکرد جاده‌ای و مختصات منتشر شده است؛ این نقطه به‌عنوان مرکز منطقه لجستیکی استفاده شده، نه centroid هندسی محدوده.
 
 ## محدودیت استفاده
