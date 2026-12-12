@@ -966,7 +966,7 @@ useEffect(() => { window.localStorage.setItem('bbberah_contact_history_v2', JSON
     const ol = findCityLocation(l.from), dl = findCityLocation(l.to);
     const loadOriginPoint = getLoadOriginCoordinates(l);
     const originMatch = origin === '__nearby__'
-      ? !!nearbyUserLocation && !!loadOriginPoint && distanceKm(nearbyUserLocation, loadOriginPoint) <= 50
+      ? !!nearbyUserLocation && !!loadOriginPoint && distanceKm(nearbyUserLocation, loadOriginPoint) <= 100
       : origin === '__province__'
         ? !!ol && ol.provinceId === originProvince && (!originCounty || ol.countyId === originCounty)
         : origin
@@ -1343,11 +1343,10 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
   };
 
   const NearbyResultsPage = () => {
-    const nearbyFiltered = sortLoadsNewestFirst(loads.filter(l => {
+    const nearbyMatchingLoads = sortLoadsNewestFirst(loads.filter(l => {
       if (l.status === 'delivered') return false;
       const loadOriginPoint = getLoadOriginCoordinates(l);
       if (nearbyLocationStatus !== 'ready' || !nearbyUserLocation || !loadOriginPoint) return false;
-      if (distanceKm(nearbyUserLocation, loadOriginPoint) > 50) return false;
       if (nearbyDestination === '__all__') return true;
       const dl = findCityLocation(l.to);
       if (nearbyDestination === '__province__') return !!dl && dl.provinceId === nearbyDestinationProvince;
@@ -1355,9 +1354,25 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
       if (!nearbyDestinationProvince) return true;
       return !!dl && dl.provinceId === nearbyDestinationProvince && (!nearbyDestinationCounty || dl.countyId === nearbyDestinationCounty);
     }));
-    return nearbyFiltered.length ? (
-      <div className="space-y-3">
-        {nearbyFiltered.map(l=>{return <LoadCard key={l.id} load={l} showNewUserBadge={isFirstNewUserAnnouncement(l)} onOpen={()=>{setSelected(l);go('cargo-detail')}} onOffer={()=>requestOffer(l)}/>;})}
+    const nearbyFiltered = nearbyMatchingLoads.filter(l => {
+      const point = getLoadOriginCoordinates(l);
+      return !!point && distanceKm(nearbyUserLocation!, point) <= 100;
+    });
+    const nearbyDistant = nearbyMatchingLoads.filter(l => {
+      const point = getLoadOriginCoordinates(l);
+      return !!point && distanceKm(nearbyUserLocation!, point) > 100;
+    });
+    const renderLoads = (items:Load[]) => items.map(l=><LoadCard key={l.id} load={l} showNewUserBadge={isFirstNewUserAnnouncement(l)} onOpen={()=>{setSelected(l);go('cargo-detail')}} onOffer={()=>requestOffer(l)}/>);
+    return nearbyFiltered.length || nearbyDistant.length ? (
+      <div className="space-y-4">
+        {nearbyFiltered.length > 0 && <section className="space-y-3">
+          <h3 className="text-base font-black text-slate-800">بارهای تا ۱۰۰ کیلومتری شما</h3>
+          {renderLoads(nearbyFiltered)}
+        </section>}
+        {nearbyDistant.length > 0 && <section className="space-y-3">
+          <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-bold text-amber-900">بارهای زیر بیش از ۱۰۰ کیلومتر از مبدا شما فاصله دارند</div>
+          {renderLoads(nearbyDistant)}
+        </section>}
       </div>
     ) : (
       <Card><CardBody><Empty title="بار مرتبط پیدا نشد" text="برای اطراف این مقصد هنوز باری ثبت نشده است."/></CardBody></Card>
@@ -1382,6 +1397,38 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
     };
 
     if (searchSubmitted) {
+      if (origin === '__nearby__') {
+        const nearbyDistantLoads = sortLoadsNewestFirst(loads.filter(l => {
+          if (l.status === 'delivered' || !nearbyUserLocation) return false;
+          const point = getLoadOriginCoordinates(l);
+          if (!point || distanceKm(nearbyUserLocation, point) <= 100) return false;
+          const dl = findCityLocation(l.to);
+          const destinationMatch = destination === '__all__'
+            ? true
+            : destination === '__province__'
+              ? !!dl && dl.provinceId === destinationProvince
+              : destination
+                ? l.to === destination
+                : !destinationProvince
+                  ? true
+                  : !!dl && dl.provinceId === destinationProvince && (!destinationCounty || dl.countyId === destinationCounty);
+          return destinationMatch;
+        }));
+        return filtered.length || nearbyDistantLoads.length ? (
+          <div className="space-y-4">
+            {filtered.length > 0 && <section className="space-y-3">
+              <h3 className="text-base font-black text-slate-800">بارهای تا ۱۰۰ کیلومتری شما</h3>
+              {filtered.map(l=><LoadCard key={l.id} load={l} showNewUserBadge={isFirstNewUserAnnouncement(l)} onOpen={()=>{setSelected(l);go('cargo-detail')}} onOffer={()=>requestOffer(l)}/>)}
+            </section>}
+            {nearbyDistantLoads.length > 0 && <section className="space-y-3">
+              <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-bold text-amber-900">بارهای زیر بیش از ۱۰۰ کیلومتر از مبدا شما فاصله دارند</div>
+              {nearbyDistantLoads.map(l=><LoadCard key={l.id} load={l} showNewUserBadge={isFirstNewUserAnnouncement(l)} onOpen={()=>{setSelected(l);go('cargo-detail')}} onOffer={()=>requestOffer(l)}/>)}
+            </section>}
+          </div>
+        ) : (
+          <Card><CardBody><Empty title="بار مرتبط پیدا نشد" text="برای اطراف این مقصد هنوز باری ثبت نشده است." action={clearAll}/></CardBody></Card>
+        );
+      }
       return filtered.length ? (
         <div className="space-y-3">
           {filtered.map(l=>{return <LoadCard key={l.id} load={l} showNewUserBadge={isFirstNewUserAnnouncement(l)} onOpen={()=>{setSelected(l);go('cargo-detail')}} onOffer={()=>requestOffer(l)}/>;})}
