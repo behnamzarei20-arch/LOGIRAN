@@ -1,5 +1,5 @@
-/** Candidate freight hubs. Null coordinates are intentional until an official gate/site point is verified. */
-export type IranFreightHubCandidate = {id:string;name:string;hostCityOrArea:string;province:string;kind:"port"|"free_zone";latitude:null;longitude:null;coordinateStatus:"requires_precise_site_coordinate";source:string};
+/** Candidate freight hubs and ports. Coordinates are explicit source points, not inferred city centroids. */
+export type IranFreightHubCandidate = {id:string;name:string;hostCityOrArea:string;province:string;kind:"port"|"free_zone"|"dry_port";latitude:number|null;longitude:number|null;unlocode:string|null;coordinateSource:string|null;coordinateStatus:"published-location-coordinate"|"coordinate-not-published"|"requires-zone-centre-verification"};
 export const iranFreightHubCandidates: IranFreightHubCandidate[] = [
   {
     "id": "ir-hub-bandar-abbas-port",
@@ -7,10 +7,11 @@ export const iranFreightHubCandidates: IranFreightHubCandidate[] = [
     "hostCityOrArea": "بندرعباس",
     "province": "هرمزگان",
     "kind": "port",
-    "latitude": null,
-    "longitude": null,
-    "coordinateStatus": "requires_precise_site_coordinate",
-    "source": "Ports and Maritime Organization / IAPH"
+    "latitude": 27.18333,
+    "longitude": 56.26667,
+    "unlocode": "IR BND",
+    "coordinateSource": "UNECE UN/LOCODE 2025-1",
+    "coordinateStatus": "published-location-coordinate"
   },
   {
     "id": "ir-hub-imam-khomeini-port",
@@ -18,10 +19,11 @@ export const iranFreightHubCandidates: IranFreightHubCandidate[] = [
     "hostCityOrArea": "بندر امام خمینی",
     "province": "خوزستان",
     "kind": "port",
-    "latitude": null,
-    "longitude": null,
-    "coordinateStatus": "requires_precise_site_coordinate",
-    "source": "Ports and Maritime Organization / IAPH"
+    "latitude": 30.43333,
+    "longitude": 49.1,
+    "unlocode": "IR BKK",
+    "coordinateSource": "UNECE UN/LOCODE 2025-1",
+    "coordinateStatus": "published-location-coordinate"
   },
   {
     "id": "ir-hub-bushehr-port",
@@ -29,10 +31,11 @@ export const iranFreightHubCandidates: IranFreightHubCandidate[] = [
     "hostCityOrArea": "بوشهر",
     "province": "بوشهر",
     "kind": "port",
-    "latitude": null,
-    "longitude": null,
-    "coordinateStatus": "requires_precise_site_coordinate",
-    "source": "Ports and Maritime Organization / IAPH"
+    "latitude": 28.96667,
+    "longitude": 50.83333,
+    "unlocode": "IR BUZ",
+    "coordinateSource": "UNECE UN/LOCODE 2025-1",
+    "coordinateStatus": "published-location-coordinate"
   },
   {
     "id": "ir-hub-chabahar-port",
@@ -40,10 +43,11 @@ export const iranFreightHubCandidates: IranFreightHubCandidate[] = [
     "hostCityOrArea": "چابهار",
     "province": "سیستان و بلوچستان",
     "kind": "port",
-    "latitude": null,
-    "longitude": null,
-    "coordinateStatus": "requires_precise_site_coordinate",
-    "source": "Ports and Maritime Organization / IAPH"
+    "latitude": 25.28333,
+    "longitude": 60.63333,
+    "unlocode": "IR CI3",
+    "coordinateSource": "UNECE UN/LOCODE 2025-1",
+    "coordinateStatus": "published-location-coordinate"
   },
   {
     "id": "ir-hub-anzali-port",
@@ -51,10 +55,11 @@ export const iranFreightHubCandidates: IranFreightHubCandidate[] = [
     "hostCityOrArea": "بندرانزلی",
     "province": "گیلان",
     "kind": "port",
-    "latitude": null,
-    "longitude": null,
-    "coordinateStatus": "requires_precise_site_coordinate",
-    "source": "Ports and Maritime Organization / IAPH"
+    "latitude": 37.46667,
+    "longitude": 49.46667,
+    "unlocode": "IR BAZ",
+    "coordinateSource": "UNECE UN/LOCODE 2025-1",
+    "coordinateStatus": "published-location-coordinate"
   },
   {
     "id": "ir-hub-nowshahr-port",
@@ -64,8 +69,9 @@ export const iranFreightHubCandidates: IranFreightHubCandidate[] = [
     "kind": "port",
     "latitude": null,
     "longitude": null,
-    "coordinateStatus": "requires_precise_site_coordinate",
-    "source": "Ports and Maritime Organization / IAPH"
+    "unlocode": "IR NSH",
+    "coordinateSource": null,
+    "coordinateStatus": "coordinate-not-published"
   },
   {
     "id": "ir-hub-amirabad-port",
@@ -73,10 +79,11 @@ export const iranFreightHubCandidates: IranFreightHubCandidate[] = [
     "hostCityOrArea": "امیرآباد",
     "province": "مازندران",
     "kind": "port",
-    "latitude": null,
-    "longitude": null,
-    "coordinateStatus": "requires_precise_site_coordinate",
-    "source": "Ports and Maritime Organization / IAPH"
+    "latitude": 36.78333,
+    "longitude": 53.35,
+    "unlocode": "IR AMD",
+    "coordinateSource": "UNECE UN/LOCODE 2025-1",
+    "coordinateStatus": "published-location-coordinate"
   },
   {
     "id": "ir-hub-bahonar-port",
@@ -84,10 +91,11 @@ export const iranFreightHubCandidates: IranFreightHubCandidate[] = [
     "hostCityOrArea": "بندرعباس",
     "province": "هرمزگان",
     "kind": "port",
-    "latitude": null,
-    "longitude": null,
-    "coordinateStatus": "requires_precise_site_coordinate",
-    "source": "Ports and Maritime Organization / IAPH"
+    "latitude": 27.13333,
+    "longitude": 56.2,
+    "unlocode": "IR SBR",
+    "coordinateSource": "UNECE UN/LOCODE 2025-1",
+    "coordinateStatus": "published-location-coordinate"
   },
   {
     "id": "ir-hub-lengeh-port",
@@ -95,10 +103,11 @@ export const iranFreightHubCandidates: IranFreightHubCandidate[] = [
     "hostCityOrArea": "بندر لنگه",
     "province": "هرمزگان",
     "kind": "port",
-    "latitude": null,
-    "longitude": null,
-    "coordinateStatus": "requires_precise_site_coordinate",
-    "source": "Ports and Maritime Organization / IAPH"
+    "latitude": 26.55,
+    "longitude": 54.88333,
+    "unlocode": "IR BDH",
+    "coordinateSource": "UNECE UN/LOCODE 2025-1",
+    "coordinateStatus": "published-location-coordinate"
   },
   {
     "id": "ir-hub-khorramshahr-port",
@@ -108,8 +117,9 @@ export const iranFreightHubCandidates: IranFreightHubCandidate[] = [
     "kind": "port",
     "latitude": null,
     "longitude": null,
-    "coordinateStatus": "requires_precise_site_coordinate",
-    "source": "Ports and Maritime Organization / IAPH"
+    "unlocode": "IR KHO",
+    "coordinateSource": null,
+    "coordinateStatus": "coordinate-not-published"
   },
   {
     "id": "ir-hub-abadan-port",
@@ -119,8 +129,45 @@ export const iranFreightHubCandidates: IranFreightHubCandidate[] = [
     "kind": "port",
     "latitude": null,
     "longitude": null,
-    "coordinateStatus": "requires_precise_site_coordinate",
-    "source": "Ports and Maritime Organization / IAPH"
+    "unlocode": "IR ABD",
+    "coordinateSource": null,
+    "coordinateStatus": "coordinate-not-published"
+  },
+  {
+    "id": "ir-hub-shahid-rajaee-port",
+    "name": "بندر شهید رجایی",
+    "hostCityOrArea": "بندرعباس",
+    "province": "هرمزگان",
+    "kind": "port",
+    "latitude": 27.11667,
+    "longitude": 56.06667,
+    "unlocode": "IR SRP",
+    "coordinateSource": "UNECE UN/LOCODE 2025-1",
+    "coordinateStatus": "published-location-coordinate"
+  },
+  {
+    "id": "ir-hub-assaluyeh-port",
+    "name": "بندر عسلویه",
+    "hostCityOrArea": "عسلویه",
+    "province": "بوشهر",
+    "kind": "port",
+    "latitude": 27.46667,
+    "longitude": 52.6,
+    "unlocode": "IR ASA",
+    "coordinateSource": "UNECE UN/LOCODE 2025-1",
+    "coordinateStatus": "published-location-coordinate"
+  },
+  {
+    "id": "ir-hub-salafchegan-dry-port",
+    "name": "بندر خشک / منطقه ویژه اقتصادی سلفچگان",
+    "hostCityOrArea": "سلفچگان، قم",
+    "province": "قم",
+    "kind": "dry_port",
+    "latitude": 34.46667,
+    "longitude": 50.45,
+    "unlocode": "IR SFN",
+    "coordinateSource": "UNECE UN/LOCODE 2025-1",
+    "coordinateStatus": "published-location-coordinate"
   },
   {
     "id": "ir-hub-maku-free-zone",
@@ -130,8 +177,9 @@ export const iranFreightHubCandidates: IranFreightHubCandidate[] = [
     "kind": "free_zone",
     "latitude": null,
     "longitude": null,
-    "coordinateStatus": "requires_precise_site_coordinate",
-    "source": "Supreme Council of Free Trade-Industrial and Special Economic Zones"
+    "unlocode": null,
+    "coordinateSource": null,
+    "coordinateStatus": "requires_zone_centre_verification"
   },
   {
     "id": "ir-hub-aras-free-zone",
@@ -141,8 +189,9 @@ export const iranFreightHubCandidates: IranFreightHubCandidate[] = [
     "kind": "free_zone",
     "latitude": null,
     "longitude": null,
-    "coordinateStatus": "requires_precise_site_coordinate",
-    "source": "Supreme Council of Free Trade-Industrial and Special Economic Zones"
+    "unlocode": null,
+    "coordinateSource": null,
+    "coordinateStatus": "requires_zone_centre_verification"
   },
   {
     "id": "ir-hub-anzali-free-zone",
@@ -152,19 +201,21 @@ export const iranFreightHubCandidates: IranFreightHubCandidate[] = [
     "kind": "free_zone",
     "latitude": null,
     "longitude": null,
-    "coordinateStatus": "requires_precise_site_coordinate",
-    "source": "Supreme Council of Free Trade-Industrial and Special Economic Zones"
+    "unlocode": null,
+    "coordinateSource": null,
+    "coordinateStatus": "requires_zone_centre_verification"
   },
   {
     "id": "ir-hub-arvand-free-zone",
     "name": "منطقه آزاد اروند",
-    "hostCityOrArea": "آبادان/خرمشهر",
+    "hostCityOrArea": "آبادان و خرمشهر",
     "province": "خوزستان",
     "kind": "free_zone",
     "latitude": null,
     "longitude": null,
-    "coordinateStatus": "requires_precise_site_coordinate",
-    "source": "Supreme Council of Free Trade-Industrial and Special Economic Zones"
+    "unlocode": null,
+    "coordinateSource": null,
+    "coordinateStatus": "requires_zone_centre_verification"
   },
   {
     "id": "ir-hub-kish-free-zone",
@@ -174,8 +225,9 @@ export const iranFreightHubCandidates: IranFreightHubCandidate[] = [
     "kind": "free_zone",
     "latitude": null,
     "longitude": null,
-    "coordinateStatus": "requires_precise_site_coordinate",
-    "source": "Supreme Council of Free Trade-Industrial and Special Economic Zones"
+    "unlocode": null,
+    "coordinateSource": null,
+    "coordinateStatus": "requires_zone_centre_verification"
   },
   {
     "id": "ir-hub-qeshm-free-zone",
@@ -185,8 +237,9 @@ export const iranFreightHubCandidates: IranFreightHubCandidate[] = [
     "kind": "free_zone",
     "latitude": null,
     "longitude": null,
-    "coordinateStatus": "requires_precise_site_coordinate",
-    "source": "Supreme Council of Free Trade-Industrial and Special Economic Zones"
+    "unlocode": null,
+    "coordinateSource": null,
+    "coordinateStatus": "requires_zone_centre_verification"
   },
   {
     "id": "ir-hub-chabahar-free-zone",
@@ -196,7 +249,8 @@ export const iranFreightHubCandidates: IranFreightHubCandidate[] = [
     "kind": "free_zone",
     "latitude": null,
     "longitude": null,
-    "coordinateStatus": "requires_precise_site_coordinate",
-    "source": "Supreme Council of Free Trade-Industrial and Special Economic Zones"
+    "unlocode": null,
+    "coordinateSource": null,
+    "coordinateStatus": "requires_zone_centre_verification"
   }
 ];
