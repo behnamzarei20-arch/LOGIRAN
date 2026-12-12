@@ -1,0 +1,15 @@
+# منابع و انتساب داده‌های مکانی LOGIRAN
+
+## تقسیمات کشوری و فهرست شهرها
+- Hameds/IranCountryDivisions, داده‌های ۱۴۰۴، مبتنی بر منبع رسمی تقسیمات کشوری؛ مجوز مخزن MIT.
+- arnpacc/iran-city-coordinates؛ مجوز MIT؛ برای مختصات شهرهایی که تطبیق مستقیم نام و استان داشته‌اند.
+
+## مراکز شهرستان و مختصات
+- GeoNames, Iran extract curated on 2026-09-19, distributed in sajaddp/list-of-cities-in-Iran under CC BY 4.0.
+- انتساب لازم: “GeoNames, CC BY 4.0; curated county-seat coordinates via sajaddp/list-of-cities-in-Iran (accessed 2026-12-12).”
+- مخزن مرجع مختصات، مراکز شهرستان را از GeoNames استخراج کرده و فایل‌های county-centers.csv و evidence/verified-center-identities.csv را ارائه می‌کند.
+- برای هویت برخی مراکز، منبع مرجع از بازبینی انسانی و تطبیق با Counties of Iran (CC BY-SA 4.0) و Wikidata (CC0 1.0) استفاده کرده است؛ جزئیات در فایل منبع موجود است.
+
+## محدودیت استفاده
+- مختصات GeoNames نقطه‌ای برای مرکز اداری است، نه centroid هندسی و نه ورودی دقیق بندر/شهرک صنعتی.
+- داده‌های مکان و مختصات باید با attribution بالا منتشر شوند. این پروژه کد GPL مخزن sajaddp را کپی نکرده؛ فقط داده‌های enrichment با مجوز CC BY 4.0 و داده‌های MIT را استفاده می‌کند.
