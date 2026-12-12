@@ -41,7 +41,9 @@ for (const item of locations) {
     assert(item.coordinateSource === "unmatched", `Unmatched city has a source: ${item.name}`);
   }
 }
-assert(locatedCities >= 1405, `Expected at least 1405 located cities after urban-zone parent mapping, got ${locatedCities}`);
+assert(locatedCities >= 1421, `Expected at least 1421 located cities after urban-zone parent mapping, got ${locatedCities}`);
+const geonamesCityPlaceMappings = locations.filter((item) => item.coordinateSource === "geonames-city-place-2026-12-12");
+assert(geonamesCityPlaceMappings.length === 6, `Expected 6 GeoNames city-place mappings, got ${geonamesCityPlaceMappings.length}`);
 const urbanZoneMappings = locations.filter((item) => item.coordinateMatchMethod === "urban-zone-parent-city");
 assert(urbanZoneMappings.length === 20, `Expected 20 verified urban-zone parent mappings, got ${urbanZoneMappings.length}`);
 for (const item of urbanZoneMappings) {
