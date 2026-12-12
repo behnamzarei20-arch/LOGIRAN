@@ -5818,9 +5818,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "اکبرآباد",
     "province": "فارس",
     "county": "کوار",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 29.24609,
+    "longitude": 52.78081,
+    "coordinateSource": "geonames-city-place-2026-12-12",
+    "coordinateSourceName": "Akbarābād-e Kavār",
+    "coordinateSourceId": "144410",
+    "coordinateMatchMethod": "geonames-city-place"
   },
   {
     "id": "ir-city-07-28-1043",
@@ -5986,9 +5989,12 @@ export const iranDistanceLocations: IranDistanceLocation[] = [
     "name": "باغ صفا",
     "province": "فارس",
     "county": "سرچهان",
-    "latitude": null,
-    "longitude": null,
-    "coordinateSource": "unmatched"
+    "latitude": 30.24636,
+    "longitude": 53.51153,
+    "coordinateSource": "geonames-city-place-2026-12-12",
+    "coordinateSourceName": "Bāgh Şafā",
+    "coordinateSourceId": "142080",
+    "coordinateMatchMethod": "geonames-city-place"
   },
   {
     "id": "ir-city-07-32-1057",
