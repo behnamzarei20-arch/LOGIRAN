@@ -68,6 +68,7 @@ jobs:
           path: |
             src/data/iranIntercityDistanceMatrix.report.json
             src/data/iranIntercityDistanceMatrix.meta.json
+            src/data/iranIntercityDistanceMatrix.bin
           if-no-files-found: ignore
           retention-days: 30
 
