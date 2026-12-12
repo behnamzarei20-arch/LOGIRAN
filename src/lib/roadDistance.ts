@@ -1,5 +1,5 @@
 import { iranLocations } from '@/data/iranLocations';
-import { getOfflineIntercityDistanceKm, resolveIranCity } from '@/data/iranIntercityDistances';
+import { getGeneratedOfflineIntercityDistanceKm, getOfflineIntercityDistanceKm, resolveIranCity, resolveIranDistanceLocation } from '@/data/iranIntercityDistances';
 
 type GeoPoint = { lat: number; lon: number };
 type PhotonFeature = { geometry?: { coordinates?: [number, number] }; properties?: { countrycode?: string; name?: string; city?: string } };
@@ -95,6 +95,14 @@ async function cityCoordinates(city: string): Promise<GeoPoint> {
   if (cached && Date.now() - cached.savedAt < 90 * 24 * 60 * 60 * 1000) return cached.point;
 
   // Use bundled coordinates before geocoding so known Iranian cities remain routable offline.
+  const catalogueCity = resolveIranDistanceLocation(city);
+  if (catalogueCity && catalogueCity.latitude !== null && catalogueCity.longitude !== null) {
+    const point = { lat: catalogueCity.latitude, lon: catalogueCity.longitude };
+    cache[key] = { point, savedAt: Date.now() };
+    writeCache(GEO_CACHE_KEY, cache);
+    return point;
+  }
+
   const referenceCity = resolveIranCity(city);
   if (referenceCity) {
     const point = { lat: referenceCity.lat, lon: referenceCity.lng };
@@ -124,9 +132,11 @@ export async function getRoadDistanceKm(fromCity: string, toCity: string): Promi
   if (normalize(fromCity) === normalize(toCity)) return 0;
   const routeKey = `${normalize(fromCity)}>${normalize(toCity)}`;
   const reverseRouteKey = `${normalize(toCity)}>${normalize(fromCity)}`;
+  const generatedDistance = await getGeneratedOfflineIntercityDistanceKm(fromCity, toCity);
+  if (typeof generatedDistance === 'number') return generatedDistance;
   const matrixDistance = getOfflineIntercityDistanceKm(fromCity, toCity)?.distanceKm;
 
-  // Always use the reference matrix first for its 71 covered cities. This avoids stale device caches
+  // Use the existing reference matrix for its 71 covered cities if the generated national asset is not yet available. This avoids stale device caches
   // or live routing results replacing the agreed city-centre reference distance.
   if (typeof matrixDistance === 'number' && matrixDistance > 0) return matrixDistance;
 
