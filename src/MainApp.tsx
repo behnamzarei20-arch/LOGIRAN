@@ -8,7 +8,7 @@ import {
   ArrowLeft, ArrowRight, Bell, Car, CarFront, CheckCircle2, ChevronLeft, ChevronDown, Clock3, Weight as WeightIcon, Percent, Eye, Store, CreditCard, HeartPulse,
   FileText, Headset, Home, LogOut, MapPin, Navigation, Package,
   Phone, PhoneCall, ReceiptText, Search, ShieldCheck,
-  Truck, Container, BusFront, User, X, RefreshCw, Plus, Star, Award, Route, CircleDollarSign, Coins, Target, Globe2, AlertTriangle, XCircle, Sun, Moon, Monitor, Info, Instagram, MessageCircle, Share2
+  Truck, Container, BusFront, User, X, Plus, Star, Award, Route, CircleDollarSign, Coins, Target, Globe2, AlertTriangle, XCircle, Sun, Moon, Monitor, Info, Instagram, MessageCircle, Share2
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { RulesContent } from '@/components/RulesContent';
@@ -339,21 +339,20 @@ export function MainApp() {
     const onTouchMove = (event: TouchEvent) => {
       if (!canRefresh || !isLoadResultsPage() || !event.touches.length) return;
       const distance = event.touches[0].clientY - startY;
-      if (distance < 10) {
+      if (distance < 5) {
         pullDistance = 0;
         setPullToRefreshDistance(0);
         return;
       }
-      // Start owning the gesture only after the subtle 10px reveal threshold.
-      // This keeps ordinary taps and tiny scroll movements feeling native.
+      // From 5px onward this gesture owns the downward pull; native page refresh is suppressed.
       event.preventDefault();
-      pullDistance = Math.min(distance, 96);
+      pullDistance = Math.min(distance, 85);
       setPullToRefreshDistance(pullDistance);
     };
     const onTouchEnd = () => {
       if (!canRefresh || !isLoadResultsPage()) { canRefresh = false; setPullToRefreshDistance(0); return; }
       canRefresh = false;
-      const shouldRefresh = pullDistance >= 86;
+      const shouldRefresh = pullDistance >= 85;
       pullDistance = 0;
       if (!shouldRefresh) {
         setPullToRefreshDistance(0);
@@ -2618,8 +2617,35 @@ const ProfilePage = () => <div className="space-y-3">
       </div>
     </div>}
     <main key={page} style={{ viewTransitionName: 'app-page' }} className={`${page === 'profile' ? 'w-full max-w-none mx-0 px-0 pt-1' : 'max-w-lg mx-auto px-4 pt-3'} ${page === 'home' ? 'pb-2 h-[calc(100dvh-8.5rem)] min-h-0 overflow-hidden flex flex-col' : page === 'profile' ? 'h-[calc(100dvh-9.5rem)] min-h-0 w-full max-w-none overflow-hidden flex flex-col px-0 pb-2' : 'pb-24'}`}>
-      {(page === 'search' || page === 'nearby' || page === 'nearby-results' || page === 'frequent-route') && (pullToRefreshDistance >= 10 || isRefreshingLoads) && <div className={`relative z-10 w-full overflow-visible ${isRefreshingLoads ? 'transition-[height] duration-200 ease-out' : ''}`} style={{height:`${isRefreshingLoads ? 58 : Math.min(Math.max(pullToRefreshDistance, 10), 86)}px`}} aria-label="به‌روزرسانی کارت‌های بار" aria-live="polite">
-        <RefreshCw className={`absolute left-1/2 -ml-3 h-6 w-6 text-primary-700 drop-shadow-sm ${isRefreshingLoads || pullToRefreshDistance >= 86 ? 'animate-spin' : ''}`} style={{top:'calc(100% - 12px)'}} />
+      {(page === 'search' || page === 'nearby' || page === 'nearby-results' || page === 'frequent-route') && (pullToRefreshDistance >= 5 || isRefreshingLoads) && <div className="relative z-10 w-full overflow-visible transition-[height] duration-100 ease-out" style={{height:`${isRefreshingLoads ? 58 : Math.max(5, Math.min(pullToRefreshDistance, 85))}px`}} aria-label="به‌روزرسانی کارت‌های بار" aria-live="polite">
+        <svg
+          className={`absolute left-1/2 -translate-x-1/2 drop-shadow-sm ${isRefreshingLoads ? 'animate-spin' : ''}`}
+          style={{
+            top: 'calc(100% - 18px)',
+            width: 36,
+            height: 36,
+            opacity: isRefreshingLoads ? 1 : Math.min(1, Math.max(0.12, (pullToRefreshDistance - 5) / 80)),
+            transform: isRefreshingLoads ? undefined : `translateX(-50%) scale(${0.42 + 0.58 * Math.min(1, Math.max(0, (pullToRefreshDistance - 5) / 80))})`,
+            transition: 'opacity 80ms linear, transform 80ms linear'
+          }}
+          viewBox="0 0 36 36"
+          fill="none"
+          aria-hidden="true"
+        >
+          <circle cx="18" cy="18" r="17" fill="#1677E8" opacity={isRefreshingLoads ? 1 : Math.min(1, Math.max(0, (pullToRefreshDistance - 5) / 80))} />
+          <g transform={isRefreshingLoads ? undefined : `rotate(${180 * Math.min(1, Math.max(0, (pullToRefreshDistance - 5) / 80))} 18 18)`}>
+            <path
+              d="M27.2 14.2A10 10 0 1 0 27.1 22 M27.2 7.8V14.5H20.5"
+              pathLength="100"
+              stroke="white"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeDasharray="100"
+              strokeDashoffset={isRefreshingLoads ? 0 : 100 * (1 - Math.min(1, Math.max(0, (pullToRefreshDistance - 5) / 80)))}
+            />
+          </g>
+        </svg>
       </div>}
       <div className={`transition-[filter,opacity] duration-300 ease-out ${isRefreshingLoads ? 'blur-[1.5px] opacity-65' : 'blur-0 opacity-100'}`}>
         {pendingContactLoadId && page!=='contact-report' && <button type="button" onClick={()=>{const load=loads.find(l=>l.id===pendingContactLoadId); if(load){setSelected(load);go('contact-report');}}} className="w-full mb-4 rounded-lg border-2 border-amber-200 bg-amber-50 p-4 text-right text-amber-900 shadow-sm"><b className="block">⚠️ این بار هنوز تعیین تکلیف نشده است</b><span className="block text-xs font-bold mt-1">نتیجه تماس را ثبت کنید تا این یادآوری بسته شود.</span></button>}
