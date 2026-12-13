@@ -322,13 +322,11 @@ export function MainApp() {
       if (target?.closest('input,textarea,select,button,a,[contenteditable="true"]')) { canRefresh = false; return; }
       startY = event.touches[0].clientY;
       let node: HTMLElement | null = target;
-      let foundScrollable = false;
       canRefresh = true;
       while (node && node !== document.body) {
         const style = window.getComputedStyle(node);
         const scrollable = /(auto|scroll)/.test(style.overflowY) && node.scrollHeight > node.clientHeight;
         if (scrollable) {
-          foundScrollable = true;
           if (node.scrollTop > 0) canRefresh = false;
           break;
         }
