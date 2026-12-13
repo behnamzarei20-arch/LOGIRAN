@@ -370,7 +370,7 @@ export function MainApp() {
       if (isLoadResultsPage()) refreshOwnerLoads();
     };
     document.addEventListener('touchstart', onTouchStart, {passive:true, capture:true});
-    document.addEventListener('touchmove', onTouchMove, {passive:false, capture:true});
+    document.addEventListener('touchmove', onTouchMove, {passive:true, capture:true});
     document.addEventListener('touchend', onTouchEnd, {passive:true, capture:true});
     document.addEventListener('touchcancel', onTouchCancel, {passive:true, capture:true});
     document.addEventListener('visibilitychange', onVisibilityChange);
