@@ -281,6 +281,30 @@ export function MainApp() {
   const pageHistoryRef = useRef<Page[]>(['home']);
   const [isRefreshingLoads, setIsRefreshingLoads] = useState(false);
   const [pullToRefreshDistance, setPullToRefreshDistance] = useState(0);
+  const [lastLoadsRefreshAt, setLastLoadsRefreshAt] = useState<number | null>(null);
+  const [loadsRefreshStatus, setLoadsRefreshStatus] = useState<'idle' | 'success' | 'error'>('idle');
+  const refreshLoadCards = () => {
+    try {
+      const parsed = JSON.parse(window.localStorage.getItem('logiran-owner-loads-v1') || '[]');
+      if (!Array.isArray(parsed)) throw new Error('Invalid load list');
+      const ownerLoads = parsed.filter((load: any) => load && typeof load.id === 'string' && load.id.startsWith('owner-'));
+      setLoads(current => [...current.filter(load => !load.id.startsWith('owner-')), ...ownerLoads]);
+      setLastLoadsRefreshAt(Date.now());
+      setLoadsRefreshStatus('success');
+      return true;
+    } catch {
+      setLoadsRefreshStatus('error');
+      return false;
+    }
+  };
+  const handleRefreshLoadCards = () => {
+    if (isRefreshingLoads) return;
+    setIsRefreshingLoads(true);
+    const refreshed = refreshLoadCards();
+    window.setTimeout(() => setIsRefreshingLoads(false), 650);
+    if (!refreshed) window.setTimeout(() => setLoadsRefreshStatus('idle'), 3500);
+    else window.setTimeout(() => setLoadsRefreshStatus('idle'), 3500);
+  };
   useEffect(() => {
     let startY = 0;
     let canRefresh = false;
@@ -292,18 +316,7 @@ export function MainApp() {
         currentPage === 'nearby-results' ||
         currentPage === 'frequent-route';
     };
-    const refreshOwnerLoads = () => {
-      try {
-        const parsed = JSON.parse(window.localStorage.getItem('logiran-owner-loads-v1') || '[]');
-        if (!Array.isArray(parsed)) return false;
-        const ownerLoads = parsed.filter((load: any) => load && typeof load.id === 'string' && load.id.startsWith('owner-'));
-        setLoads(current => [...current.filter(load => !load.id.startsWith('owner-')), ...ownerLoads]);
-        return true;
-      } catch {
-        // Keep the current list if locally stored owner loads cannot be read.
-        return false;
-      }
-    };
+    const refreshOwnerLoads = () => refreshLoadCards();
     const onTouchStart = (event: TouchEvent) => {
       setPullToRefreshDistance(0);
       pullDistance = 0;
@@ -346,9 +359,7 @@ export function MainApp() {
       pullDistance = 0;
       setPullToRefreshDistance(0);
       if (!shouldRefresh) return;
-      setIsRefreshingLoads(true);
-      refreshOwnerLoads();
-      window.setTimeout(() => setIsRefreshingLoads(false), 450);
+      handleRefreshLoadCards();
     };
     const onTouchCancel = () => { canRefresh = false; pullDistance = 0; setPullToRefreshDistance(0); };
     const onVisibilityChange = () => {
@@ -2607,7 +2618,20 @@ const ProfilePage = () => <div className="space-y-3">
       </div>
     </div>}
     <main key={page} style={{ viewTransitionName: 'app-page' }} className={`${page === 'profile' ? 'w-full max-w-none mx-0 px-0 pt-1' : 'max-w-lg mx-auto px-4 pt-3'} ${page === 'home' ? 'pb-2 h-[calc(100dvh-8.5rem)] min-h-0 overflow-hidden flex flex-col' : page === 'profile' ? 'h-[calc(100dvh-9.5rem)] min-h-0 w-full max-w-none overflow-hidden flex flex-col px-0 pb-2' : 'pb-24'}`}>
-      {(isRefreshingLoads || pullToRefreshDistance > 0) && (page === 'search' || page === 'nearby' || page === 'nearby-results' || page === 'frequent-route') && <div className="flex items-center justify-center gap-2 py-2 text-xs font-bold text-primary-700" aria-live="polite"><RefreshCw className={`h-4 w-4 ${isRefreshingLoads ? 'animate-spin' : ''}`}/>{isRefreshingLoads ? 'در حال به‌روزرسانی کارت‌های بار...' : pullToRefreshDistance >= 80 ? 'رها کنید تا کارت‌های بار به‌روز شوند' : 'برای به‌روزرسانی کارت‌های بار پایین بکشید'}</div>}
+      {(page === 'search' || page === 'nearby' || page === 'nearby-results' || page === 'frequent-route') && <div className="mb-3 rounded-xl border border-primary-200 bg-primary-50 px-3 py-2.5 shadow-sm" aria-live="polite">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2 text-sm font-bold text-primary-800">
+            <RefreshCw className={`h-4 w-4 shrink-0 ${isRefreshingLoads ? 'animate-spin' : ''}`}/>
+            <span>{isRefreshingLoads ? 'در حال به‌روزرسانی کارت‌های بار...' : loadsRefreshStatus === 'success' ? 'کارت‌های بار با موفقیت به‌روز شد' : loadsRefreshStatus === 'error' ? 'به‌روزرسانی انجام نشد؛ دوباره تلاش کنید' : 'برای دیدن آخرین بارها، فهرست را به‌روز کنید'}</span>
+          </div>
+          <button type="button" onClick={handleRefreshLoadCards} disabled={isRefreshingLoads} className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg bg-primary-700 px-3 text-xs font-black text-white disabled:opacity-60">
+            <RefreshCw className={`h-4 w-4 ${isRefreshingLoads ? 'animate-spin' : ''}`}/>
+            {isRefreshingLoads ? 'در حال رفرش' : 'رفرش بارها'}
+          </button>
+        </div>
+        {pullToRefreshDistance > 0 && <p className="mt-1 text-center text-xs font-bold text-primary-700">{pullToRefreshDistance >= 80 ? 'رها کنید تا کارت‌ها به‌روز شوند' : 'کمی بیشتر به پایین بکشید'}</p>}
+        {lastLoadsRefreshAt !== null && <p className="mt-1 text-[11px] text-primary-700">آخرین به‌روزرسانی: {new Date(lastLoadsRefreshAt).toLocaleTimeString('fa-IR', {hour:'2-digit', minute:'2-digit'})}</p>}
+      </div>}
       {pendingContactLoadId && page!=='contact-report' && <button type="button" onClick={()=>{const load=loads.find(l=>l.id===pendingContactLoadId); if(load){setSelected(load);go('contact-report');}}} className="w-full mb-4 rounded-lg border-2 border-amber-200 bg-amber-50 p-4 text-right text-amber-900 shadow-sm"><b className="block">⚠️ این بار هنوز تعیین تکلیف نشده است</b><span className="block text-xs font-bold mt-1">نتیجه تماس را ثبت کنید تا این یادآوری بسته شود.</span></button>}
       {page==='home' ? <HomePage/> : page==='search' ? <SearchPage/> : page==='profile' ? <AccountHome/> : page==='features' ? SimplePage() : page==='cargo-detail' ? <DetailPage/> : page==='publisher-loads' || page==='destination-loads' ? SimplePage() : page==='offer-detail' ? <OfferDetailPage/> : page==='verification-intro' ? <VerificationIntroPage/> : page==='verification' ? <VerificationPage/> : page==='vehicle-dashboard' ? SimplePage() : page==='vehicle-select' ? SimplePage() : page==='vehicle' ? SimplePage() : page==='vehicle-loader' ? SimplePage() : page==='trailer-select' ? SimplePage() : page==='jooft-usage' ? SimplePage() : page==='jooft-feature' ? SimplePage() : page==='tak-usage' ? SimplePage() : page==='tak-feature' ? SimplePage() : page==='komionet-usage' ? SimplePage() : page==='komionet-feature' ? SimplePage() : page==='van-usage' ? SimplePage() : page==='van-feature' ? SimplePage() : page==='flatbed-size' ? SimplePage() : page==='report' ? <ViolationReportPage/> : page==='origin-select' ? <LocationSelectPage mode="origin"/> : page==='destination-select' ? <LocationSelectPage mode="destination"/> : page==='nearby-destination-select' ? <LocationSelectPage mode="nearby-destination"/> : page==='nearby-results' ? <NearbyResultsPage/> : page==='destination-all' ? <AllDestinationCitiesPage/> : page==='frequent-route' ? <FrequentRoutePage/> : page==='contact-report' ? <ContactReportPage/> : SimplePage()}
     </main>
