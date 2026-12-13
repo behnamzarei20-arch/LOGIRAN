@@ -339,12 +339,13 @@ export function MainApp() {
     const onTouchMove = (event: TouchEvent) => {
       if (!canRefresh || !isLoadResultsPage() || !event.touches.length) return;
       const distance = event.touches[0].clientY - startY;
-      if (distance <= 0) {
+      if (distance < 10) {
         pullDistance = 0;
         setPullToRefreshDistance(0);
         return;
       }
-      // Prevent the browser's native page reload gesture; this gesture refreshes only load-card data.
+      // Start owning the gesture only after the subtle 10px reveal threshold.
+      // This keeps ordinary taps and tiny scroll movements feeling native.
       event.preventDefault();
       pullDistance = Math.min(distance, 96);
       setPullToRefreshDistance(pullDistance);
@@ -352,7 +353,7 @@ export function MainApp() {
     const onTouchEnd = () => {
       if (!canRefresh || !isLoadResultsPage()) { canRefresh = false; setPullToRefreshDistance(0); return; }
       canRefresh = false;
-      const shouldRefresh = pullDistance >= 80;
+      const shouldRefresh = pullDistance >= 86;
       pullDistance = 0;
       if (!shouldRefresh) {
         setPullToRefreshDistance(0);
@@ -2617,11 +2618,13 @@ const ProfilePage = () => <div className="space-y-3">
       </div>
     </div>}
     <main key={page} style={{ viewTransitionName: 'app-page' }} className={`${page === 'profile' ? 'w-full max-w-none mx-0 px-0 pt-1' : 'max-w-lg mx-auto px-4 pt-3'} ${page === 'home' ? 'pb-2 h-[calc(100dvh-8.5rem)] min-h-0 overflow-hidden flex flex-col' : page === 'profile' ? 'h-[calc(100dvh-9.5rem)] min-h-0 w-full max-w-none overflow-hidden flex flex-col px-0 pb-2' : 'pb-24'}`}>
-      {(page === 'search' || page === 'nearby' || page === 'nearby-results' || page === 'frequent-route') && (pullToRefreshDistance > 0 || isRefreshingLoads) && <div className="flex w-full items-center justify-center overflow-hidden" style={{height:`${Math.min(Math.max(pullToRefreshDistance, 0), 64)}px`}} aria-label="به‌روزرسانی کارت‌های بار" aria-live="polite">
-        <RefreshCw className={`h-6 w-6 text-primary-700 ${isRefreshingLoads ? 'animate-spin' : ''}`} style={!isRefreshingLoads ? {transform:`rotate(${Math.min(pullToRefreshDistance / 80 * 360, 360)}deg)`} : undefined}/>
+      {(page === 'search' || page === 'nearby' || page === 'nearby-results' || page === 'frequent-route') && (pullToRefreshDistance >= 10 || isRefreshingLoads) && <div className={`relative z-10 w-full overflow-visible ${isRefreshingLoads ? 'transition-[height] duration-200 ease-out' : ''}`} style={{height:`${isRefreshingLoads ? 58 : Math.min(Math.max(pullToRefreshDistance, 10), 86)}px`}} aria-label="به‌روزرسانی کارت‌های بار" aria-live="polite">
+        <RefreshCw className={`absolute left-1/2 -ml-3 h-6 w-6 text-primary-700 drop-shadow-sm ${isRefreshingLoads || pullToRefreshDistance >= 86 ? 'animate-spin' : ''}`} style={{top:'calc(100% - 12px)'}} />
       </div>}
-      {pendingContactLoadId && page!=='contact-report' && <button type="button" onClick={()=>{const load=loads.find(l=>l.id===pendingContactLoadId); if(load){setSelected(load);go('contact-report');}}} className="w-full mb-4 rounded-lg border-2 border-amber-200 bg-amber-50 p-4 text-right text-amber-900 shadow-sm"><b className="block">⚠️ این بار هنوز تعیین تکلیف نشده است</b><span className="block text-xs font-bold mt-1">نتیجه تماس را ثبت کنید تا این یادآوری بسته شود.</span></button>}
-      {page==='home' ? <HomePage/> : page==='search' ? <SearchPage/> : page==='profile' ? <AccountHome/> : page==='features' ? SimplePage() : page==='cargo-detail' ? <DetailPage/> : page==='publisher-loads' || page==='destination-loads' ? SimplePage() : page==='offer-detail' ? <OfferDetailPage/> : page==='verification-intro' ? <VerificationIntroPage/> : page==='verification' ? <VerificationPage/> : page==='vehicle-dashboard' ? SimplePage() : page==='vehicle-select' ? SimplePage() : page==='vehicle' ? SimplePage() : page==='vehicle-loader' ? SimplePage() : page==='trailer-select' ? SimplePage() : page==='jooft-usage' ? SimplePage() : page==='jooft-feature' ? SimplePage() : page==='tak-usage' ? SimplePage() : page==='tak-feature' ? SimplePage() : page==='komionet-usage' ? SimplePage() : page==='komionet-feature' ? SimplePage() : page==='van-usage' ? SimplePage() : page==='van-feature' ? SimplePage() : page==='flatbed-size' ? SimplePage() : page==='report' ? <ViolationReportPage/> : page==='origin-select' ? <LocationSelectPage mode="origin"/> : page==='destination-select' ? <LocationSelectPage mode="destination"/> : page==='nearby-destination-select' ? <LocationSelectPage mode="nearby-destination"/> : page==='nearby-results' ? <NearbyResultsPage/> : page==='destination-all' ? <AllDestinationCitiesPage/> : page==='frequent-route' ? <FrequentRoutePage/> : page==='contact-report' ? <ContactReportPage/> : SimplePage()}
+      <div className={`transition-[filter,opacity] duration-300 ease-out ${isRefreshingLoads ? 'blur-[1.5px] opacity-65' : 'blur-0 opacity-100'}`}>
+        {pendingContactLoadId && page!=='contact-report' && <button type="button" onClick={()=>{const load=loads.find(l=>l.id===pendingContactLoadId); if(load){setSelected(load);go('contact-report');}}} className="w-full mb-4 rounded-lg border-2 border-amber-200 bg-amber-50 p-4 text-right text-amber-900 shadow-sm"><b className="block">⚠️ این بار هنوز تعیین تکلیف نشده است</b><span className="block text-xs font-bold mt-1">نتیجه تماس را ثبت کنید تا این یادآوری بسته شود.</span></button>}
+        {page==='home' ? <HomePage/> : page==='search' ? <SearchPage/> : page==='profile' ? <AccountHome/> : page==='features' ? SimplePage() : page==='cargo-detail' ? <DetailPage/> : page==='publisher-loads' || page==='destination-loads' ? SimplePage() : page==='offer-detail' ? <OfferDetailPage/> : page==='verification-intro' ? <VerificationIntroPage/> : page==='verification' ? <VerificationPage/> : page==='vehicle-dashboard' ? SimplePage() : page==='vehicle-select' ? SimplePage() : page==='vehicle' ? SimplePage() : page==='vehicle-loader' ? SimplePage() : page==='trailer-select' ? SimplePage() : page==='jooft-usage' ? SimplePage() : page==='jooft-feature' ? SimplePage() : page==='tak-usage' ? SimplePage() : page==='tak-feature' ? SimplePage() : page==='komionet-usage' ? SimplePage() : page==='komionet-feature' ? SimplePage() : page==='van-usage' ? SimplePage() : page==='van-feature' ? SimplePage() : page==='flatbed-size' ? SimplePage() : page==='report' ? <ViolationReportPage/> : page==='origin-select' ? <LocationSelectPage mode="origin"/> : page==='destination-select' ? <LocationSelectPage mode="destination"/> : page==='nearby-destination-select' ? <LocationSelectPage mode="nearby-destination"/> : page==='nearby-results' ? <NearbyResultsPage/> : page==='destination-all' ? <AllDestinationCitiesPage/> : page==='frequent-route' ? <FrequentRoutePage/> : page==='contact-report' ? <ContactReportPage/> : SimplePage()}
+      </div>
     </main>
     <BottomNav />
     <Toast message={toast} onClose={()=>setToast('')} />
