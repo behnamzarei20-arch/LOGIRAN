@@ -10,6 +10,7 @@ import {
   Phone, PhoneCall, ReceiptText, Search, ShieldCheck,
   Truck, Container, BusFront, User, X, Plus, Star, Award, Route, CircleDollarSign, Coins, Target, Globe2, AlertTriangle, XCircle, Sun, Moon, Monitor, Info, Instagram, MessageCircle, Share2
 } from 'lucide-react';
+import { WindowPullToRefresh } from '@/components/WindowPullToRefresh';
 import { Button } from '@/components/ui/Button';
 import { RulesContent } from '@/components/RulesContent';
 import { Card, CardBody } from '@/components/ui/Card';
@@ -279,8 +280,6 @@ export function MainApp() {
   const pageRef = useRef<Page>('home');
   pageRef.current = page;
   const pageHistoryRef = useRef<Page[]>(['home']);
-  const [isRefreshingLoads, setIsRefreshingLoads] = useState(false);
-  const [pullToRefreshDistance, setPullToRefreshDistance] = useState(0);
   const refreshLoadCards = () => {
     try {
       const parsed = JSON.parse(window.localStorage.getItem('logiran-owner-loads-v1') || '[]');
@@ -292,107 +291,23 @@ export function MainApp() {
       return false;
     }
   };
-  const handleRefreshLoadCards = async () => {
-    if (isRefreshingLoads) return;
-    setIsRefreshingLoads(true);
-    setPullToRefreshDistance(56);
-    try {
-      // Allow the refresh indicator to paint before synchronously re-reading local cards.
-      await new Promise<void>(resolve => window.requestAnimationFrame(() => resolve()));
-      refreshLoadCards();
-    } finally {
-      // The indicator follows completion of the refresh operation, never a fixed timeout.
-      setIsRefreshingLoads(false);
-      setPullToRefreshDistance(0);
-    }
-  };
   useEffect(() => {
-    let startY = 0;
-    let canRefresh = false;
-    let pullDistance = 0;
     const isLoadResultsPage = () => {
       const currentPage = pageRef.current;
-      return (currentPage === 'search' && searchSubmittedRef.current) ||
-        currentPage === 'nearby' ||
-        currentPage === 'nearby-results' ||
-        currentPage === 'frequent-route';
+      return (currentPage === 'search' && searchSubmittedRef.current) || currentPage === 'nearby' || currentPage === 'nearby-results' || currentPage === 'frequent-route';
     };
     const refreshOwnerLoads = () => refreshLoadCards();
-    const onTouchStart = (event: TouchEvent) => {
-      setPullToRefreshDistance(0);
-      pullDistance = 0;
-      if (!isLoadResultsPage() || event.touches.length !== 1 || isRefreshingLoads) { canRefresh = false; return; }
-      const target = event.target instanceof Element ? event.target : null;
-      // Preserve native interaction inside editable controls, but allow a drag that
-      // starts on a load card's action area to become a pull gesture.
-      if (target?.closest('input,textarea,select,[contenteditable="true"],[data-no-pull-refresh]')) { canRefresh = false; return; }
-      startY = event.touches[0].clientY;
-      let node: HTMLElement | null = target as HTMLElement | null;
-      canRefresh = true;
-      // Every scrollable ancestor must be at its top; otherwise its own scroll wins.
-      while (node && node !== document.body && node !== document.documentElement) {
-        const style = window.getComputedStyle(node);
-        const scrollable = /(auto|scroll)/.test(style.overflowY) && node.scrollHeight > node.clientHeight + 1;
-        if (scrollable && node.scrollTop > 0) { canRefresh = false; break; }
-        node = node.parentElement;
-      }
-      // Main result pages use document scrolling rather than a dedicated list scroller.
-      if (window.scrollY > 1 || (document.scrollingElement?.scrollTop || 0) > 1) canRefresh = false;
-    };
-    const onTouchMove = (event: TouchEvent) => {
-      if (!canRefresh || !isLoadResultsPage() || event.touches.length !== 1) return;
-      const distance = event.touches[0].clientY - startY;
-      if (distance <= 0) {
-        pullDistance = 0;
-        setPullToRefreshDistance(0);
-        return;
-      }
-      // Claim downward motion immediately at scroll-top, before the browser commits
-      // to native vertical scrolling. The visual indicator still appears from 5px.
-      if (event.cancelable) event.preventDefault();
-      if (distance < 5) {
-        pullDistance = 0;
-        setPullToRefreshDistance(0);
-        return;
-      }
-      pullDistance = Math.min(distance, 85);
-      setPullToRefreshDistance(pullDistance);
-    };
-    const onTouchEnd = () => {
-      if (!canRefresh || !isLoadResultsPage()) { canRefresh = false; setPullToRefreshDistance(0); return; }
-      canRefresh = false;
-      const shouldRefresh = pullDistance >= 85;
-      pullDistance = 0;
-      if (!shouldRefresh) {
-        setPullToRefreshDistance(0);
-        return;
-      }
-      handleRefreshLoadCards();
-    };
-    const onTouchCancel = () => { canRefresh = false; pullDistance = 0; setPullToRefreshDistance(0); };
-    const onVisibilityChange = () => {
-      if (document.visibilityState === 'visible' && isLoadResultsPage()) refreshOwnerLoads();
-    };
-    const onWindowFocus = () => {
-      if (isLoadResultsPage()) refreshOwnerLoads();
-    };
-    document.addEventListener('touchstart', onTouchStart, {passive:true, capture:true});
-    document.addEventListener('touchmove', onTouchMove, {passive:false, capture:true});
-    document.addEventListener('touchend', onTouchEnd, {passive:true, capture:true});
-    document.addEventListener('touchcancel', onTouchCancel, {passive:true, capture:true});
+    const onVisibilityChange = () => { if (document.visibilityState === 'visible' && isLoadResultsPage()) refreshOwnerLoads(); };
+    const onWindowFocus = () => { if (isLoadResultsPage()) refreshOwnerLoads(); };
     document.addEventListener('visibilitychange', onVisibilityChange);
     window.addEventListener('focus', onWindowFocus);
     window.addEventListener('pageshow', onWindowFocus);
     return () => {
-      document.removeEventListener('touchstart', onTouchStart, true);
-      document.removeEventListener('touchmove', onTouchMove, true);
-      document.removeEventListener('touchend', onTouchEnd, true);
-      document.removeEventListener('touchcancel', onTouchCancel, true);
       document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('focus', onWindowFocus);
       window.removeEventListener('pageshow', onWindowFocus);
     };
-  }, [isRefreshingLoads]);
+  }, []);
   const demoPublicationAges = [3, 15, 30, 60, 120, 180, 240, 15, 30, 60, 120, 180, 240, 5, 45, 90];
   const demoPriceIndexes = [72, 64, 83, 51, 76, 69, 58, 81, 62, 74, 68, 55, 77, 60, 88, 71];
   const [loads, setLoads] = useState<Load[]>(() => {
@@ -2626,40 +2541,12 @@ const ProfilePage = () => <div className="space-y-3">
       </div>
     </div>}
     <main key={page} style={{ viewTransitionName: 'app-page' }} className={`relative ${page === 'profile' ? 'w-full max-w-none mx-0 px-0 pt-1' : 'max-w-lg mx-auto px-4 pt-3'} ${page === 'home' ? 'pb-2 h-[calc(100dvh-8.5rem)] min-h-0 overflow-hidden flex flex-col' : page === 'profile' ? 'h-[calc(100dvh-9.5rem)] min-h-0 w-full max-w-none overflow-hidden flex flex-col px-0 pb-2' : 'pb-24'}`}>
-      {(page === 'search' || page === 'nearby' || page === 'nearby-results' || page === 'frequent-route') && (pullToRefreshDistance >= 5 || isRefreshingLoads) && <div className="pointer-events-none absolute inset-x-0 top-0 z-10 w-full overflow-visible transition-[height] duration-100 ease-out" style={{height:`${isRefreshingLoads ? 58 : Math.max(5, Math.min(pullToRefreshDistance, 85))}px`}} aria-label="به‌روزرسانی کارت‌های بار" aria-live="polite">
-        <svg
-          className={`absolute left-1/2 -translate-x-1/2 drop-shadow-sm ${isRefreshingLoads ? 'animate-spin' : ''}`}
-          style={{
-            top: 'calc(100% - 18px)',
-            width: 36,
-            height: 36,
-            opacity: 1,
-            transform: isRefreshingLoads ? undefined : `translateX(-50%) scale(${0.55 + 0.45 * Math.min(1, Math.max(0, (pullToRefreshDistance - 5) / 80))})`,
-            transition: 'transform 80ms linear'
-          }}
-          viewBox="0 0 36 36"
-          fill="none"
-          aria-hidden="true"
-        >
-          <circle cx="18" cy="18" r="17" fill="#1677E8" opacity={isRefreshingLoads ? 1 : Math.min(1, Math.max(0, (pullToRefreshDistance - 5) / 10))} />
-          <g transform={isRefreshingLoads ? undefined : `rotate(${180 * Math.min(1, Math.max(0, (pullToRefreshDistance - 5) / 80))} 18 18)`}>
-            <path
-              d="M27.2 14.2A10 10 0 1 0 27.1 22 M27.2 7.8V14.5H20.5"
-              pathLength="100"
-              stroke="white"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeDasharray="100"
-              strokeDashoffset={isRefreshingLoads ? 0 : 100 * (1 - Math.min(1, Math.max(0, (pullToRefreshDistance - 5) / 80)))}
-            />
-          </g>
-        </svg>
-      </div>}
-      <div className={`transition-[filter,opacity] duration-300 ease-out ${isRefreshingLoads ? 'blur-[1.5px] opacity-65' : 'blur-0 opacity-100'}`}>
+      <WindowPullToRefresh enabled={(page === 'search' && searchSubmitted) || page === 'nearby' || page === 'nearby-results' || page === 'frequent-route'} onRefresh={refreshLoadCards} onRefreshRejected={() => notify('به‌روزرسانی کارت‌های بار انجام نشد.')} shiftListOnPull={false} accentColor="#1677E8">
+      <div>
         {pendingContactLoadId && page!=='contact-report' && <button type="button" onClick={()=>{const load=loads.find(l=>l.id===pendingContactLoadId); if(load){setSelected(load);go('contact-report');}}} className="w-full mb-4 rounded-lg border-2 border-amber-200 bg-amber-50 p-4 text-right text-amber-900 shadow-sm"><b className="block">⚠️ این بار هنوز تعیین تکلیف نشده است</b><span className="block text-xs font-bold mt-1">نتیجه تماس را ثبت کنید تا این یادآوری بسته شود.</span></button>}
         {page==='home' ? <HomePage/> : page==='search' ? <SearchPage/> : page==='profile' ? <AccountHome/> : page==='features' ? SimplePage() : page==='cargo-detail' ? <DetailPage/> : page==='publisher-loads' || page==='destination-loads' ? SimplePage() : page==='offer-detail' ? <OfferDetailPage/> : page==='verification-intro' ? <VerificationIntroPage/> : page==='verification' ? <VerificationPage/> : page==='vehicle-dashboard' ? SimplePage() : page==='vehicle-select' ? SimplePage() : page==='vehicle' ? SimplePage() : page==='vehicle-loader' ? SimplePage() : page==='trailer-select' ? SimplePage() : page==='jooft-usage' ? SimplePage() : page==='jooft-feature' ? SimplePage() : page==='tak-usage' ? SimplePage() : page==='tak-feature' ? SimplePage() : page==='komionet-usage' ? SimplePage() : page==='komionet-feature' ? SimplePage() : page==='van-usage' ? SimplePage() : page==='van-feature' ? SimplePage() : page==='flatbed-size' ? SimplePage() : page==='report' ? <ViolationReportPage/> : page==='origin-select' ? <LocationSelectPage mode="origin"/> : page==='destination-select' ? <LocationSelectPage mode="destination"/> : page==='nearby-destination-select' ? <LocationSelectPage mode="nearby-destination"/> : page==='nearby-results' ? <NearbyResultsPage/> : page==='destination-all' ? <AllDestinationCitiesPage/> : page==='frequent-route' ? <FrequentRoutePage/> : page==='contact-report' ? <ContactReportPage/> : SimplePage()}
       </div>
+      </WindowPullToRefresh>
     </main>
     <BottomNav />
     <Toast message={toast} onClose={()=>setToast('')} />
