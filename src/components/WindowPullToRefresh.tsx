@@ -245,9 +245,12 @@ export const WindowPullToRefresh: React.FC<WindowPullToRefreshProps> = ({
 
   const radius = 9;
   const circumference = 2 * Math.PI * radius;
-  const maxArcLength = circumference * 0.82;
+  // Begin near the lower-left and draw clockwise, leaving the arrowhead
+  // integrated at the lower-right like a conventional refresh glyph.
+  const startAngle = 135;
+  const maxArcLength = circumference * 0.75;
   const currentArcLength = maxArcLength * progress;
-  const arrowAngle = -90 + (currentArcLength / circumference) * 360;
+  const arrowAngle = startAngle + (currentArcLength / circumference) * 360;
   const arrowX = 12 + radius * Math.cos((arrowAngle * Math.PI) / 180);
   const arrowY = 12 + radius * Math.sin((arrowAngle * Math.PI) / 180);
   const tangentAngle = arrowAngle + 90;
@@ -286,15 +289,14 @@ export const WindowPullToRefresh: React.FC<WindowPullToRefreshProps> = ({
                   strokeWidth="2.2"
                   strokeLinecap="round"
                   strokeDasharray={`${currentArcLength} ${circumference}`}
-                  transform="rotate(-90 12 12)"
+                  transform={`rotate(${startAngle} 12 12)`}
                 />
                 {progress > 0.04 && (
                   <path
-                    d="M -6 -4.5 L 0 0 L -6 4.5"
-                    fill="none"
+                    d="M 4 0 L -4 -5 L -2 -1.5 L -2 1.5 L -4 5 Z"
+                    fill="currentColor"
                     stroke="currentColor"
-                    strokeWidth="2.6"
-                    strokeLinecap="round"
+                    strokeWidth="0.6"
                     strokeLinejoin="round"
                     transform={`translate(${arrowX} ${arrowY}) rotate(${tangentAngle})`}
                   />
