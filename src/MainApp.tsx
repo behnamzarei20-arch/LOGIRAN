@@ -307,6 +307,18 @@ export function MainApp() {
     } catch { return demo; }
   });
 
+  const ptrDiagnosticPendingRef = useRef(false);
+  const ptrDiagnosticBeforeOwnerCountRef = useRef(0);
+  useEffect(() => {
+    if (!ptrDiagnosticPendingRef.current) return;
+    ptrDiagnosticPendingRef.current = false;
+    const ownerLoadsInState = loads.filter(load => load.id.startsWith('owner-')).length;
+    console.debug('[PTR-DIAG-DATA]', {
+      ownerLoadsReadFromStorage: ptrDiagnosticBeforeOwnerCountRef.current,
+      ownerLoadsAppliedToLoads: ownerLoadsInState,
+      totalLoadsInState: loads.length,
+    });
+  }, [loads]);
   const isFirstNewUserAnnouncement = (load:Load) => {
     if (load.publisherType !== 'کاربر جدید') return false;
     const publisherPhone = String(load.phone || '').replace(/[^0-9]/g, '');
@@ -2513,7 +2525,23 @@ const ProfilePage = () => <div className="space-y-3">
       </div>
     </div>}
     <main key={page} style={{ viewTransitionName: 'app-page' }} className={`relative ${page === 'profile' ? 'w-full max-w-none mx-0 px-0 pt-1' : 'max-w-lg mx-auto px-4 pt-3'} ${page === 'home' ? 'pb-2 h-[calc(100dvh-8.5rem)] min-h-0 overflow-hidden flex flex-col' : page === 'profile' ? 'h-[calc(100dvh-9.5rem)] min-h-0 w-full max-w-none overflow-hidden flex flex-col px-0 pb-2' : 'pb-24'}`}>
-      <WindowPullToRefresh enabled={(page === 'search' && searchSubmitted) || page === 'nearby' || page === 'nearby-results' || page === 'frequent-route'} onRefresh={refreshLoadCards} onRefreshRejected={() => notify('به‌روزرسانی کارت‌های بار انجام نشد.')} shiftListOnPull={false} accentColor="#1677E8">
+      <WindowPullToRefresh enabled={(page === 'search' && searchSubmitted) || page === 'nearby' || page === 'nearby-results' || page === 'frequent-route'} onRefresh={() => {
+        try {
+          const parsed = JSON.parse(window.localStorage.getItem('logiran-owner-loads-v1') || '[]');
+          ptrDiagnosticBeforeOwnerCountRef.current = Array.isArray(parsed)
+            ? parsed.filter((load: any) => load && typeof load.id === 'string' && load.id.startsWith('owner-')).length
+            : -1;
+        } catch {
+          ptrDiagnosticBeforeOwnerCountRef.current = -1;
+        }
+        ptrDiagnosticPendingRef.current = true;
+        console.debug('[PTR-DIAG-DATA] refresh invoked', {
+          ownerLoadsReadFromStorage: ptrDiagnosticBeforeOwnerCountRef.current,
+          ownerLoadsBeforeRefresh: loads.filter(load => load.id.startsWith('owner-')).length,
+          totalLoadsBeforeRefresh: loads.length,
+        });
+        return refreshLoadCards();
+      }} onRefreshDiagnostic={(status, meta) => console.debug('[PTR-DIAG-RESULT]', status, meta)} onRefreshRejected={() => notify('به‌روزرسانی کارت‌های بار انجام نشد.')} shiftListOnPull={false} accentColor="#1677E8">
       <div>
         {pendingContactLoadId && page!=='contact-report' && <button type="button" onClick={()=>{const load=loads.find(l=>l.id===pendingContactLoadId); if(load){setSelected(load);go('contact-report');}}} className="w-full mb-4 rounded-lg border-2 border-amber-200 bg-amber-50 p-4 text-right text-amber-900 shadow-sm"><b className="block">⚠️ این بار هنوز تعیین تکلیف نشده است</b><span className="block text-xs font-bold mt-1">نتیجه تماس را ثبت کنید تا این یادآوری بسته شود.</span></button>}
         {page==='home' ? <HomePage/> : page==='search' ? <SearchPage/> : page==='profile' ? <AccountHome/> : page==='features' ? SimplePage() : page==='cargo-detail' ? <DetailPage/> : page==='publisher-loads' || page==='destination-loads' ? SimplePage() : page==='offer-detail' ? <OfferDetailPage/> : page==='verification-intro' ? <VerificationIntroPage/> : page==='verification' ? <VerificationPage/> : page==='vehicle-dashboard' ? SimplePage() : page==='vehicle-select' ? SimplePage() : page==='vehicle' ? SimplePage() : page==='vehicle-loader' ? SimplePage() : page==='trailer-select' ? SimplePage() : page==='jooft-usage' ? SimplePage() : page==='jooft-feature' ? SimplePage() : page==='tak-usage' ? SimplePage() : page==='tak-feature' ? SimplePage() : page==='komionet-usage' ? SimplePage() : page==='komionet-feature' ? SimplePage() : page==='van-usage' ? SimplePage() : page==='van-feature' ? SimplePage() : page==='flatbed-size' ? SimplePage() : page==='report' ? <ViolationReportPage/> : page==='origin-select' ? <LocationSelectPage mode="origin"/> : page==='destination-select' ? <LocationSelectPage mode="destination"/> : page==='nearby-destination-select' ? <LocationSelectPage mode="nearby-destination"/> : page==='nearby-results' ? <NearbyResultsPage/> : page==='destination-all' ? <AllDestinationCitiesPage/> : page==='frequent-route' ? <FrequentRoutePage/> : page==='contact-report' ? <ContactReportPage/> : SimplePage()}
