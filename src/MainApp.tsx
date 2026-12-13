@@ -2624,15 +2624,15 @@ const ProfilePage = () => <div className="space-y-3">
             top: 'calc(100% - 18px)',
             width: 36,
             height: 36,
-            opacity: isRefreshingLoads ? 1 : Math.min(1, Math.max(0.12, (pullToRefreshDistance - 5) / 80)),
-            transform: isRefreshingLoads ? undefined : `translateX(-50%) scale(${0.42 + 0.58 * Math.min(1, Math.max(0, (pullToRefreshDistance - 5) / 80))})`,
-            transition: 'opacity 80ms linear, transform 80ms linear'
+            opacity: 1,
+            transform: isRefreshingLoads ? undefined : `translateX(-50%) scale(${0.55 + 0.45 * Math.min(1, Math.max(0, (pullToRefreshDistance - 5) / 80))})`,
+            transition: 'transform 80ms linear'
           }}
           viewBox="0 0 36 36"
           fill="none"
           aria-hidden="true"
         >
-          <circle cx="18" cy="18" r="17" fill="#1677E8" opacity={isRefreshingLoads ? 1 : Math.min(1, Math.max(0, (pullToRefreshDistance - 5) / 80))} />
+          <circle cx="18" cy="18" r="17" fill="#1677E8" opacity={isRefreshingLoads ? 1 : Math.min(1, Math.max(0, (pullToRefreshDistance - 5) / 30))} />
           <g transform={isRefreshingLoads ? undefined : `rotate(${180 * Math.min(1, Math.max(0, (pullToRefreshDistance - 5) / 80))} 18 18)`}>
             <path
               d="M27.2 14.2A10 10 0 1 0 27.1 22 M27.2 7.8V14.5H20.5"
