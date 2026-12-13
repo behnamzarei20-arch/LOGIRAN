@@ -292,15 +292,19 @@ export function MainApp() {
       return false;
     }
   };
-  const handleRefreshLoadCards = () => {
+  const handleRefreshLoadCards = async () => {
     if (isRefreshingLoads) return;
     setIsRefreshingLoads(true);
     setPullToRefreshDistance(56);
-    refreshLoadCards();
-    window.setTimeout(() => {
+    try {
+      // Allow the refresh indicator to paint before synchronously re-reading local cards.
+      await new Promise<void>(resolve => window.requestAnimationFrame(() => resolve()));
+      refreshLoadCards();
+    } finally {
+      // The indicator follows completion of the refresh operation, never a fixed timeout.
       setIsRefreshingLoads(false);
       setPullToRefreshDistance(0);
-    }, 700);
+    }
   };
   useEffect(() => {
     let startY = 0;
@@ -322,19 +326,19 @@ export function MainApp() {
       if (target?.closest('input,textarea,select,button,a,[contenteditable="true"]')) { canRefresh = false; return; }
       startY = event.touches[0].clientY;
       let node: HTMLElement | null = target;
-      let foundScrollable = false;
       canRefresh = true;
       while (node && node !== document.body) {
         const style = window.getComputedStyle(node);
         const scrollable = /(auto|scroll)/.test(style.overflowY) && node.scrollHeight > node.clientHeight;
         if (scrollable) {
-          foundScrollable = true;
           if (node.scrollTop > 0) canRefresh = false;
           break;
         }
         node = node.parentElement;
       }
-      if (!foundScrollable && (document.scrollingElement?.scrollTop || 0) > 0) canRefresh = false;
+      // A nested scroll container and the document can both participate in scrolling.
+      // Pull-to-refresh is eligible only when every active scroll context is at its top.
+      if ((document.scrollingElement?.scrollTop || 0) > 0) canRefresh = false;
     };
     const onTouchMove = (event: TouchEvent) => {
       if (!canRefresh || !isLoadResultsPage() || !event.touches.length) return;
@@ -344,8 +348,8 @@ export function MainApp() {
         setPullToRefreshDistance(0);
         return;
       }
-      // From 5px onward this gesture owns the downward pull; native page refresh is suppressed.
-      event.preventDefault();
+      // Observe the pull without cancelling the browser's scroll gesture.
+      // The root overscroll-behavior rule already disables Chrome's native page refresh.
       pullDistance = Math.min(distance, 85);
       setPullToRefreshDistance(pullDistance);
     };
@@ -368,7 +372,7 @@ export function MainApp() {
       if (isLoadResultsPage()) refreshOwnerLoads();
     };
     document.addEventListener('touchstart', onTouchStart, {passive:true, capture:true});
-    document.addEventListener('touchmove', onTouchMove, {passive:false, capture:true});
+    document.addEventListener('touchmove', onTouchMove, {passive:true, capture:true});
     document.addEventListener('touchend', onTouchEnd, {passive:true, capture:true});
     document.addEventListener('touchcancel', onTouchCancel, {passive:true, capture:true});
     document.addEventListener('visibilitychange', onVisibilityChange);
