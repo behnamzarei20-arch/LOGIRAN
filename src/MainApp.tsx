@@ -367,18 +367,18 @@ export function MainApp() {
     const onWindowFocus = () => {
       if (isLoadResultsPage()) refreshOwnerLoads();
     };
-    document.addEventListener('touchstart', onTouchStart, {passive:true});
-    document.addEventListener('touchmove', onTouchMove, {passive:false});
-    document.addEventListener('touchend', onTouchEnd, {passive:true});
-    document.addEventListener('touchcancel', onTouchCancel, {passive:true});
+    document.addEventListener('touchstart', onTouchStart, {passive:true, capture:true});
+    document.addEventListener('touchmove', onTouchMove, {passive:false, capture:true});
+    document.addEventListener('touchend', onTouchEnd, {passive:true, capture:true});
+    document.addEventListener('touchcancel', onTouchCancel, {passive:true, capture:true});
     document.addEventListener('visibilitychange', onVisibilityChange);
     window.addEventListener('focus', onWindowFocus);
     window.addEventListener('pageshow', onWindowFocus);
     return () => {
-      document.removeEventListener('touchstart', onTouchStart);
-      document.removeEventListener('touchmove', onTouchMove);
-      document.removeEventListener('touchend', onTouchEnd);
-      document.removeEventListener('touchcancel', onTouchCancel);
+      document.removeEventListener('touchstart', onTouchStart, true);
+      document.removeEventListener('touchmove', onTouchMove, true);
+      document.removeEventListener('touchend', onTouchEnd, true);
+      document.removeEventListener('touchcancel', onTouchCancel, true);
       document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('focus', onWindowFocus);
       window.removeEventListener('pageshow', onWindowFocus);
@@ -2632,7 +2632,7 @@ const ProfilePage = () => <div className="space-y-3">
           fill="none"
           aria-hidden="true"
         >
-          <circle cx="18" cy="18" r="17" fill="#1677E8" opacity={isRefreshingLoads ? 1 : Math.min(1, Math.max(0, (pullToRefreshDistance - 5) / 30))} />
+          <circle cx="18" cy="18" r="17" fill="#1677E8" opacity={isRefreshingLoads ? 1 : Math.min(1, Math.max(0, (pullToRefreshDistance - 5) / 10))} />
           <g transform={isRefreshingLoads ? undefined : `rotate(${180 * Math.min(1, Math.max(0, (pullToRefreshDistance - 5) / 80))} 18 18)`}>
             <path
               d="M27.2 14.2A10 10 0 1 0 27.1 22 M27.2 7.8V14.5H20.5"
