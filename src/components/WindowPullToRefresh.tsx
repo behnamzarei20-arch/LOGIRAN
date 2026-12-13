@@ -117,7 +117,7 @@ export const WindowPullToRefresh: React.FC<WindowPullToRefreshProps> = ({
       </svg>
     </div>, document.body) : null;
   const shift = enabled && shiftListOnPull && uiPullDistance > 0;
-  return <div ref={rootRef} className="min-w-0">
+  return <div ref={rootRef} className="contents">
     {indicator}{header}
     <div className={`${listClassName} transition-[filter,opacity] duration-300 ease-out ${uiIsRefreshing ? "blur-[1.5px] opacity-65" : "blur-0 opacity-100"}`}
       style={{ transform: shift ? `translateY(${uiPullDistance * 0.4}px)` : undefined,
