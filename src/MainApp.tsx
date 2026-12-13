@@ -322,34 +322,39 @@ export function MainApp() {
       setPullToRefreshDistance(0);
       pullDistance = 0;
       if (!isLoadResultsPage() || event.touches.length !== 1 || isRefreshingLoads) { canRefresh = false; return; }
-      const target = event.target as HTMLElement | null;
-      if (target?.closest('input,textarea,select,button,a,[contenteditable="true"]')) { canRefresh = false; return; }
+      const target = event.target instanceof Element ? event.target : null;
+      // Preserve native interaction inside editable controls, but allow a drag that
+      // starts on a load card's action area to become a pull gesture.
+      if (target?.closest('input,textarea,select,[contenteditable="true"],[data-no-pull-refresh]')) { canRefresh = false; return; }
       startY = event.touches[0].clientY;
-      let node: HTMLElement | null = target;
+      let node: HTMLElement | null = target as HTMLElement | null;
       canRefresh = true;
-      while (node && node !== document.body) {
+      // Every scrollable ancestor must be at its top; otherwise its own scroll wins.
+      while (node && node !== document.body && node !== document.documentElement) {
         const style = window.getComputedStyle(node);
-        const scrollable = /(auto|scroll)/.test(style.overflowY) && node.scrollHeight > node.clientHeight;
-        if (scrollable) {
-          if (node.scrollTop > 0) canRefresh = false;
-          break;
-        }
+        const scrollable = /(auto|scroll)/.test(style.overflowY) && node.scrollHeight > node.clientHeight + 1;
+        if (scrollable && node.scrollTop > 0) { canRefresh = false; break; }
         node = node.parentElement;
       }
-      // A nested scroll container and the document can both participate in scrolling.
-      // Pull-to-refresh is eligible only when every active scroll context is at its top.
-      if ((document.scrollingElement?.scrollTop || 0) > 0) canRefresh = false;
+      // Main result pages use document scrolling rather than a dedicated list scroller.
+      if (window.scrollY > 1 || (document.scrollingElement?.scrollTop || 0) > 1) canRefresh = false;
     };
     const onTouchMove = (event: TouchEvent) => {
-      if (!canRefresh || !isLoadResultsPage() || !event.touches.length) return;
+      if (!canRefresh || !isLoadResultsPage() || event.touches.length !== 1) return;
       const distance = event.touches[0].clientY - startY;
+      if (distance <= 0) {
+        pullDistance = 0;
+        setPullToRefreshDistance(0);
+        return;
+      }
+      // Claim downward motion immediately at scroll-top, before the browser commits
+      // to native vertical scrolling. The visual indicator still appears from 5px.
+      if (event.cancelable) event.preventDefault();
       if (distance < 5) {
         pullDistance = 0;
         setPullToRefreshDistance(0);
         return;
       }
-      // Observe the pull without cancelling the browser's scroll gesture.
-      // The root overscroll-behavior rule already disables Chrome's native page refresh.
       pullDistance = Math.min(distance, 85);
       setPullToRefreshDistance(pullDistance);
     };
@@ -372,7 +377,7 @@ export function MainApp() {
       if (isLoadResultsPage()) refreshOwnerLoads();
     };
     document.addEventListener('touchstart', onTouchStart, {passive:true, capture:true});
-    document.addEventListener('touchmove', onTouchMove, {passive:true, capture:true});
+    document.addEventListener('touchmove', onTouchMove, {passive:false, capture:true});
     document.addEventListener('touchend', onTouchEnd, {passive:true, capture:true});
     document.addEventListener('touchcancel', onTouchCancel, {passive:true, capture:true});
     document.addEventListener('visibilitychange', onVisibilityChange);
