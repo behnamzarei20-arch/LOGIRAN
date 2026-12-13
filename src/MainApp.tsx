@@ -334,7 +334,9 @@ export function MainApp() {
         }
         node = node.parentElement;
       }
-      if (!foundScrollable && (document.scrollingElement?.scrollTop || 0) > 0) canRefresh = false;
+      // A nested scroll container and the document can both participate in scrolling.
+      // Pull-to-refresh is eligible only when every active scroll context is at its top.
+      if ((document.scrollingElement?.scrollTop || 0) > 0) canRefresh = false;
     };
     const onTouchMove = (event: TouchEvent) => {
       if (!canRefresh || !isLoadResultsPage() || !event.touches.length) return;
@@ -344,8 +346,8 @@ export function MainApp() {
         setPullToRefreshDistance(0);
         return;
       }
-      // From 5px onward this gesture owns the downward pull; native page refresh is suppressed.
-      event.preventDefault();
+      // Observe the pull without cancelling the browser's scroll gesture.
+      // The root overscroll-behavior rule already disables Chrome's native page refresh.
       pullDistance = Math.min(distance, 85);
       setPullToRefreshDistance(pullDistance);
     };
