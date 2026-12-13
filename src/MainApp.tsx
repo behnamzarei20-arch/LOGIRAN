@@ -292,15 +292,19 @@ export function MainApp() {
       return false;
     }
   };
-  const handleRefreshLoadCards = () => {
+  const handleRefreshLoadCards = async () => {
     if (isRefreshingLoads) return;
     setIsRefreshingLoads(true);
     setPullToRefreshDistance(56);
-    refreshLoadCards();
-    window.setTimeout(() => {
+    try {
+      // Allow the refresh indicator to paint before synchronously re-reading local cards.
+      await new Promise<void>(resolve => window.requestAnimationFrame(() => resolve()));
+      refreshLoadCards();
+    } finally {
+      // The indicator follows completion of the refresh operation, never a fixed timeout.
       setIsRefreshingLoads(false);
       setPullToRefreshDistance(0);
-    }, 700);
+    }
   };
   useEffect(() => {
     let startY = 0;
