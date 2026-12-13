@@ -342,15 +342,19 @@ export function MainApp() {
     const onTouchMove = (event: TouchEvent) => {
       if (!canRefresh || !isLoadResultsPage() || event.touches.length !== 1) return;
       const distance = event.touches[0].clientY - startY;
+      if (distance <= 0) {
+        pullDistance = 0;
+        setPullToRefreshDistance(0);
+        return;
+      }
+      // Claim downward motion immediately at scroll-top, before the browser commits
+      // to native vertical scrolling. The visual indicator still appears from 5px.
+      if (event.cancelable) event.preventDefault();
       if (distance < 5) {
         pullDistance = 0;
         setPullToRefreshDistance(0);
         return;
       }
-      // Once a downward pull is recognized at scroll-top, take ownership of that
-      // gesture. This listener must be non-passive or Android will keep scrolling
-      // the document underneath the indicator and the first pull will not complete.
-      if (event.cancelable) event.preventDefault();
       pullDistance = Math.min(distance, 85);
       setPullToRefreshDistance(pullDistance);
     };
