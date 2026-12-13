@@ -2625,8 +2625,8 @@ const ProfilePage = () => <div className="space-y-3">
         <button type="button" onClick={()=>setShowPageHelp(true)} className="w-10 h-10 shrink-0 rounded-xl bg-white border border-gray-100 flex items-center justify-center text-primary-600" aria-label="توضیحات این صفحه" title="توضیحات این صفحه"><Info className="w-5 h-5"/></button>
       </div>
     </div>}
-    <main key={page} style={{ viewTransitionName: 'app-page' }} className={`${page === 'profile' ? 'w-full max-w-none mx-0 px-0 pt-1' : 'max-w-lg mx-auto px-4 pt-3'} ${page === 'home' ? 'pb-2 h-[calc(100dvh-8.5rem)] min-h-0 overflow-hidden flex flex-col' : page === 'profile' ? 'h-[calc(100dvh-9.5rem)] min-h-0 w-full max-w-none overflow-hidden flex flex-col px-0 pb-2' : 'pb-24'}`}>
-      {(page === 'search' || page === 'nearby' || page === 'nearby-results' || page === 'frequent-route') && (pullToRefreshDistance >= 5 || isRefreshingLoads) && <div className="relative z-10 w-full overflow-visible transition-[height] duration-100 ease-out" style={{height:`${isRefreshingLoads ? 58 : Math.max(5, Math.min(pullToRefreshDistance, 85))}px`}} aria-label="به‌روزرسانی کارت‌های بار" aria-live="polite">
+    <main key={page} style={{ viewTransitionName: 'app-page' }} className={`relative ${page === 'profile' ? 'w-full max-w-none mx-0 px-0 pt-1' : 'max-w-lg mx-auto px-4 pt-3'} ${page === 'home' ? 'pb-2 h-[calc(100dvh-8.5rem)] min-h-0 overflow-hidden flex flex-col' : page === 'profile' ? 'h-[calc(100dvh-9.5rem)] min-h-0 w-full max-w-none overflow-hidden flex flex-col px-0 pb-2' : 'pb-24'}`}>
+      {(page === 'search' || page === 'nearby' || page === 'nearby-results' || page === 'frequent-route') && (pullToRefreshDistance >= 5 || isRefreshingLoads) && <div className="pointer-events-none absolute inset-x-0 top-0 z-10 w-full overflow-visible transition-[height] duration-100 ease-out" style={{height:`${isRefreshingLoads ? 58 : Math.max(5, Math.min(pullToRefreshDistance, 85))}px`}} aria-label="به‌روزرسانی کارت‌های بار" aria-live="polite">
         <svg
           className={`absolute left-1/2 -translate-x-1/2 drop-shadow-sm ${isRefreshingLoads ? 'animate-spin' : ''}`}
           style={{
