@@ -289,9 +289,13 @@ export const WindowPullToRefresh: React.FC<WindowPullToRefreshProps> = ({
                   transform="rotate(-90 12 12)"
                 />
                 {progress > 0.04 && (
-                  <polygon
-                    points="0,0 -5,-3 -5,3"
-                    fill="currentColor"
+                  <path
+                    d="M -6 -4.5 L 0 0 L -6 4.5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
                     transform={`translate(${arrowX} ${arrowY}) rotate(${tangentAngle})`}
                   />
                 )}
