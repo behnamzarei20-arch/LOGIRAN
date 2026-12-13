@@ -279,9 +279,12 @@ export function MainApp() {
   const pageRef = useRef<Page>('home');
   pageRef.current = page;
   const pageHistoryRef = useRef<Page[]>(['home']);
+  const [isRefreshingLoads, setIsRefreshingLoads] = useState(false);
+  const [pullToRefreshDistance, setPullToRefreshDistance] = useState(0);
   useEffect(() => {
     let startY = 0;
     let canRefresh = false;
+    let pullDistance = 0;
     const isLoadResultsPage = () => {
       const currentPage = pageRef.current;
       return (currentPage === 'search' && searchSubmittedRef.current) ||
@@ -292,15 +295,19 @@ export function MainApp() {
     const refreshOwnerLoads = () => {
       try {
         const parsed = JSON.parse(window.localStorage.getItem('logiran-owner-loads-v1') || '[]');
-        if (!Array.isArray(parsed)) return;
+        if (!Array.isArray(parsed)) return false;
         const ownerLoads = parsed.filter((load: any) => load && typeof load.id === 'string' && load.id.startsWith('owner-'));
         setLoads(current => [...current.filter(load => !load.id.startsWith('owner-')), ...ownerLoads]);
+        return true;
       } catch {
         // Keep the current list if locally stored owner loads cannot be read.
+        return false;
       }
     };
     const onTouchStart = (event: TouchEvent) => {
-      if (!isLoadResultsPage() || event.touches.length !== 1) { canRefresh = false; return; }
+      setPullToRefreshDistance(0);
+      pullDistance = 0;
+      if (!isLoadResultsPage() || event.touches.length !== 1 || isRefreshingLoads) { canRefresh = false; return; }
       const target = event.target as HTMLElement | null;
       if (target?.closest('input,textarea,select,button,a,[contenteditable="true"]')) { canRefresh = false; return; }
       startY = event.touches[0].clientY;
@@ -319,14 +326,31 @@ export function MainApp() {
       }
       if (!foundScrollable && (document.scrollingElement?.scrollTop || 0) > 0) canRefresh = false;
     };
-    const onTouchEnd = (event: TouchEvent) => {
-      if (!canRefresh || !isLoadResultsPage() || !event.changedTouches.length) { canRefresh = false; return; }
-      const distance = event.changedTouches[0].clientY - startY;
-      canRefresh = false;
-      if (distance < 80) return;
-      refreshOwnerLoads();
+    const onTouchMove = (event: TouchEvent) => {
+      if (!canRefresh || !isLoadResultsPage() || !event.touches.length) return;
+      const distance = event.touches[0].clientY - startY;
+      if (distance <= 0) {
+        pullDistance = 0;
+        setPullToRefreshDistance(0);
+        return;
+      }
+      // Prevent the browser's native page reload gesture; this gesture refreshes only load-card data.
+      event.preventDefault();
+      pullDistance = Math.min(distance, 96);
+      setPullToRefreshDistance(pullDistance);
     };
-    const onTouchCancel = () => { canRefresh = false; };
+    const onTouchEnd = () => {
+      if (!canRefresh || !isLoadResultsPage()) { canRefresh = false; setPullToRefreshDistance(0); return; }
+      canRefresh = false;
+      const shouldRefresh = pullDistance >= 80;
+      pullDistance = 0;
+      setPullToRefreshDistance(0);
+      if (!shouldRefresh) return;
+      setIsRefreshingLoads(true);
+      refreshOwnerLoads();
+      window.setTimeout(() => setIsRefreshingLoads(false), 450);
+    };
+    const onTouchCancel = () => { canRefresh = false; pullDistance = 0; setPullToRefreshDistance(0); };
     const onVisibilityChange = () => {
       if (document.visibilityState === 'visible' && isLoadResultsPage()) refreshOwnerLoads();
     };
@@ -334,6 +358,7 @@ export function MainApp() {
       if (isLoadResultsPage()) refreshOwnerLoads();
     };
     document.addEventListener('touchstart', onTouchStart, {passive:true});
+    document.addEventListener('touchmove', onTouchMove, {passive:false});
     document.addEventListener('touchend', onTouchEnd, {passive:true});
     document.addEventListener('touchcancel', onTouchCancel, {passive:true});
     document.addEventListener('visibilitychange', onVisibilityChange);
@@ -341,13 +366,14 @@ export function MainApp() {
     window.addEventListener('pageshow', onWindowFocus);
     return () => {
       document.removeEventListener('touchstart', onTouchStart);
+      document.removeEventListener('touchmove', onTouchMove);
       document.removeEventListener('touchend', onTouchEnd);
       document.removeEventListener('touchcancel', onTouchCancel);
       document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('focus', onWindowFocus);
       window.removeEventListener('pageshow', onWindowFocus);
     };
-  }, []);
+  }, [isRefreshingLoads]);
   const demoPublicationAges = [3, 15, 30, 60, 120, 180, 240, 15, 30, 60, 120, 180, 240, 5, 45, 90];
   const demoPriceIndexes = [72, 64, 83, 51, 76, 69, 58, 81, 62, 74, 68, 55, 77, 60, 88, 71];
   const [loads, setLoads] = useState<Load[]>(() => {
@@ -2581,6 +2607,7 @@ const ProfilePage = () => <div className="space-y-3">
       </div>
     </div>}
     <main key={page} style={{ viewTransitionName: 'app-page' }} className={`${page === 'profile' ? 'w-full max-w-none mx-0 px-0 pt-1' : 'max-w-lg mx-auto px-4 pt-3'} ${page === 'home' ? 'pb-2 h-[calc(100dvh-8.5rem)] min-h-0 overflow-hidden flex flex-col' : page === 'profile' ? 'h-[calc(100dvh-9.5rem)] min-h-0 w-full max-w-none overflow-hidden flex flex-col px-0 pb-2' : 'pb-24'}`}>
+      {(isRefreshingLoads || pullToRefreshDistance > 0) && (page === 'search' || page === 'nearby' || page === 'nearby-results' || page === 'frequent-route') && <div className="flex items-center justify-center gap-2 py-2 text-xs font-bold text-primary-700" aria-live="polite"><RefreshCw className={`h-4 w-4 ${isRefreshingLoads ? 'animate-spin' : ''}`}/>{isRefreshingLoads ? 'در حال به‌روزرسانی کارت‌های بار...' : pullToRefreshDistance >= 80 ? 'رها کنید تا کارت‌های بار به‌روز شوند' : 'برای به‌روزرسانی کارت‌های بار پایین بکشید'}</div>}
       {pendingContactLoadId && page!=='contact-report' && <button type="button" onClick={()=>{const load=loads.find(l=>l.id===pendingContactLoadId); if(load){setSelected(load);go('contact-report');}}} className="w-full mb-4 rounded-lg border-2 border-amber-200 bg-amber-50 p-4 text-right text-amber-900 shadow-sm"><b className="block">⚠️ این بار هنوز تعیین تکلیف نشده است</b><span className="block text-xs font-bold mt-1">نتیجه تماس را ثبت کنید تا این یادآوری بسته شود.</span></button>}
       {page==='home' ? <HomePage/> : page==='search' ? <SearchPage/> : page==='profile' ? <AccountHome/> : page==='features' ? SimplePage() : page==='cargo-detail' ? <DetailPage/> : page==='publisher-loads' || page==='destination-loads' ? SimplePage() : page==='offer-detail' ? <OfferDetailPage/> : page==='verification-intro' ? <VerificationIntroPage/> : page==='verification' ? <VerificationPage/> : page==='vehicle-dashboard' ? SimplePage() : page==='vehicle-select' ? SimplePage() : page==='vehicle' ? SimplePage() : page==='vehicle-loader' ? SimplePage() : page==='trailer-select' ? SimplePage() : page==='jooft-usage' ? SimplePage() : page==='jooft-feature' ? SimplePage() : page==='tak-usage' ? SimplePage() : page==='tak-feature' ? SimplePage() : page==='komionet-usage' ? SimplePage() : page==='komionet-feature' ? SimplePage() : page==='van-usage' ? SimplePage() : page==='van-feature' ? SimplePage() : page==='flatbed-size' ? SimplePage() : page==='report' ? <ViolationReportPage/> : page==='origin-select' ? <LocationSelectPage mode="origin"/> : page==='destination-select' ? <LocationSelectPage mode="destination"/> : page==='nearby-destination-select' ? <LocationSelectPage mode="nearby-destination"/> : page==='nearby-results' ? <NearbyResultsPage/> : page==='destination-all' ? <AllDestinationCitiesPage/> : page==='frequent-route' ? <FrequentRoutePage/> : page==='contact-report' ? <ContactReportPage/> : SimplePage()}
     </main>
