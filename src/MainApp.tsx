@@ -291,23 +291,6 @@ export function MainApp() {
       return false;
     }
   };
-  useEffect(() => {
-    const isLoadResultsPage = () => {
-      const currentPage = pageRef.current;
-      return (currentPage === 'search' && searchSubmittedRef.current) || currentPage === 'nearby' || currentPage === 'nearby-results' || currentPage === 'frequent-route';
-    };
-    const refreshOwnerLoads = () => refreshLoadCards();
-    const onVisibilityChange = () => { if (document.visibilityState === 'visible' && isLoadResultsPage()) refreshOwnerLoads(); };
-    const onWindowFocus = () => { if (isLoadResultsPage()) refreshOwnerLoads(); };
-    document.addEventListener('visibilitychange', onVisibilityChange);
-    window.addEventListener('focus', onWindowFocus);
-    window.addEventListener('pageshow', onWindowFocus);
-    return () => {
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-      window.removeEventListener('focus', onWindowFocus);
-      window.removeEventListener('pageshow', onWindowFocus);
-    };
-  }, []);
   const demoPublicationAges = [3, 15, 30, 60, 120, 180, 240, 15, 30, 60, 120, 180, 240, 5, 45, 90];
   const demoPriceIndexes = [72, 64, 83, 51, 76, 69, 58, 81, 62, 74, 68, 55, 77, 60, 88, 71];
   const [loads, setLoads] = useState<Load[]>(() => {
@@ -323,19 +306,6 @@ export function MainApp() {
       return [...demo, ...ownerLoads.filter((load: any) => load && typeof load.id === 'string' && load.id.startsWith('owner-'))];
     } catch { return demo; }
   });
-  useEffect(() => {
-    const syncOwnerLoads = (event: StorageEvent) => {
-      if (event.key !== 'logiran-owner-loads-v1') return;
-      let ownerLoads: Load[] = [];
-      try {
-        const parsed = JSON.parse(event.newValue || '[]');
-        if (Array.isArray(parsed)) ownerLoads = parsed.filter((load: any) => load && typeof load.id === 'string' && load.id.startsWith('owner-'));
-      } catch { /* Ignore malformed cross-app data. */ }
-      setLoads(current => [...current.filter(load => !load.id.startsWith('owner-')), ...ownerLoads]);
-    };
-    window.addEventListener('storage', syncOwnerLoads);
-    return () => window.removeEventListener('storage', syncOwnerLoads);
-  }, []);
 
   const isFirstNewUserAnnouncement = (load:Load) => {
     if (load.publisherType !== 'کاربر جدید') return false;
@@ -1210,6 +1180,7 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
           '#search-results'
         );
       }
+      if (!refreshLoadCards()) return notify('به‌روزرسانی فهرست بارها انجام نشد. دوباره تلاش کنید.');
       setSearchSubmitted(true);
       window.scrollTo({top:0,behavior:'auto'});
     };
@@ -1359,6 +1330,7 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
       // Mark this search entry as results without creating a duplicate Home-like step.
       // Back from results returns directly to the previous app page.
       if (shouldUseBrowserHistory()) window.history.replaceState({ bbberahPage: 'search', bbberahGuard: true, bbberahSearchResults: true }, '', '#search-results');
+      if (!refreshLoadCards()) return notify('به‌روزرسانی فهرست بارها انجام نشد. دوباره تلاش کنید.');
       setSearchSubmitted(true);
     };
     const clearAll = () => {
