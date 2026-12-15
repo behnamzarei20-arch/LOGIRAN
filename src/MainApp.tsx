@@ -1834,21 +1834,24 @@ const ProfilePage = () => <div className="space-y-3">
         <ChevronLeft className="h-5 w-5 shrink-0 text-[#FB9817]"/>
       </button>
 
-      <div dir="rtl" className="fixed inset-x-0 z-[40] mx-auto grid max-w-lg grid-cols-3 gap-2 bg-white/95 px-4 py-2 shadow-[0_-6px_20px_rgba(15,23,42,0.10)] backdrop-blur" style={{bottom:'calc(72px + env(safe-area-inset-bottom))'}}>
-        <button type="button" onClick={()=>setSafetyInfoOpen(true)} className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-red-200 bg-red-50 px-1.5 py-2 text-xs font-black text-[#D00016]">
-          <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden="true"/>
-          <span className="whitespace-nowrap">نوت هشدار</span>
+      <div dir="rtl" className="fixed inset-x-0 z-[40] mx-auto max-w-lg space-y-2 px-4" style={{bottom:'calc(72px + env(safe-area-inset-bottom))'}}>
+        <section className="rounded-2xl border border-red-300 bg-red-50 p-3">
+          <div className="flex items-start gap-2">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#FB9817]"/>
+            <p className="text-sm font-black leading-6 text-[#D00016]">لوجیران مسئولیتی در مورد تعیین کرایه و پرداخت آن ندارد.</p>
+          </div>
+          <button type="button" onClick={()=>setSafetyInfoOpen(true)} className="mt-2 inline-flex items-center gap-1 text-sm font-black text-black underline underline-offset-4">بیشتر بدانید <ChevronDown className="h-4 w-4 text-[#FB9817]"/></button>
+        </section>
+
+        <button type="button" onClick={()=>{if(requireIdentityForContact(selected)) window.location.href=`tel:${selected.phone}`;}} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#F5A623] px-4 py-3 text-lg font-black text-slate-950 shadow-md shadow-amber-200/60 transition-colors hover:bg-amber-500 active:bg-amber-600">
+          <PhoneCall className="h-5 w-5" aria-hidden="true"/> تماس
         </button>
-        <button type="button" onClick={()=>{if(requireIdentityForContact(selected)) window.location.href=`tel:${selected.phone}`;}} className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl bg-[#F5A623] px-1.5 py-2 text-xs font-black text-slate-950 shadow-sm transition-colors hover:bg-amber-500 active:bg-amber-600">
-          <PhoneCall className="h-5 w-5 shrink-0" aria-hidden="true"/>
-          <span className="whitespace-nowrap">تماس</span>
-        </button>
-        <button type="button" disabled={selected.acceptOffers !== true} onClick={()=>requestOffer(selected)} className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl bg-[#032E5C] px-1.5 py-2 text-xs font-black text-white shadow-sm transition-colors hover:bg-[#064078] active:bg-[#021F3D] disabled:cursor-not-allowed disabled:opacity-50">
-          <svg className="h-5 w-5 shrink-0 text-[#FB9817]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <button type="button" disabled={selected.acceptOffers !== true} onClick={()=>requestOffer(selected)} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#032E5C] px-4 py-3 text-lg font-black text-white shadow-md transition-colors hover:bg-[#064078] active:bg-[#021F3D] disabled:cursor-not-allowed disabled:opacity-50">
+          <svg className="h-5 w-5 text-[#FB9817]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <rect x="3.5" y="5" width="17" height="14" rx="3" stroke="currentColor" strokeWidth="1.8"/>
             <circle cx="8" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="16" cy="12" r="1" fill="currentColor"/>
           </svg>
-          <span className="whitespace-nowrap">پیشنهاد قیمت</span>
+          پیشنهاد قیمت
         </button>
       </div>
 
@@ -1862,7 +1865,7 @@ const ProfilePage = () => <div className="space-y-3">
             </div>
           </div>
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-4 pb-6 text-sm leading-7 text-black">
-            <div className="rounded-xl border border-red-300 bg-red-50 px-3 py-1.5 font-black text-[#D00016]">لوجیران مسئولیتی در مورد تعیین کرایه و پرداخت آن ندارد. مبلغ، زمان و شیوه پرداخت را پیش از شروع حمل مستقیماً با صاحب بار توافق کنید.</div>
+            <div className="rounded-xl border border-red-300 bg-red-50 p-3 font-black text-[#D00016]">لوجیران مسئولیتی در مورد تعیین کرایه و پرداخت آن ندارد. مبلغ، زمان و شیوه پرداخت را پیش از شروع حمل مستقیماً با صاحب بار توافق کنید.</div>
             {[
               ['ShieldCheck','هویت طرف مقابل را بررسی کنید','پیش از توافق، اطلاعات تماس و هویت صاحب بار یا نماینده او را بررسی کنید. کدهای یک‌بارمصرف و اطلاعات ورود حساب خود را در اختیار دیگران نگذارید.'],
               ['Package','مشخصات محموله را تطبیق دهید','نوع کالا، وزن واقعی، بسته‌بندی، تعداد، شرایط نگهداری و مجازبودن حمل محموله را پیش از بارگیری بررسی کنید.'],
