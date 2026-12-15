@@ -1824,6 +1824,16 @@ const ProfilePage = () => <div className="space-y-3">
         </div>
       </section>
 
+      <div dir="rtl" className="w-full rounded-2xl border border-red-300 bg-red-50 px-3.5 py-2.5 text-right">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex min-w-0 items-start gap-2">
+            <span aria-hidden="true" className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-red-100 text-xs font-bold text-[#D00016]">!</span>
+            <p className="text-[12.5px] font-black leading-5 text-[#D00016]">لوجیران مسئولیتی در مورد تعیین کرایه و پرداخت آن ندارد. مبلغ، زمان و شیوه پرداخت را پیش از شروع حمل مستقیماً با صاحب بار توافق کنید.</p>
+          </div>
+          <button type="button" onClick={()=>setSafetyInfoOpen(true)} className="shrink-0 rounded-lg px-2 py-1 text-xs font-bold text-[#D00016] underline decoration-red-400 decoration-2 underline-offset-4 active:bg-red-100">بیشتر</button>
+        </div>
+      </div>
+
       <button type="button" onClick={()=>{if(publisherLoads.length)go('publisher-loads');}} disabled={!publisherLoads.length} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-right shadow-sm disabled:cursor-default" dir="rtl">
         <span className="flex min-w-0 items-center gap-2"><User className="h-5 w-5 shrink-0 text-[#FB9817]"/><span className="min-w-0"><b className="block text-sm font-black text-black">بارهای دیگر این اعلام‌کننده</b><span className="mt-1 block truncate text-xs font-medium text-black">{publisherSummary}</span></span></span>
         {publisherLoads.length>0 && <ChevronLeft className="h-5 w-5 shrink-0 text-[#FB9817]"/>}
@@ -1864,23 +1874,8 @@ const ProfilePage = () => <div className="space-y-3">
               <button type="button" onClick={()=>setSafetyInfoOpen(false)} aria-label="بستن" className="grid h-9 w-9 place-items-center rounded-xl bg-slate-100 text-[#FB9817]"><X className="h-5 w-5"/></button>
             </div>
           </div>
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-4 pb-6 text-sm leading-7 text-black">
-            <div className="rounded-xl border border-red-300 bg-red-50 p-3 font-black text-[#D00016]">لوجیران مسئولیتی در مورد تعیین کرایه و پرداخت آن ندارد. مبلغ، زمان و شیوه پرداخت را پیش از شروع حمل مستقیماً با صاحب بار توافق کنید.</div>
-            {[
-              ['ShieldCheck','هویت طرف مقابل را بررسی کنید','پیش از توافق، اطلاعات تماس و هویت صاحب بار یا نماینده او را بررسی کنید. کدهای یک‌بارمصرف و اطلاعات ورود حساب خود را در اختیار دیگران نگذارید.'],
-              ['Package','مشخصات محموله را تطبیق دهید','نوع کالا، وزن واقعی، بسته‌بندی، تعداد، شرایط نگهداری و مجازبودن حمل محموله را پیش از بارگیری بررسی کنید.'],
-              ['MapPin','مبدأ، مقصد و زمان‌بندی را قطعی کنید','نشانی دقیق بارگیری و تخلیه، مسئول تحویل، ساعت حضور، هزینه‌های جانبی و شرایط توقف یا معطلی را روشن کنید.'],
-              ['CircleDollarSign','کرایه و پرداخت را شفاف کنید','مبلغ نهایی، واحد کرایه، پیش‌پرداخت احتمالی، زمان تسویه و مدارک پرداخت را مستقیم و مکتوب با طرف معامله مشخص کنید. رسید یا تصویر واریز به‌تنهایی تضمین قطعی پرداخت نیست.'],
-              ['FileText','مدارک حمل را نگه دارید','اطلاعات بار، توافق‌ها، رسیدها، بارنامه و مدارک تحویل را تا پایان تسویه و رفع اختلاف احتمالی نگهداری کنید.'],
-              ['AlertTriangle','در شرایط مشکوک توقف کنید','در صورت مغایرت بار، درخواست غیرعادی برای پرداخت، فشار برای تصمیم فوری یا ابهام در هویت و مدارک، بارگیری را متوقف و موضوع را از مسیرهای رسمی پیگیری کنید.']
-            ].map(([iconName,heading,body])=>{
-              const Icon=iconName==='ShieldCheck'?ShieldCheck:iconName==='Package'?Package:iconName==='MapPin'?MapPin:iconName==='CircleDollarSign'?CircleDollarSign:iconName==='FileText'?FileText:AlertTriangle;
-              return <div key={heading} className="flex items-start gap-3">
-                <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-orange-50 text-[#FB9817]"><Icon className="h-5 w-5"/></span>
-                <div><b className="block text-black">{heading}</b><p>{body}</p></div>
-              </div>;
-            })}
-            <p className="border-t border-slate-100 pt-3 text-xs text-black">این موارد یادآوری‌های احتیاطی هستند و جایگزین بررسی اسناد، مقررات حمل‌ونقل یا مشاوره تخصصی نیستند.</p>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 pb-6 text-[13.5px] leading-7 text-black">
+            <p>پیش از پذیرش و بارگیری، هویت طرف مقابل و مشخصات محموله را بررسی کنید؛ مبدأ، مقصد، زمان‌بندی، کرایه و شیوه پرداخت را شفاف و ترجیحاً مکتوب توافق کنید. مدارک، توافق‌ها و رسیدها را نگه دارید. در صورت مغایرت بار، درخواست پرداخت غیرعادی یا ابهام در هویت و مدارک، بارگیری را متوقف کنید. لوجیران مسئول تعیین کرایه و پرداخت آن نیست.</p>
           </div>
         </section>
       </div>}
