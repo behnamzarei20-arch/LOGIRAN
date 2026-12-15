@@ -1,5 +1,5 @@
 import { createElement, useEffect, useMemo, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { dispatchBack, registerBackHandler } from '@/navigation/backManager';
@@ -1834,23 +1834,26 @@ const ProfilePage = () => <div className="space-y-3">
         <ChevronLeft className="h-5 w-5 shrink-0 text-[#FB9817]"/>
       </button>
 
-      <div dir="rtl" className="fixed inset-x-0 z-[40] mx-auto flex max-w-lg flex-col gap-2 bg-white/95 px-4 py-2 shadow-[0_-6px_20px_rgba(15,23,42,0.10)] backdrop-blur" style={{bottom:'calc(72px + env(safe-area-inset-bottom))'}}>
-        <button type="button" onClick={()=>setSafetyInfoOpen(true)} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-sm font-black text-[#D00016]">
-          <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden="true"/>
-          <span>نوت هشدار</span>
-        </button>
-        <button type="button" onClick={()=>{if(requireIdentityForContact(selected)) window.location.href=`tel:${selected.phone}`;}} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#F5A623] px-4 py-2 text-sm font-black text-slate-950 shadow-sm transition-colors hover:bg-amber-500 active:bg-amber-600">
-          <PhoneCall className="h-5 w-5 shrink-0" aria-hidden="true"/>
-          <span>تماس</span>
-        </button>
-        <button type="button" disabled={selected.acceptOffers !== true} onClick={()=>requestOffer(selected)} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#032E5C] px-4 py-2 text-sm font-black text-white shadow-sm transition-colors hover:bg-[#064078] active:bg-[#021F3D] disabled:cursor-not-allowed disabled:opacity-50">
-          <svg className="h-5 w-5 shrink-0 text-[#FB9817]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <rect x="3.5" y="5" width="17" height="14" rx="3" stroke="currentColor" strokeWidth="1.8"/>
-            <circle cx="8" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="16" cy="12" r="1" fill="currentColor"/>
-          </svg>
-          <span>پیشنهاد قیمت</span>
-        </button>
-      </div>
+      {createPortal(
+        <div dir="rtl" data-theme={effectiveDark ? "dark" : "light"} className={`fixed inset-x-0 z-[40] mx-auto flex max-w-lg flex-col gap-2 ${effectiveDark ? 'bg-gray-900/95' : 'bg-white/95'} px-4 py-2 shadow-[0_-6px_20px_rgba(15,23,42,0.10)] backdrop-blur`} style={{bottom:'calc(72px + env(safe-area-inset-bottom))'}}>
+          <button type="button" onClick={()=>setSafetyInfoOpen(true)} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-sm font-black text-[#D00016]">
+            <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden="true"/>
+            <span>نوت هشدار</span>
+          </button>
+          <button type="button" onClick={()=>{if(requireIdentityForContact(selected)) window.location.href=`tel:${selected.phone}`;}} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#F5A623] px-4 py-2 text-sm font-black text-slate-950 shadow-sm transition-colors hover:bg-amber-500 active:bg-amber-600">
+            <PhoneCall className="h-5 w-5 shrink-0" aria-hidden="true"/>
+            <span>تماس</span>
+          </button>
+          <button type="button" disabled={selected.acceptOffers !== true} onClick={()=>requestOffer(selected)} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#032E5C] px-4 py-2 text-sm font-black text-white shadow-sm transition-colors hover:bg-[#064078] active:bg-[#021F3D] disabled:cursor-not-allowed disabled:opacity-50">
+            <svg className="h-5 w-5 shrink-0 text-[#FB9817]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="3.5" y="5" width="17" height="14" rx="3" stroke="currentColor" strokeWidth="1.8"/>
+              <circle cx="8" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="16" cy="12" r="1" fill="currentColor"/>
+            </svg>
+            <span>پیشنهاد قیمت</span>
+          </button>
+        </div>,
+        document.body
+      )}
 
       {safetyInfoOpen && <div className="fixed inset-0 z-[60] bg-black/50" onMouseDown={event=>{if(event.target===event.currentTarget)setSafetyInfoOpen(false);}}>
         <section dir="rtl" role="dialog" aria-modal="true" aria-labelledby="cargo-safety-title" className="absolute inset-x-0 mx-auto flex max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl" style={{bottom:'calc(72px + env(safe-area-inset-bottom))',maxHeight:'calc(100dvh - 8rem)'}}>
