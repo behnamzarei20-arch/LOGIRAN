@@ -1777,7 +1777,7 @@ const ProfilePage = () => <div className="space-y-3">
     const publisherSummary = publisherLoads.length
       ? `${fa(publisherLoads.length)} بار فعال · ${publisherTypes.slice(0,2).join('، ')}${publisherTypes.length>2?' و موارد دیگر':''}`
       : 'این اعلام کننده بار دیگری ثبت نکرده است';
-    return <div className="space-y-3 pb-[calc(160px+env(safe-area-inset-bottom))]">
+    return <div className="space-y-3 pb-[calc(260px+env(safe-area-inset-bottom))]">
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="grid grid-cols-[minmax(0,1fr)_6.5rem_minmax(0,1fr)] items-center gap-2" dir="rtl">
           <div className="min-w-0 text-center">
