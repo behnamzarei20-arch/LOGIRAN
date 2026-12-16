@@ -282,7 +282,7 @@ export function MainApp() {
     if(error){console.error('Cargo search refresh failed:',error);return false;}
     setLoads((data||[]).map(cargoRowToLoad));
     return true;
-  };
+  }, []);
   const [loads, setLoads] = useState<Load[]>([]);
   useEffect(() => { void refreshLoadCards(); }, [refreshLoadCards]);
 
