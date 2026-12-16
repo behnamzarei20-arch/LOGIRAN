@@ -59,6 +59,24 @@ CREATE TABLE IF NOT EXISTS public.user_role_membership_events (
 );
 ALTER TABLE public.user_role_membership_events ENABLE ROW LEVEL SECURITY;
 
+-- Narrow bridge for SECURITY DEFINER routines owned by logiran_owner.
+-- The managed auth schema is not grantable by the project's postgres role.
+-- These wrappers remain owned by postgres and expose only request identity claims
+-- to the dedicated function owner; they perform no table reads or writes.
+CREATE OR REPLACE FUNCTION public.logiran_request_uid()
+RETURNS uuid
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $function$ SELECT auth.uid(); $function$;
+
+CREATE OR REPLACE FUNCTION public.logiran_request_jwt()
+RETURNS jsonb
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $function$ SELECT auth.jwt(); $function$;
+
+REVOKE ALL ON FUNCTION public.logiran_request_uid() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.logiran_request_jwt() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.logiran_request_uid(), public.logiran_request_jwt() TO logiran_owner;
+
 CREATE OR REPLACE FUNCTION public.has_active_role(p_role text)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
 AS $function$
@@ -66,7 +84,7 @@ AS $function$
     ELSE EXISTS (
       SELECT 1 FROM public.user_role_memberships AS m
       JOIN public.profiles AS p ON p.id = m.user_id
-      WHERE m.user_id = auth.uid() AND m.role = p_role
+      WHERE m.user_id = public.logiran_request_uid() AND m.role = p_role
         AND m.status = 'active' AND p.status = 'active'
     ) END;
 $function$;
@@ -80,7 +98,7 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $function$
 DECLARE v_membership_id uuid;
 BEGIN
-  IF COALESCE(auth.jwt()->>'role','') <> 'service_role' THEN RAISE EXCEPTION 'SERVICE_ROLE_REQUIRED' USING ERRCODE='42501'; END IF;
+  IF COALESCE(public.logiran_request_jwt()->>'role','') <> 'service_role' THEN RAISE EXCEPTION 'SERVICE_ROLE_REQUIRED' USING ERRCODE='42501'; END IF;
   IF p_user_id IS NULL OR NOT EXISTS(SELECT 1 FROM public.profiles WHERE id=p_user_id AND status='active') THEN
     RAISE EXCEPTION 'ACTIVE_PROFILE_REQUIRED' USING ERRCODE='42501';
   END IF;
@@ -100,11 +118,11 @@ GRANT EXECUTE ON FUNCTION public.bootstrap_admin(uuid) TO service_role;
 CREATE OR REPLACE FUNCTION public.ensure_profile(p_full_name text DEFAULT '')
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $function$
-DECLARE v_user_id uuid := auth.uid();
+DECLARE v_user_id uuid := public.logiran_request_uid();
 BEGIN
   IF v_user_id IS NULL THEN RAISE EXCEPTION 'AUTH_REQUIRED' USING ERRCODE = '28000'; END IF;
   INSERT INTO public.profiles (id, phone, full_name)
-  VALUES (v_user_id, auth.jwt() ->> 'phone', COALESCE(p_full_name, ''))
+  VALUES (v_user_id, public.logiran_request_jwt() ->> 'phone', COALESCE(p_full_name, ''))
   ON CONFLICT (id) DO NOTHING;
 END;
 $function$;
@@ -781,7 +799,7 @@ CREATE OR REPLACE FUNCTION public.register_vehicle(
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $function$
 DECLARE
-  v_actor uuid := auth.uid();
+  v_actor uuid := public.logiran_request_uid();
   v_vehicle_id uuid;
   v_payload_hash text;
   v_saved_hash text;
@@ -831,7 +849,7 @@ CREATE OR REPLACE FUNCTION public.review_vehicle(
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $function$
 DECLARE
-  v_actor uuid:=auth.uid();
+  v_actor uuid:=public.logiran_request_uid();
   v_vehicle public.vehicles%ROWTYPE;
 BEGIN
   IF v_actor IS NULL THEN RAISE EXCEPTION 'ADMIN_REQUIRED' USING ERRCODE='42501'; END IF;
@@ -1306,8 +1324,6 @@ BEGIN
     RAISE EXCEPTION 'LOGIRAN_OWNER_MUST_BE_NOLOGIN_NOBYPASSRLS';
   END IF;
 
-  GRANT USAGE ON SCHEMA auth TO logiran_owner;
-  GRANT EXECUTE ON FUNCTION auth.uid(), auth.jwt(), auth.role() TO logiran_owner;
   GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO logiran_owner;
   GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO logiran_owner;
   GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO logiran_owner;
