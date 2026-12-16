@@ -312,6 +312,8 @@ as $function$
 declare
   v_caller uuid := auth.uid();
   v_existing_event public.shipment_events%rowtype;
+  v_initial_cargo_id uuid;
+  v_cargo public.cargo%rowtype;
   v_shipment public.shipments%rowtype;
   v_target_status text;
 begin
@@ -348,11 +350,21 @@ begin
        and v_existing_event.actor_user_id = v_caller
        and v_existing_event.event_type = p_event_type
        and v_existing_event.expected_shipment_version = p_expected_version
+       and v_existing_event.client_sequence is not distinct from p_client_sequence
+       and v_existing_event.client_created_at is not distinct from p_client_created_at
        and v_existing_event.payload = p_payload then
+      -- Re-authorize before returning current shipment state; an event_id must
+      -- never become a side channel for another user's shipment status.
       select s.status, s.version
         into v_shipment.status, v_shipment.version
       from public.shipments as s
-      where s.id = p_shipment_id;
+      where s.id = p_shipment_id
+        and (s.shipper_id = v_caller or s.driver_id = v_caller);
+
+      if not found then
+        return query select 'FORBIDDEN'::text, null::uuid, null::text, null::bigint;
+        return;
+      end if;
 
       return query
         select 'DUPLICATE_IGNORED'::text,
@@ -367,6 +379,29 @@ begin
     return;
   end if;
 
+  -- Discover the parent cargo without locking, then acquire locks in the
+  -- canonical order shared with accept_offer: cargo first, shipment second.
+  select s.cargo_id
+    into v_initial_cargo_id
+  from public.shipments as s
+  where s.id = p_shipment_id;
+
+  if not found then
+    return query select 'SHIPMENT_NOT_FOUND'::text, null::uuid, null::text, null::bigint;
+    return;
+  end if;
+
+  select c.*
+    into v_cargo
+  from public.cargo as c
+  where c.id = v_initial_cargo_id
+  for update;
+
+  if not found then
+    return query select 'SHIPMENT_NOT_FOUND'::text, null::uuid, null::text, null::bigint;
+    return;
+  end if;
+
   select s.*
     into v_shipment
   from public.shipments as s
@@ -374,6 +409,12 @@ begin
   for update;
 
   if not found then
+    return query select 'SHIPMENT_NOT_FOUND'::text, null::uuid, null::text, null::bigint;
+    return;
+  end if;
+
+  if v_shipment.cargo_id <> v_cargo.id
+     or v_shipment.cargo_id <> v_initial_cargo_id then
     return query select 'SHIPMENT_NOT_FOUND'::text, null::uuid, null::text, null::bigint;
     return;
   end if;
@@ -424,10 +465,6 @@ begin
 
   else
     -- Includes all ordinary cancellation attempts after pickup/in-transit.
--- OPEN BUSINESS RULE: when an accepted shipment is cancelled before pickup,
--- this function currently leaves cargo.status = 'assigned'. Decide whether the
--- cargo must automatically return to 'open' (and whether rejected competing
--- offers stay rejected) before treating this implementation as execution-ready.
     return query
       select 'INVALID_TRANSITION'::text,
              v_shipment.id,
@@ -495,6 +532,31 @@ begin
   returning s.status, s.version
     into v_shipment.status, v_shipment.version;
 
+  -- Cancelling an accepted (not yet picked-up) shipment may release the cargo.
+  -- The cargo row is already locked before the shipment row, matching
+  -- accept_offer and serializing competing acceptance attempts.
+  -- Only reopen an assigned, still-valid cargo with no other active shipment.
+  -- Rejected competing offers deliberately remain rejected; drivers must submit
+  -- fresh offers after the cargo becomes open again.
+  if v_target_status = 'cancelled'
+     and v_shipment.status = 'cancelled' then
+    if not exists (
+      select 1
+      from public.shipments as other_s
+      where other_s.cargo_id = v_cargo.id
+        and other_s.id <> p_shipment_id
+        and other_s.status not in ('cancelled', 'completed')
+    ) then
+      update public.cargo as c
+      set status = 'open'
+      where c.id = v_cargo.id
+        and c.status = 'assigned'
+        and c.pickup_date >= pg_catalog.current_date;
+      -- If cargo is expired, inactive, or no longer assigned, leave it unchanged.
+      -- The cargo version trigger increments only when this status really changes.
+    end if;
+  end if;
+
   return query
     select 'APPLIED'::text,
            p_shipment_id,
@@ -531,11 +593,15 @@ commit;
 -- [ ] Test driver verification, active profile, vehicle ownership/status/type,
 --     weight and volume limits.
 -- [ ] Test rollback after each write in accept_offer.
--- [ ] Decide/implement cargo and competing-offer behavior when an accepted
---     shipment is cancelled before pickup; current function leaves cargo assigned.
+-- [ ] Test accepted cancellation: cargo reopens only when pickup_date is today/future,
+--     cargo remains assigned to no other active shipment, and no other active
+--     shipment exists; rejected offers remain rejected.
+-- [ ] Test expired/inactive cargo is not reopened and cargo version changes only
+--     when the status actually changes.
 -- [ ] Test same event_id + identical request => DUPLICATE_IGNORED.
--- [ ] Test same event_id + different shipment/actor/event_type/version/payload
---     => IDEMPOTENCY_KEY_REUSE.
+-- [ ] Test same event_id + any changed request parameter (shipment/actor/event_type/
+--     expected version/client sequence/client timestamp/payload) => IDEMPOTENCY_KEY_REUSE.
+-- [ ] Test duplicate response cannot reveal shipment status to a non-participant.
 -- [ ] Test same expected_version concurrent distinct events: at most one APPLIED.
 -- [ ] Test wrong actor, invalid transition, stale version, and cancellation
 --     after picked_up/in_transit.
