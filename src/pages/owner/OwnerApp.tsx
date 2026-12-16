@@ -25,7 +25,7 @@ const ownerLoadFromRow=(row:any,phone:string):OwnerLoad=>{
  const priceMode=row.price_mode==='تنی'?'تنی':'سرویسی';
  const loadMode=row.load_mode==='روباری'?'روباری':'دربستی';
  return {
-  id:String(row.id),title:String(row.title||''),from:String(row.origin_city||''),to:String(row.destination_city||''),
+  id:String(row.id),title:String(row.title||''),from:String(row.origin_city||''),to:String(row.destination_city||''),fromLocationId:'',toLocationId:'',
   type:String(row.title||row.cargo_type||'بار'),vehicle:vehicleLabelFromDb(String(row.required_vehicle_type||'any')),
   weight:Number(row.weight_kg||0),price:Number(priceMode==='تنی'?row.price_per_ton_toman:row.price_toman)||0,
   pickup:String(row.pickup_note||'زمان بارگیری با هماهنگی'),delivery:'با هماهنگی',
