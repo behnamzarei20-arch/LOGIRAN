@@ -526,8 +526,10 @@ begin
     where e.event_id = p_event_id;
 
     if not found then
-      raise exception 'event_id uniqueness conflict without a visible event row'
-        using errcode = '23505';
+      -- Fail closed if the conflicting row is not visible under the current
+      -- transaction snapshot; do not leak a raw unique_violation to the client.
+      return query select 'IDEMPOTENCY_KEY_REUSE'::text, null::uuid, null::text, null::bigint;
+      return;
     end if;
 
     if v_existing_event.shipment_id = p_shipment_id
