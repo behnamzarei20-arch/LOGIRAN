@@ -148,6 +148,14 @@ comment on column public.shipment_events.expected_shipment_version is
 -- 5) Restrict direct client writes to sensitive ledgers/state transitions.
 -- The corresponding authenticated RPCs must validate ownership, transition
 -- rules, expected version, and write event + shipment atomically before app use.
+-- Cargo creation/editing and offer creation are also routed through narrow RPCs
+-- so clients cannot set workflow status, commission, or routing metadata.
+drop policy if exists "cargo_insert_shipper" on public.cargo;
+drop policy if exists "cargo_update_own_or_admin" on public.cargo;
+drop policy if exists "cargo_delete_own_or_admin" on public.cargo;
+drop policy if exists "offers_insert_driver" on public.offers;
+revoke insert, update, delete on public.cargo from anon, authenticated;
+revoke insert, update, delete on public.offers from anon, authenticated;
 drop policy if exists "shipment_events_insert_participants" on public.shipment_events;
 drop policy if exists "shipments_insert_shipper" on public.shipments;
 drop policy if exists "shipments_update_participants_or_admin" on public.shipments;
@@ -165,6 +173,14 @@ revoke insert, update, delete on public.wallet_transactions from anon, authentic
 -- companion implementation before enabling production workflows.
 
 -- 6) Prevent users from changing privileged profile fields through table writes.
+-- Self-service profile/vehicle registration may be re-enabled later with narrow
+-- RPCs after server-side validation of ownership and submitted identifiers.
+drop policy if exists "driver_profiles_insert_own" on public.driver_profiles;
+drop policy if exists "shipper_profiles_insert_own" on public.shipper_profiles;
+drop policy if exists "vehicles_insert_own" on public.vehicles;
+revoke insert on public.driver_profiles from anon, authenticated;
+revoke insert on public.shipper_profiles from anon, authenticated;
+revoke insert on public.vehicles from anon, authenticated;
 drop policy if exists "profiles_update_own_or_admin" on public.profiles;
 create policy "profiles_update_own_safe_columns" on public.profiles
 for update to authenticated
@@ -260,7 +276,7 @@ commit;
 -- C) Make offer acceptance one transaction: lock cargo, validate offer/driver/
 --    vehicle, reject competing offers, create shipment, update cargo, and add
 --    initial event. The partial unique index is the final concurrency guard.
--- D) Decide whether client profile/vehicle INSERTs are exposed and add narrow
---    INSERT column grants/policies if required; this draft intentionally removes
---    self-insert of profiles and direct sensitive state writes.
+-- D) Implement validated RPCs for cargo create/edit, offer create, profile
+--    onboarding, and vehicle registration before restoring those app workflows;
+--    direct client INSERT/UPDATE/DELETE was intentionally revoked in this draft.
 -- E) Verify policies against real application queries and run Supabase advisors.
