@@ -241,6 +241,7 @@ BEGIN;
 SET LOCAL request.jwt.claim.sub = '10000000-0000-0000-0000-000000000004';
 SET LOCAL request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000004","role":"authenticated","phone":"+989444444444"}';
 SET LOCAL ROLE authenticated;
+SET LOCAL logiran.test_submission_id = :'submission_id';
 SELECT public.review_identity_verification(:'submission_id'::uuid, 'verified', 'CI review');
 DO $identity_review$
 BEGIN
@@ -249,7 +250,7 @@ BEGIN
     RAISE EXCEPTION 'DRIVER_VERIFICATION_STATUS_NOT_SYNCED';
   END IF;
   IF (SELECT count(*) FROM public.identity_verification_events
-      WHERE submission_id = :'submission_id'::uuid AND status_to IN ('pending', 'verified')) <> 2 THEN
+      WHERE submission_id = current_setting('logiran.test_submission_id')::uuid AND status_to IN ('pending', 'verified')) <> 2 THEN
     RAISE EXCEPTION 'IDENTITY_AUDIT_EVENTS_MISSING';
   END IF;
 END;
