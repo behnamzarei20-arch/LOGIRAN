@@ -41,37 +41,29 @@ type Load = {
 type GeoPoint = { lat:number; lon:number };
 type VehicleForm = { type:string; usage:string; feature:string; plate:string; model:string; year:string };
 
-const demoPublishedAt = Date.now();
-const seedLoads: Load[] = [
-  { id:'l1', title:'بار خشک تهران به مشهد', from:'تهران', to:'مشهد', type:'بار خشک', vehicle:'تریلی', weight:18000, price:24500000, pickup:'امروز، ۱۴:۳۰', delivery:'فردا، ۱۰:۰۰', status:'open', distance:18, routeDistance:900, description:'بار خشک بسته‌بندی‌شده؛ بارگیری در محل اعلام‌شده و تحویل طبق زمان‌بندی.', phone:'09120000001', publishedAt:demoPublishedAt - 8 * 60_000, isUrgent:true, publisherType:'باربری', publisherRating:4.8, rubari:true },
-  { id:'l2', title:'مواد غذایی کرج به اصفهان', from:'کرج', to:'اصفهان', type:'مواد غذایی', vehicle:'کامیون', weight:9000, price:12800000, pickup:'فردا، ۰۸:۰۰', delivery:'فردا، ۲۰:۰۰', status:'open', distance:42, routeDistance:445, description:'مواد غذایی بسته‌بندی‌شده؛ نیازمند حمل مناسب و تحویل در بازه تعیین‌شده.', phone:'09120000002', publishedAt:demoPublishedAt - 22 * 60_000, publisherType:'کاربر جدید', freeCall:true },
-  { id:'l3', title:'کالای تجاری تبریز به تهران', from:'تبریز', to:'تهران', type:'کالای تجاری', vehicle:'خاور', weight:4500, price:8600000, pickup:'فردا، ۱۱:۳۰', delivery:'پس‌فردا، ۰۹:۰۰', status:'open', distance:76, routeDistance:630, description:'کالای تجاری بسته‌بندی‌شده؛ جزئیات محموله هنگام هماهنگی حمل اعلام می‌شود.', phone:'09120000003', publishedAt:demoPublishedAt - 95 * 60_000, isUrgent:true, publisherType:'باربری', publisherRating:4.5 },
-  { id:'l4', title:'مصالح ساختمانی قم به تهران', from:'قم', to:'تهران', type:'ساختمانی', vehicle:'تریلی', weight:22000, price:16400000, pickup:'شنبه، ۰۷:۰۰', delivery:'شنبه، ۱۳:۰۰', status:'reserved', distance:96, routeDistance:148, description:'مصالح ساختمانی بسته‌بندی‌شده؛ هماهنگی بارگیری و تحویل طبق برنامه حمل.', phone:'09120000004', publishedAt:demoPublishedAt - 3 * 60 * 60_000, publisherType:'کاربر' },
-  { id:'l5', title:'بار کشاورزی رشت به قزوین', from:'رشت', to:'قزوین', type:'کشاورزی', vehicle:'کامیون', weight:7500, price:9700000, pickup:'شنبه، ۰۹:۰۰', delivery:'شنبه، ۱۶:۰۰', status:'open', distance:118, routeDistance:175, description:'بار کشاورزی بسته‌بندی‌شده؛ شرایط حمل و زمان تحویل هنگام هماهنگی اعلام می‌شود.', phone:'09120000005', publishedAt:demoPublishedAt - 18 * 60_000, isUrgent:true, rubari:true, freeCall:true },
-  { id:'l6', title:'تره بار شهر صنعتی البرز به قائمشهر', from:'شهر صنعتی البرز', to:'قائمشهر', type:'تره بار', vehicle:'کامیون', weight:2000, price:10000000, pickup:'امروز، ۱۰:۰۰', delivery:'امروز، ۱۸:۰۰', status:'open', distance:240, routeDistance:320, description:'نمونه بار برای نمایش ساختار کارت؛ مبدأ شهر صنعتی البرز از استان قزوین و مقصد قائمشهر از استان مازندران.', phone:'09120000006', publishedAt:demoPublishedAt - 2 * 60 * 60_000, publisherType:'باربری', publisherRating:4.7 },
-];
-const searchOnlyLoads: Load[] = [
-  { id:'s1', title:'بار خشک تهران به شیراز', from:'تهران', to:'شیراز', type:'بار خشک', vehicle:'تریلی', weight:17000, price:19800000, pickup:'امروز، ۱۵:۰۰', delivery:'فردا، ۱۱:۰۰', status:'open', distance:35, routeDistance:930, description:'بار خشک بسته‌بندی‌شده؛ بارگیری و تحویل طبق زمان‌بندی.', phone:'09121110001' },
-  { id:'s2', title:'مواد غذایی مشهد به تهران', from:'مشهد', to:'تهران', type:'مواد غذایی', vehicle:'کامیون', weight:10000, price:14200000, pickup:'فردا، ۰۷:۳۰', delivery:'فردا، ۲۱:۰۰', status:'open', distance:48, routeDistance:900, description:'مواد غذایی بسته‌بندی‌شده؛ نیازمند حمل مناسب.', phone:'09121110002' },
-  { id:'s3', title:'بار تجاری اصفهان به تبریز', from:'اصفهان', to:'تبریز', type:'کالای تجاری', vehicle:'خاور', weight:5200, price:9200000, pickup:'فردا، ۱۰:۰۰', delivery:'پس‌فردا، ۰۸:۳۰', status:'open', distance:62, routeDistance:1040, description:'کالای تجاری بسته‌بندی‌شده.', phone:'09121110003' },
-  { id:'s4', title:'مصالح ساختمانی کرج به قم', from:'کرج', to:'قم', type:'ساختمانی', vehicle:'تریلی', weight:21000, price:15100000, pickup:'شنبه، ۰۶:۳۰', delivery:'شنبه، ۱۳:۳۰', status:'open', distance:74, routeDistance:165, description:'مصالح ساختمانی بسته‌بندی‌شده.', phone:'09121110004' },
-  { id:'s5', title:'بار کشاورزی رشت به تهران', from:'رشت', to:'تهران', type:'کشاورزی', vehicle:'کامیون', weight:7800, price:10800000, pickup:'شنبه، ۰۹:۳۰', delivery:'شنبه، ۱۷:۰۰', status:'open', distance:88, routeDistance:330, description:'بار کشاورزی بسته‌بندی‌شده.', phone:'09121110005' },
-  { id:'s6', title:'تره بار اهواز به اصفهان', from:'اهواز', to:'اصفهان', type:'تره بار', vehicle:'کامیون', weight:12000, price:17600000, pickup:'یکشنبه، ۰۸:۰۰', delivery:'یکشنبه، ۲۰:۰۰', status:'open', distance:102, routeDistance:540, description:'تره بار با نیاز به حمل مناسب.', phone:'09121110006' },
-  { id:'s7', title:'بار صنعتی قزوین به مشهد', from:'قزوین', to:'مشهد', type:'بار صنعتی', vehicle:'تریلی', weight:19500, price:22400000, pickup:'یکشنبه، ۰۷:۰۰', delivery:'دوشنبه، ۱۰:۰۰', status:'open', distance:116, routeDistance:1070, description:'بار صنعتی بسته‌بندی‌شده.', phone:'09121110007' },
-  { id:'s8', title:'لوازم خانگی تهران به رشت', from:'تهران', to:'رشت', type:'لوازم خانگی', vehicle:'کامیون', weight:6800, price:11900000, pickup:'دوشنبه، ۰۹:۰۰', delivery:'دوشنبه، ۱۷:۳۰', status:'open', distance:128, routeDistance:330, description:'لوازم خانگی بسته‌بندی‌شده.', phone:'09121110008' },
-  { id:'s9', title:'بار بسته‌بندی شیراز به بندرعباس', from:'شیراز', to:'بندرعباس', type:'بار بسته‌بندی', vehicle:'تریلی', weight:16000, price:18700000, pickup:'دوشنبه، ۱۳:۰۰', delivery:'سه‌شنبه، ۰۹:۰۰', status:'open', distance:140, routeDistance:585, description:'بار بسته‌بندی‌شده برای حمل جاده‌ای.', phone:'09121110009' },
-  { id:'s10', title:'محصولات کشاورزی ساری به تهران', from:'ساری', to:'تهران', type:'کشاورزی', vehicle:'کامیون', weight:7300, price:10100000, pickup:'سه‌شنبه، ۰۸:۳۰', delivery:'سه‌شنبه، ۱۵:۳۰', status:'open', distance:155, routeDistance:270, description:'محصولات کشاورزی بسته‌بندی‌شده.', phone:'09121110010' },
-];
+const notificationItems: {id:string;message:string;date:string}[] = [];
 
-const notificationItems = [
-  { id:'new-load-tehran-mashhad', message:'بار جدید در مسیر تهران به مشهد ثبت شد.', date:'امروز' },
-  { id:'offer-pending-review', message:'پیشنهاد آزمایشی شما در انتظار بررسی است.', date:'دیروز' },
-  { id:'account-saved', message:'اطلاعات حساب شما با موفقیت ذخیره شد.', date:'دیروز' },
-];
 
 
 const money = (v:number) => new Intl.NumberFormat('fa-IR').format(v);
 const fa = (v:string|number) => String(v).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+const cargoRowToLoad = (row:any):Load => {
+  const vehicleLabels:Record<string,string>={trailer:'تریلی',truck_heavy:'کامیون',truck_medium:'تک',truck_light:'خاور',pickup:'نیسان و وانت',van:'نیسان و وانت',any:'همه خودروهای مجاز'};
+  const typeLabels:Record<string,string>={general:'عمومی',construction:'ساختمانی',food:'مواد غذایی',industrial:'صنعتی',agricultural:'کشاورزی',hazardous:'خطرناک',refrigerated:'یخچالی',vehicles:'خودرو',other:'سایر'};
+  const priceMode=row.price_mode==='تنی'?'تنی':'سرویسی';
+  const status:LoadStatus=row.status==='open'?'open':row.status==='assigned'?'reserved':'delivered';
+  return {
+    id:String(row.id),title:String(row.title||''),from:String(row.origin_city||''),to:String(row.destination_city||''),
+    type:typeLabels[String(row.cargo_type)]||'سایر',vehicle:vehicleLabels[String(row.required_vehicle_type)]||'خودروی مجاز',
+    weight:Number(row.weight_kg||0),price:Number(priceMode==='تنی'?row.price_per_ton_toman:row.price_toman)||0,
+    pickup:String(row.pickup_note||row.pickup_date||'با هماهنگی'),delivery:String(row.delivery_date||'با هماهنگی'),
+    status,distance:0,routeDistance:Number(row.road_distance_km||0),description:String(row.description||''),phone:'',
+    publishedAt:Date.parse(String(row.created_at))||Date.now(),isUrgent:Boolean(row.is_urgent),isNew:false,
+    publisherType:'صاحب کالا',rubari:row.load_mode==='روباری',barbari:row.load_mode==='دربستی',
+    freeCall:false,priceIndex:0,priceMode,acceptOffers:Boolean(row.accept_offers)
+  };
+};
+
 const loadPublishedTimestamp = (load:Load) => {
   if (typeof load.publishedAt === 'number') return load.publishedAt;
   if (typeof load.publishedAt === 'string') {
@@ -281,32 +273,18 @@ export function MainApp() {
   const pageRef = useRef<Page>('home');
   pageRef.current = page;
   const pageHistoryRef = useRef<Page[]>(['home']);
-  const refreshLoadCards = () => {
-    try {
-      const parsed = JSON.parse(window.localStorage.getItem('logiran-owner-loads-v1') || '[]');
-      if (!Array.isArray(parsed)) return false;
-      const ownerLoads = parsed.filter((load: any) => load && typeof load.id === 'string' && load.id.startsWith('owner-'));
-      setLoads(current => [...current.filter(load => !load.id.startsWith('owner-')), ...ownerLoads]);
-      return true;
-    } catch {
-      return false;
-    }
+  const refreshLoadCards = async (): Promise<boolean> => {
+    const {data,error}=await supabase.from('cargo')
+      .select('id,title,description,origin_city,destination_city,cargo_type,weight_kg,required_vehicle_type,pickup_date,delivery_date,price_toman,price_per_ton_toman,price_mode,load_mode,accept_offers,is_urgent,road_distance_km,created_at')
+      .eq('status','open')
+      .order('created_at',{ascending:false})
+      .limit(500);
+    if(error){console.error('Cargo search refresh failed:',error);return false;}
+    setLoads((data||[]).map(cargoRowToLoad));
+    return true;
   };
-  const demoPublicationAges = [3, 15, 30, 60, 120, 180, 240, 15, 30, 60, 120, 180, 240, 5, 45, 90];
-  const demoPriceIndexes = [72, 64, 83, 51, 76, 69, 58, 81, 62, 74, 68, 55, 77, 60, 88, 71];
-  const [loads, setLoads] = useState<Load[]>(() => {
-    const demo = [...seedLoads, ...searchOnlyLoads].map((load, index) => ({
-      ...load,
-      publishedAt: load.publishedAt ?? Date.now() - demoPublicationAges[index % demoPublicationAges.length] * 60_000,
-      priceIndex: load.priceIndex ?? demoPriceIndexes[index % demoPriceIndexes.length],
-      acceptOffers: load.acceptOffers ?? true,
-    }));
-    try {
-      const ownerLoads = JSON.parse(window.localStorage.getItem('logiran-owner-loads-v1') || '[]');
-      if (!Array.isArray(ownerLoads)) return demo;
-      return [...demo, ...ownerLoads.filter((load: any) => load && typeof load.id === 'string' && load.id.startsWith('owner-'))];
-    } catch { return demo; }
-  });
+  const [loads, setLoads] = useState<Load[]>([]);
+  useEffect(() => { void refreshLoadCards(); }, []);
 
   const isFirstNewUserAnnouncement = (load:Load) => {
     if (load.publisherType !== 'کاربر جدید') return false;
@@ -1198,7 +1176,7 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
           '#search-results'
         );
       }
-      if (!refreshLoadCards()) return notify('به‌روزرسانی فهرست بارها انجام نشد. دوباره تلاش کنید.');
+      if (!(await refreshLoadCards())) return notify('به‌روزرسانی فهرست بارها انجام نشد. دوباره تلاش کنید.');
       setSearchSubmitted(true);
       window.scrollTo({top:0,behavior:'auto'});
     };
@@ -1340,7 +1318,7 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
   };
 
   const SearchPage = () => {
-    const runSearch = () => {
+    const runSearch = async () => {
       const allDestinationsMode = destinationText === 'همه شهرها';
       if (!originText || (!destinationText && !allDestinationsMode)) return notify('لطفاً مبدأ/مقصد را انتخاب کن.');
       if (!origin) setOrigin(originText);
