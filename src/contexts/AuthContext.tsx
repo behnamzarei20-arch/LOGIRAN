@@ -163,7 +163,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const userId = session?.user.id;
     if (!userId) throw new Error('برای تغییر تصویر باید وارد حساب شوید.');
     const { error } = await supabase.from('profiles')
-      .update({ avatar_url: avatarUrl, updated_at: new Date().toISOString() })
+      .update({ avatar_url: avatarUrl })
       .eq('id', userId);
     if (error) throw error;
     await refreshProfile();
