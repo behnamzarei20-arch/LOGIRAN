@@ -63,19 +63,19 @@ ALTER TABLE public.user_role_membership_events ENABLE ROW LEVEL SECURITY;
 -- The managed auth schema is not grantable by the project's postgres role.
 -- These wrappers remain owned by postgres and expose only request identity claims
 -- to the dedicated function owner; they perform no table reads or writes.
-CREATE OR REPLACE FUNCTION auth.uid()
+CREATE OR REPLACE FUNCTION public.logiran_request_uid()
 RETURNS uuid
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
 AS $function$ SELECT auth.uid(); $function$;
 
-CREATE OR REPLACE FUNCTION auth.jwt()
+CREATE OR REPLACE FUNCTION public.logiran_request_jwt()
 RETURNS jsonb
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
 AS $function$ SELECT auth.jwt(); $function$;
 
-REVOKE ALL ON FUNCTION auth.uid() FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION auth.jwt() FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION auth.uid(), auth.jwt() TO logiran_owner;
+REVOKE ALL ON FUNCTION public.logiran_request_uid() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.logiran_request_jwt() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.logiran_request_uid(), public.logiran_request_jwt() TO logiran_owner;
 
 CREATE OR REPLACE FUNCTION public.has_active_role(p_role text)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
