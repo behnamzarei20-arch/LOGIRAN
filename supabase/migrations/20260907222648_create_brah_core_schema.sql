@@ -276,7 +276,7 @@ CREATE TABLE IF NOT EXISTS public.cargo (
   volume numeric(10,2),
   required_vehicle_type text CHECK (required_vehicle_type IN ('truck_light', 'truck_medium', 'truck_heavy', 'trailer', 'pickup', 'van', 'any')),
   loading_type text NOT NULL DEFAULT 'manual' CHECK (loading_type IN ('manual', 'forklift', 'crane', 'ramp')),
-  pickup_date date NOT NULL,
+  pickup_date date,
   delivery_date date,
   price_toman numeric(14,0) NOT NULL DEFAULT 0,
   commission_rate numeric(5,2) NOT NULL DEFAULT 0.00,
@@ -286,7 +286,13 @@ CREATE TABLE IF NOT EXISTS public.cargo (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   copied_from_cargo_id uuid REFERENCES public.cargo(id) ON DELETE RESTRICT,
-  road_distance_km numeric(8,2) CHECK (road_distance_km IS NULL OR road_distance_km >= 0)
+  road_distance_km numeric(8,2) CHECK (road_distance_km IS NULL OR road_distance_km >= 0),
+  pickup_note text,
+  load_mode text NOT NULL DEFAULT 'دربستی' CHECK (load_mode IN ('دربستی', 'روباری')),
+  price_mode text NOT NULL DEFAULT 'سرویسی' CHECK (price_mode IN ('سرویسی', 'تنی')),
+  price_per_ton_toman numeric(14,0) CHECK (price_per_ton_toman IS NULL OR price_per_ton_toman >= 0),
+  accept_offers boolean NOT NULL DEFAULT false,
+  is_urgent boolean NOT NULL DEFAULT false
 );
 
 ALTER TABLE public.cargo ENABLE ROW LEVEL SECURITY;
@@ -817,5 +823,135 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.transition_shipment(uuid, text, text, uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.transition_shipment(uuid, text, text, uuid) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.publish_cargo(
+  p_title text,
+  p_description text,
+  p_origin_city text,
+  p_destination_city text,
+  p_cargo_type text,
+  p_weight_kg numeric,
+  p_required_vehicle_type text,
+  p_loading_type text,
+  p_price_toman numeric,
+  p_price_per_ton_toman numeric,
+  p_road_distance_km numeric,
+  p_pickup_note text,
+  p_load_mode text,
+  p_price_mode text,
+  p_accept_offers boolean,
+  p_is_urgent boolean,
+  p_idempotency_key uuid
+) RETURNS uuid
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $function$
+DECLARE
+  v_actor uuid := auth.uid();
+  v_cargo_id uuid;
+  v_payload_hash text;
+  v_saved_hash text;
+  v_response jsonb;
+BEGIN
+  IF v_actor IS NULL OR NOT public.has_active_role('shipper') THEN
+    RAISE EXCEPTION 'ACTIVE_SHIPPER_ROLE_REQUIRED' USING ERRCODE = '42501';
+  END IF;
+  IF p_idempotency_key IS NULL THEN RAISE EXCEPTION 'IDEMPOTENCY_KEY_REQUIRED' USING ERRCODE = '22023'; END IF;
+  IF COALESCE(length(trim(p_title)), 0) = 0 OR COALESCE(length(trim(p_origin_city)), 0) = 0
+     OR COALESCE(length(trim(p_destination_city)), 0) = 0 THEN
+    RAISE EXCEPTION 'CARGO_FIELDS_REQUIRED' USING ERRCODE = '22023';
+  END IF;
+  IF trim(p_origin_city) = trim(p_destination_city) THEN RAISE EXCEPTION 'CARGO_ROUTE_INVALID' USING ERRCODE = '22023'; END IF;
+  IF p_cargo_type NOT IN ('general','construction','food','industrial','agricultural','hazardous','refrigerated','vehicles','other')
+     OR p_required_vehicle_type NOT IN ('truck_light','truck_medium','truck_heavy','trailer','pickup','van','any')
+     OR p_loading_type NOT IN ('manual','forklift','crane','ramp')
+     OR p_load_mode NOT IN ('دربستی','روباری') OR p_price_mode NOT IN ('سرویسی','تنی') THEN
+    RAISE EXCEPTION 'CARGO_ENUM_INVALID' USING ERRCODE = '22023';
+  END IF;
+  IF p_weight_kg IS NULL OR p_weight_kg < 0 OR p_road_distance_km IS NULL OR p_road_distance_km < 0 THEN
+    RAISE EXCEPTION 'CARGO_NUMERIC_INVALID' USING ERRCODE = '22023';
+  END IF;
+  IF (p_price_mode = 'سرویسی' AND COALESCE(p_price_toman,0) <= 0)
+     OR (p_price_mode = 'تنی' AND COALESCE(p_price_per_ton_toman,0) <= 0) THEN
+    RAISE EXCEPTION 'CARGO_PRICE_INVALID' USING ERRCODE = '22023';
+  END IF;
+
+  v_payload_hash := md5(concat_ws('|', p_title, p_origin_city, p_destination_city, p_cargo_type,
+    p_weight_kg::text, p_required_vehicle_type, p_price_toman::text, p_price_per_ton_toman::text,
+    p_road_distance_km::text, p_load_mode, p_price_mode, p_accept_offers::text, p_is_urgent::text,
+    COALESCE(p_description,''), COALESCE(p_pickup_note,'')));
+  INSERT INTO public.idempotency_records (actor_id, operation_name, idempotency_key, payload_hash)
+  VALUES (v_actor, 'publish_cargo', p_idempotency_key, v_payload_hash)
+  ON CONFLICT (actor_id, operation_name, idempotency_key) DO NOTHING;
+  IF NOT FOUND THEN
+    SELECT payload_hash, response INTO v_saved_hash, v_response FROM public.idempotency_records
+    WHERE actor_id=v_actor AND operation_name='publish_cargo' AND idempotency_key=p_idempotency_key FOR UPDATE;
+    IF v_saved_hash <> v_payload_hash THEN RAISE EXCEPTION 'IDEMPOTENCY_KEY_REUSE' USING ERRCODE = '22023'; END IF;
+    IF v_response IS NULL THEN RAISE EXCEPTION 'IDEMPOTENCY_IN_PROGRESS' USING ERRCODE = '40001'; END IF;
+    RETURN (v_response->>'cargo_id')::uuid;
+  END IF;
+
+  PERFORM 1 FROM public.user_role_memberships WHERE user_id=v_actor AND role='shipper' AND status='active' FOR UPDATE;
+  PERFORM 1 FROM public.profiles WHERE id=v_actor AND status='active' FOR UPDATE;
+  INSERT INTO public.cargo (
+    shipper_id,title,description,origin_city,destination_city,cargo_type,weight_kg,
+    required_vehicle_type,loading_type,pickup_date,price_toman,price_per_ton_toman,
+    road_distance_km,pickup_note,load_mode,price_mode,accept_offers,is_urgent,status
+  ) VALUES (
+    v_actor,trim(p_title),NULLIF(trim(COALESCE(p_description,'')),''),trim(p_origin_city),trim(p_destination_city),
+    p_cargo_type,p_weight_kg,p_required_vehicle_type,p_loading_type,NULL,
+    COALESCE(p_price_toman,0),p_price_per_ton_toman,p_road_distance_km,NULLIF(trim(COALESCE(p_pickup_note,'')),''),
+    p_load_mode,p_price_mode,COALESCE(p_accept_offers,false),COALESCE(p_is_urgent,false),'open'
+  ) RETURNING id INTO v_cargo_id;
+  v_response := jsonb_build_object('cargo_id',v_cargo_id);
+  UPDATE public.idempotency_records SET response=v_response
+  WHERE actor_id=v_actor AND operation_name='publish_cargo' AND idempotency_key=p_idempotency_key;
+  RETURN v_cargo_id;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.close_cargo(
+  p_cargo_id uuid,
+  p_reason text,
+  p_idempotency_key uuid
+) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $function$
+DECLARE
+  v_actor uuid := auth.uid();
+  v_payload_hash text;
+  v_saved_hash text;
+  v_response jsonb;
+BEGIN
+  IF v_actor IS NULL OR NOT public.has_active_role('shipper') THEN
+    RAISE EXCEPTION 'ACTIVE_SHIPPER_ROLE_REQUIRED' USING ERRCODE = '42501';
+  END IF;
+  IF p_idempotency_key IS NULL THEN RAISE EXCEPTION 'IDEMPOTENCY_KEY_REQUIRED' USING ERRCODE = '22023'; END IF;
+  IF COALESCE(length(trim(p_reason)),0)=0 THEN RAISE EXCEPTION 'CANCELLATION_REASON_REQUIRED' USING ERRCODE = '22023'; END IF;
+  v_payload_hash := md5(concat_ws('|',p_cargo_id::text,trim(p_reason)));
+  INSERT INTO public.idempotency_records(actor_id,operation_name,idempotency_key,payload_hash)
+  VALUES(v_actor,'close_cargo',p_idempotency_key,v_payload_hash)
+  ON CONFLICT(actor_id,operation_name,idempotency_key) DO NOTHING;
+  IF NOT FOUND THEN
+    SELECT payload_hash,response INTO v_saved_hash,v_response FROM public.idempotency_records
+    WHERE actor_id=v_actor AND operation_name='close_cargo' AND idempotency_key=p_idempotency_key FOR UPDATE;
+    IF v_saved_hash<>v_payload_hash THEN RAISE EXCEPTION 'IDEMPOTENCY_KEY_REUSE' USING ERRCODE='22023'; END IF;
+    IF v_response IS NULL THEN RAISE EXCEPTION 'IDEMPOTENCY_IN_PROGRESS' USING ERRCODE='40001'; END IF;
+    RETURN;
+  END IF;
+  PERFORM 1 FROM public.user_role_memberships WHERE user_id=v_actor AND role='shipper' AND status='active' FOR UPDATE;
+  PERFORM 1 FROM public.profiles WHERE id=v_actor AND status='active' FOR UPDATE;
+  UPDATE public.cargo SET status='cancelled'
+  WHERE id=p_cargo_id AND shipper_id=v_actor AND status='open'
+    AND NOT EXISTS (SELECT 1 FROM public.shipments s WHERE s.cargo_id=p_cargo_id);
+  IF NOT FOUND THEN RAISE EXCEPTION 'CARGO_NOT_CANCELLABLE' USING ERRCODE='42501'; END IF;
+  UPDATE public.idempotency_records SET response=jsonb_build_object('closed',true)
+  WHERE actor_id=v_actor AND operation_name='close_cargo' AND idempotency_key=p_idempotency_key;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.publish_cargo(text,text,text,text,text,numeric,text,text,numeric,numeric,numeric,text,text,text,boolean,boolean,uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.publish_cargo(text,text,text,text,text,numeric,text,text,numeric,numeric,numeric,text,text,text,boolean,boolean,uuid) TO authenticated;
+REVOKE ALL ON FUNCTION public.close_cargo(uuid,text,uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.close_cargo(uuid,text,uuid) TO authenticated;
 REVOKE INSERT, UPDATE, DELETE ON public.shipment_events FROM anon, authenticated;
 REVOKE INSERT, UPDATE, DELETE ON public.wallet_transactions FROM anon, authenticated;
