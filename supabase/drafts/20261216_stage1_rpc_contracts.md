@@ -262,6 +262,8 @@ This document is design-only. It does not create SQL functions, modify the datab
 
 ## 10. Independent multi-role membership and authorization contract
 
+> **Current implementation gap:** the companion `20261216_stage1_schema_hardening_draft.sql` and `20261216_stage1_rpc_implementations_draft.sql` have not yet been revised to this multi-role contract. They still rely on the legacy `profiles.role` field. Until the role-membership schema, helpers, RLS policies, and every affected RPC are reconciled with this section and reviewed, those SQL drafts are inconsistent with the approved authorization design and must not be executed or treated as accepted.
+
 ### Source of truth
 
 - `profiles` is an identity/contact/display profile only. Its legacy single-valued `role` column is not an authorization source and must not be used by any RLS policy, RPC, edge function, or client permission decision.
