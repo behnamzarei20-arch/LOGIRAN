@@ -809,5 +809,5 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.transition_shipment(uuid, text, text, uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.transition_shipment(uuid, text, text, uuid) TO authenticated;
-REVOKE UPDATE, DELETE ON public.shipment_events FROM anon, authenticated;
+REVOKE INSERT, UPDATE, DELETE ON public.shipment_events FROM anon, authenticated;
 REVOKE INSERT, UPDATE, DELETE ON public.wallet_transactions FROM anon, authenticated;
