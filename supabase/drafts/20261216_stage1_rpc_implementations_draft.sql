@@ -16,6 +16,8 @@
 --   * GPS/location is deliberately NOT read or used by either function.
 --
 -- Schema assumptions verified against the current draft files:
+--   Cargo pickup-date validity uses ((pg_catalog.now() AT TIME ZONE
+--   'Asia/Tehran')::date), independent of the PostgreSQL session timezone.
 --   public.cargo/offers/shipments have a bigint version column after hardening.
 --   public.shipment_events has event_id, owner_user_id, actor_user_id,
 --   expected_shipment_version, client_sequence, client_created_at,
@@ -56,6 +58,7 @@ declare
   v_shipment_id uuid;
   v_shipment_status text;
   v_shipment_version bigint;
+  v_inserted_event_id uuid;
   v_constraint_name text;
 begin
   if v_caller is null then
@@ -124,6 +127,12 @@ begin
 
   if v_cargo.status <> 'open' then
     return query select 'CARGO_NOT_OPEN'::text, null::uuid, v_cargo.status, v_cargo.version;
+    return;
+  end if;
+
+  -- Business dates use the fixed LOGIRAN timezone, never session timezone.
+  if v_cargo.pickup_date < ((pg_catalog.now() AT TIME ZONE 'Asia/Tehran')::date) then
+    return query select 'CARGO_PICKUP_DATE_PASSED'::text, null::uuid, v_cargo.status, v_cargo.version;
     return;
   end if;
 
@@ -504,7 +513,48 @@ begin
     pg_catalog.clock_timestamp(),
     p_expected_version,
     p_payload
-  );
+  )
+  on conflict (event_id) do nothing
+  returning id into v_inserted_event_id;
+
+  -- The advisory lock serializes this RPC's requests for the same key. The
+  -- unique index is the final guard against alternate/legacy writers. Resolve
+  -- that race explicitly instead of leaking SQLSTATE 23505.
+  if v_inserted_event_id is null then
+    select e.* into v_existing_event
+    from public.shipment_events as e
+    where e.event_id = p_event_id;
+
+    if not found then
+      raise exception 'event_id uniqueness conflict without a visible event row'
+        using errcode = '23505';
+    end if;
+
+    if v_existing_event.shipment_id = p_shipment_id
+       and v_existing_event.actor_user_id = v_caller
+       and v_existing_event.event_type = p_event_type
+       and v_existing_event.expected_shipment_version = p_expected_version
+       and v_existing_event.client_sequence is not distinct from p_client_sequence
+       and v_existing_event.client_created_at is not distinct from p_client_created_at
+       and v_existing_event.payload = p_payload then
+      select s.status, s.version into v_shipment.status, v_shipment.version
+      from public.shipments as s
+      where s.id = p_shipment_id
+        and (s.shipper_id = v_caller or s.driver_id = v_caller);
+
+      if not found then
+        return query select 'FORBIDDEN'::text, null::uuid, null::text, null::bigint;
+        return;
+      end if;
+
+      return query select 'DUPLICATE_IGNORED'::text, p_shipment_id,
+                          v_shipment.status, v_shipment.version;
+      return;
+    end if;
+
+    return query select 'IDEMPOTENCY_KEY_REUSE'::text, null::uuid, null::text, null::bigint;
+    return;
+  end if;
 
   update public.shipments as s
   set status = v_target_status,
@@ -551,7 +601,7 @@ begin
       set status = 'open'
       where c.id = v_cargo.id
         and c.status = 'assigned'
-        and c.pickup_date >= current_date;
+        and c.pickup_date >= ((pg_catalog.now() AT TIME ZONE 'Asia/Tehran')::date);
       -- If cargo is expired, inactive, or no longer assigned, leave it unchanged.
       -- The cargo version trigger increments only when this status really changes.
     end if;
@@ -593,11 +643,18 @@ commit;
 -- [ ] Test driver verification, active profile, vehicle ownership/status/type,
 --     weight and volume limits.
 -- [ ] Test rollback after each write in accept_offer.
--- [ ] Test accepted cancellation: cargo reopens only when pickup_date is today/future,
+-- [ ] Test accept_offer rejects past pickup_date using Asia/Tehran business date,
+--     including instants around UTC/Tehran midnight boundaries.
+-- [ ] Test accepted cancellation: cargo reopens only when pickup_date is today/future
+--     in Asia/Tehran,
 --     cargo remains assigned to no other active shipment, and no other active
 --     shipment exists; rejected offers remain rejected.
 -- [ ] Test expired/inactive cargo is not reopened and cargo version changes only
 --     when the status actually changes.
+-- [ ] Test two simultaneous identical requests with the same event_id: exactly one
+--     applies and the other returns DUPLICATE_IGNORED without SQLSTATE 23505.
+-- [ ] Test simultaneous reuse of the same event_id with different request data:
+--     one applies and the other returns IDEMPOTENCY_KEY_REUSE without SQLSTATE 23505.
 -- [ ] Test same event_id + identical request => DUPLICATE_IGNORED.
 -- [ ] Test same event_id + any changed request parameter (shipment/actor/event_type/
 --     expected version/client sequence/client timestamp/payload) => IDEMPOTENCY_KEY_REUSE.
@@ -606,6 +663,8 @@ commit;
 -- [ ] Test wrong actor, invalid transition, stale version, and cancellation
 --     after picked_up/in_transit.
 -- [ ] Test that payload/GPS fields cannot affect status or delivery confirmation.
+-- [ ] Inject failures after event insert, after shipment update, and during cargo
+--     reopen; verify shipment_events, shipments, and cargo all roll back together.
 -- [ ] Test version trigger increments exactly once per applied transition.
 -- [ ] Test all privilege/RLS behavior with pgTAP; no production DB query or
 --     execution is authorized by this draft.
