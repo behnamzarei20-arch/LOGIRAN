@@ -996,8 +996,7 @@ BEGIN
   IF v_cargo.shipper_id<>v_actor THEN RAISE EXCEPTION 'CARGO_OWNER_REQUIRED' USING ERRCODE='42501'; END IF;
   IF v_cargo.status<>'open' OR v_offer.status<>'pending' THEN RAISE EXCEPTION 'OFFER_NOT_ACCEPTABLE' USING ERRCODE='22023'; END IF;
   IF NOT public.has_active_role('shipper') THEN RAISE EXCEPTION 'ACTIVE_SHIPPER_ROLE_REQUIRED' USING ERRCODE='42501'; END IF;
-  IF NOT EXISTS(SELECT 1 FROM public.user_role_memberships WHERE user_id=v_offer.driver_id AND role='driver' AND status='active')
-     OR false THEN
+  IF NOT EXISTS(SELECT 1 FROM public.user_role_memberships WHERE user_id=v_offer.driver_id AND role='driver' AND status='active') THEN
     RAISE EXCEPTION 'DRIVER_NOT_ELIGIBLE' USING ERRCODE='42501';
   END IF;
   SELECT * INTO v_vehicle FROM public.vehicles
