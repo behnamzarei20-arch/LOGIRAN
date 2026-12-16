@@ -130,7 +130,7 @@ BEGIN
     RAISE EXCEPTION 'SERVICE_ROLE_REQUIRED' USING ERRCODE = '42501';
   END IF;
 
-  IF p_user_id IS NULL OR p_user_role NOT IN ('driver', 'shipper') THEN
+  IF p_user_id IS NULL OR p_user_role IS NULL OR p_user_role NOT IN ('driver', 'shipper') THEN
     RAISE EXCEPTION 'IDENTITY_SUBMISSION_INVALID' USING ERRCODE = '22023';
   END IF;
 
@@ -204,7 +204,7 @@ BEGIN
   IF v_actor IS NULL OR NOT public.has_active_role('admin') THEN
     RAISE EXCEPTION 'ADMIN_REQUIRED' USING ERRCODE = '42501';
   END IF;
-  IF p_status NOT IN ('needs_correction', 'verified', 'rejected') THEN
+  IF p_status IS NULL OR p_status NOT IN ('needs_correction', 'verified', 'rejected') THEN
     RAISE EXCEPTION 'INVALID_REVIEW_STATUS' USING ERRCODE = '22023';
   END IF;
 
