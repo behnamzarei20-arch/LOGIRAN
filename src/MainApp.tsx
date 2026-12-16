@@ -434,13 +434,19 @@ const [contactHistory, setContactHistory] = useState<Array<{loadId:string; statu
   const [confirmAction, setConfirmAction] = useState<null | 'cancel-offer'>(null);
   const [termsAccepted, setTermsAccepted] = useState(() => window.localStorage.getItem('bbberah_terms_accepted_v1') === '1');
   const [offerSuccess, setOfferSuccess] = useState(false);
-  const [myOffers, setMyOffers] = useState<Array<{loadId:string; price:number; at:number; status:'pending'|'accepted'|'rejected'}>>(() => {
-    try {
-      const v=JSON.parse(window.localStorage.getItem('bbberah_my_offers_v1') || '[]');
-      return Array.isArray(v) ? v.map((x:any) => ({...x, status:x?.status==='accepted'||x?.status==='rejected' ? x.status : 'pending'})) : [];
-    } catch { return []; }
-  });
-  useEffect(() => { window.localStorage.setItem('bbberah_my_offers_v1', JSON.stringify(myOffers)); }, [myOffers]);
+  const [myOffers, setMyOffers] = useState<Array<{loadId:string; price:number; at:number; status:'pending'|'accepted'|'rejected'}>>([]);
+  useEffect(() => {
+    if(!profile?.id){setMyOffers([]);return;}
+    let active=true;
+    void supabase.from('offers').select('cargo_id,offered_price_toman,status,created_at')
+      .eq('driver_id',profile.id).order('created_at',{ascending:false})
+      .then(({data,error})=>{
+        if(!active)return;
+        if(error){console.error('Driver offers load failed:',error);return;}
+        setMyOffers((data||[]).map(row=>({loadId:String(row.cargo_id),price:Number(row.offered_price_toman)||0,at:Date.parse(String(row.created_at))||Date.now(),status:row.status==='accepted'?'accepted':row.status==='rejected'?'rejected':'pending'})));
+      });
+    return()=>{active=false;};
+  },[profile?.id]);
   useEffect(() => {
     window.localStorage.setItem('bbberah_terms_accepted_v1', termsAccepted ? '1' : '0');
   }, [termsAccepted]);
@@ -965,20 +971,33 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
     setOfferPrice(String(nextPrice));
   };
 
-  const submitOffer = () => {
+  const submitOffer = async () => {
     if (actionBusy) return;
     const n = Number(offerPrice.replace(/,/g,''));
     if (!termsAccepted) return notify('ابتدا قوانین و مقررات لوجیران را مطالعه و تأیید کنید.');
-    if (!session) return notify('برای ثبت پیشنهاد ابتدا به لوجیران متصل شوید.');
-    if (!Number.isFinite(n) || n < 0) return notify('مبلغ پیشنهاد نامعتبر است.');
-    setActionBusy(true);
-    setTimeout(()=>setActionBusy(false),500);
-    if (selected && myOffers.some(o => o.loadId === selected.id)) {
+    if (!session || !profile?.id) return notify('برای ثبت پیشنهاد ابتدا وارد حساب شوید.');
+    if (!selected) return notify('بار انتخاب‌شده معتبر نیست.');
+    if (!Number.isFinite(n) || n <= 0) return notify('مبلغ پیشنهاد نامعتبر است.');
+    if (myOffers.some(o => o.loadId === selected.id)) {
       setOfferOpen(false); setOfferDragY(0);
       return notify('برای این بار قبلاً پیشنهاد ارسال شده است. امکان ارسال یا ویرایش دوباره وجود ندارد.');
     }
-    if (selected) setMyOffers(prev => [...prev, { loadId: selected.id, price: n, at: Date.now(), status:'pending' }]);
-    setOfferOpen(false); setOfferDragY(0); setOfferSuccess(true); notify('پیشنهاد شما با موفقیت ارسال شد.');
+    setActionBusy(true);
+    try {
+      const { error } = await supabase.rpc('create_offer', {
+        p_cargo_id: selected.id,
+        p_offered_price_toman: n,
+        p_message: null,
+        p_idempotency_key: crypto.randomUUID(),
+      });
+      if (error) { notify(error.message || 'ثبت پیشنهاد انجام نشد.'); return; }
+      setMyOffers(prev => [...prev, { loadId: selected.id, price: n, at: Date.now(), status:'pending' }]);
+      setOfferOpen(false); setOfferDragY(0); setOfferSuccess(true); notify('پیشنهاد شما در سامانه ثبت شد.');
+    } catch {
+      notify('ارتباط با سامانه برای ثبت پیشنهاد برقرار نشد.');
+    } finally {
+      setActionBusy(false);
+    }
   };
 
 
