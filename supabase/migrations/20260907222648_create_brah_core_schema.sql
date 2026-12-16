@@ -809,7 +809,7 @@ BEGIN
   IF p_idempotency_key IS NULL THEN RAISE EXCEPTION 'IDEMPOTENCY_KEY_REQUIRED' USING ERRCODE='22023'; END IF;
   IF COALESCE(length(trim(p_plate_number)),0)=0 OR p_vehicle_type NOT IN ('truck_light','truck_medium','truck_heavy','trailer','pickup','van')
      OR p_capacity_kg IS NULL OR p_capacity_kg<=0 THEN RAISE EXCEPTION 'VEHICLE_FIELDS_INVALID' USING ERRCODE='22023'; END IF;
-  v_payload_hash:=md5(concat_ws('|',trim(p_plate_number),p_vehicle_type,p_capacity_kg::text,p_length_m::text,p_width_m::text,p_height_m::text));
+  v_payload_hash:=md5(jsonb_build_object('plate_number',trim(p_plate_number),'vehicle_type',p_vehicle_type,'capacity_kg',p_capacity_kg,'length_m',p_length_m,'width_m',p_width_m,'height_m',p_height_m)::text);
   INSERT INTO public.idempotency_records(actor_id,operation_name,idempotency_key,payload_hash)
   VALUES(v_actor,'register_vehicle',p_idempotency_key,v_payload_hash)
   ON CONFLICT(actor_id,operation_name,idempotency_key) DO NOTHING;
@@ -901,7 +901,7 @@ BEGIN
   IF p_offered_price_toman IS NULL OR p_offered_price_toman<=0 THEN RAISE EXCEPTION 'OFFER_PRICE_INVALID' USING ERRCODE='22023'; END IF;
   SELECT * INTO v_cargo FROM public.cargo WHERE id=p_cargo_id;
   IF NOT FOUND THEN RAISE EXCEPTION 'CARGO_NOT_FOUND' USING ERRCODE='P0002'; END IF;
-  v_payload_hash:=md5(concat_ws('|',p_cargo_id::text,p_offered_price_toman::text,COALESCE(p_message,'')));
+  v_payload_hash:=md5(jsonb_build_object('cargo_id',p_cargo_id,'offered_price_toman',p_offered_price_toman,'message',p_message)::text);
   INSERT INTO public.idempotency_records(actor_id,operation_name,idempotency_key,payload_hash)
   VALUES(v_actor,'create_offer',p_idempotency_key,v_payload_hash)
   ON CONFLICT(actor_id,operation_name,idempotency_key) DO NOTHING;
@@ -978,7 +978,7 @@ BEGIN
 
   SELECT * INTO v_offer FROM public.offers WHERE id=p_offer_id;
   IF NOT FOUND THEN RAISE EXCEPTION 'OFFER_NOT_FOUND' USING ERRCODE='P0002'; END IF;
-  v_payload_hash:=md5(concat_ws('|',p_offer_id::text));
+  v_payload_hash:=md5(jsonb_build_object('offer_id',p_offer_id)::text);
   INSERT INTO public.idempotency_records(actor_id,operation_name,idempotency_key,payload_hash)
   VALUES(v_actor,'accept_offer',p_idempotency_key,v_payload_hash)
   ON CONFLICT(actor_id,operation_name,idempotency_key) DO NOTHING;
@@ -1079,7 +1079,7 @@ BEGIN
     RAISE EXCEPTION 'INVALID_SHIPMENT_STATUS' USING ERRCODE = '22023';
   END IF;
 
-  v_payload_hash := md5(concat_ws('|', p_shipment_id::text, p_new_status, COALESCE(p_note, '')));
+  v_payload_hash := md5(jsonb_build_object('shipment_id',p_shipment_id,'new_status',p_new_status,'note',p_note)::text);
   INSERT INTO public.idempotency_records (actor_id, operation_name, idempotency_key, payload_hash)
   VALUES (v_actor, 'transition_shipment', p_idempotency_key, v_payload_hash)
   ON CONFLICT (actor_id, operation_name, idempotency_key) DO NOTHING;
@@ -1236,10 +1236,15 @@ BEGIN
     RAISE EXCEPTION 'CARGO_PRICE_INVALID' USING ERRCODE = '22023';
   END IF;
 
-  v_payload_hash := md5(concat_ws('|', p_title, p_origin_city, p_destination_city, p_cargo_type,
-    p_weight_kg::text, p_required_vehicle_type, p_price_toman::text, p_price_per_ton_toman::text,
-    p_road_distance_km::text, p_load_mode, p_price_mode, p_accept_offers::text, p_is_urgent::text,
-    COALESCE(p_description,''), COALESCE(p_pickup_note,'')));
+  v_payload_hash := md5(jsonb_build_object(
+    'title',p_title,'description',p_description,'origin_city',p_origin_city,
+    'destination_city',p_destination_city,'cargo_type',p_cargo_type,'weight_kg',p_weight_kg,
+    'required_vehicle_type',p_required_vehicle_type,'loading_type',p_loading_type,
+    'price_toman',p_price_toman,'price_per_ton_toman',p_price_per_ton_toman,
+    'road_distance_km',p_road_distance_km,'pickup_note',p_pickup_note,
+    'load_mode',p_load_mode,'price_mode',p_price_mode,
+    'accept_offers',p_accept_offers,'is_urgent',p_is_urgent
+  )::text);
   INSERT INTO public.idempotency_records (actor_id, operation_name, idempotency_key, payload_hash)
   VALUES (v_actor, 'publish_cargo', p_idempotency_key, v_payload_hash)
   ON CONFLICT (actor_id, operation_name, idempotency_key) DO NOTHING;
@@ -1294,7 +1299,7 @@ BEGIN
   END IF;
   IF p_idempotency_key IS NULL THEN RAISE EXCEPTION 'IDEMPOTENCY_KEY_REQUIRED' USING ERRCODE = '22023'; END IF;
   IF COALESCE(length(trim(p_reason)),0)=0 THEN RAISE EXCEPTION 'CANCELLATION_REASON_REQUIRED' USING ERRCODE = '22023'; END IF;
-  v_payload_hash := md5(concat_ws('|',p_cargo_id::text,trim(p_reason)));
+  v_payload_hash := md5(jsonb_build_object('cargo_id',p_cargo_id,'reason',trim(p_reason))::text);
   INSERT INTO public.idempotency_records(actor_id,operation_name,idempotency_key,payload_hash)
   VALUES(v_actor,'close_cargo',p_idempotency_key,v_payload_hash)
   ON CONFLICT(actor_id,operation_name,idempotency_key) DO NOTHING;
