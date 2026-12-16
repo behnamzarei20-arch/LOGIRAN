@@ -1232,6 +1232,7 @@ BEGIN
   WHERE id=p_cargo_id AND shipper_id=v_actor AND status='open'
     AND NOT EXISTS (SELECT 1 FROM public.shipments s WHERE s.cargo_id=p_cargo_id);
   IF NOT FOUND THEN RAISE EXCEPTION 'CARGO_NOT_CANCELLABLE' USING ERRCODE='42501'; END IF;
+  UPDATE public.offers SET status='rejected' WHERE cargo_id=p_cargo_id AND status='pending';
   UPDATE public.idempotency_records SET response=jsonb_build_object('closed',true)
   WHERE actor_id=v_actor AND operation_name='close_cargo' AND idempotency_key=p_idempotency_key;
 END;
