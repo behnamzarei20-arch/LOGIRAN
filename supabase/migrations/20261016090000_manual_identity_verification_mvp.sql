@@ -10,7 +10,7 @@
 
 CREATE TABLE IF NOT EXISTS public.identity_verification_submissions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
   user_role text NOT NULL CHECK (user_role IN ('driver', 'shipper')),
   status text NOT NULL DEFAULT 'pending'
     CHECK (status IN ('pending', 'needs_correction', 'verified', 'rejected')),
@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS public.identity_verification_submissions (
   reviewer_note text,
   submitted_at timestamptz NOT NULL DEFAULT now(),
   reviewed_at timestamptz,
-  reviewed_by uuid REFERENCES public.profiles(id) ON DELETE SET NULL,
+  reviewed_by uuid REFERENCES public.profiles(id) ON DELETE RESTRICT,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT identity_verification_review_consistency CHECK (
@@ -61,12 +61,9 @@ CREATE POLICY "identity_verification_select_own_or_admin"
 
 -- Intentionally no INSERT/UPDATE policy for regular users:
 -- client-supplied "verified" values must never be trusted.
-DROP POLICY IF EXISTS "identity_verification_admin_update" ON public.identity_verification_submissions;
-CREATE POLICY "identity_verification_admin_update"
-  ON public.identity_verification_submissions
-  FOR UPDATE TO authenticated
-  USING (public.is_admin())
-  WITH CHECK (public.is_admin());
+-- Authenticated clients can only read their own submissions. All writes are server-side.
+REVOKE ALL ON public.identity_verification_submissions FROM anon, authenticated;
+GRANT SELECT ON public.identity_verification_submissions TO authenticated;
 
 DROP TRIGGER IF EXISTS identity_verification_updated_at ON public.identity_verification_submissions;
 CREATE TRIGGER identity_verification_updated_at
@@ -76,11 +73,11 @@ CREATE TRIGGER identity_verification_updated_at
 -- Status-change audit trail; never copies the national ID, images, or private notes.
 CREATE TABLE IF NOT EXISTS public.identity_verification_events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  submission_id uuid NOT NULL REFERENCES public.identity_verification_submissions(id) ON DELETE CASCADE,
-  user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  submission_id uuid NOT NULL REFERENCES public.identity_verification_submissions(id) ON DELETE RESTRICT,
+  user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
   status_from text,
   status_to text NOT NULL CHECK (status_to IN ('pending', 'needs_correction', 'verified', 'rejected')),
-  actor_id uuid REFERENCES public.profiles(id) ON DELETE SET NULL,
+  actor_id uuid REFERENCES public.profiles(id) ON DELETE RESTRICT,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
@@ -99,7 +96,7 @@ CREATE OR REPLACE FUNCTION public.audit_identity_verification_status()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = ''
 AS $$
 BEGIN
   IF TG_OP = 'INSERT' OR NEW.status IS DISTINCT FROM OLD.status THEN
@@ -110,7 +107,7 @@ BEGIN
       NEW.user_id,
       CASE WHEN TG_OP = 'INSERT' THEN NULL ELSE OLD.status END,
       NEW.status,
-      COALESCE(NEW.reviewed_by, auth.uid())
+      auth.uid()
     );
   END IF;
   RETURN NEW;
@@ -122,42 +119,48 @@ CREATE TRIGGER identity_verification_status_audit
   AFTER INSERT OR UPDATE OF status ON public.identity_verification_submissions
   FOR EACH ROW EXECUTE FUNCTION public.audit_identity_verification_status();
 
--- Private storage for identity documents. Expected object paths:
--- <auth.uid()>/<submission-id>/identity-document.<ext>
--- <auth.uid()>/<submission-id>/face-photo.<ext>
-INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-VALUES (
-  'identity-documents',
-  'identity-documents',
-  false,
-  10485760,
-  ARRAY['image/jpeg', 'image/png', 'image/webp']
-)
-ON CONFLICT (id) DO UPDATE SET
-  public = false,
-  file_size_limit = 10485760,
-  allowed_mime_types = ARRAY['image/jpeg', 'image/png', 'image/webp'];
+-- Storage bucket creation and object-policy provisioning are intentionally not
+-- attempted from this database migration: the connected postgres role is not
+-- the owner of storage.objects/buckets. Provision the private bucket and scoped
+-- upload/read policies through a privileged Supabase Storage API deployment.
 
-DROP POLICY IF EXISTS "identity_docs_upload_own_folder" ON storage.objects;
-CREATE POLICY "identity_docs_upload_own_folder"
-  ON storage.objects
-  FOR INSERT TO authenticated
-  WITH CHECK (
-    bucket_id = 'identity-documents'
-    AND (storage.foldername(name))[1] = auth.uid()::text
-  );
+CREATE OR REPLACE FUNCTION public.review_identity_verification(
+  p_submission_id uuid,
+  p_status text,
+  p_reviewer_note text DEFAULT NULL
+) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $function$
+DECLARE
+  v_actor uuid := auth.uid();
+  v_submission public.identity_verification_submissions%ROWTYPE;
+BEGIN
+  IF v_actor IS NULL OR NOT public.has_active_role('admin') THEN
+    RAISE EXCEPTION 'ADMIN_REQUIRED' USING ERRCODE = '42501';
+  END IF;
+  IF p_status NOT IN ('needs_correction', 'verified', 'rejected') THEN
+    RAISE EXCEPTION 'INVALID_REVIEW_STATUS' USING ERRCODE = '22023';
+  END IF;
+  SELECT * INTO v_submission
+  FROM public.identity_verification_submissions
+  WHERE id = p_submission_id
+  FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'SUBMISSION_NOT_FOUND' USING ERRCODE = 'P0002'; END IF;
+  IF v_submission.status NOT IN ('pending', 'needs_correction') THEN
+    RAISE EXCEPTION 'SUBMISSION_NOT_REVIEWABLE' USING ERRCODE = '22023';
+  END IF;
+  UPDATE public.identity_verification_submissions
+  SET status = p_status,
+      reviewer_note = p_reviewer_note,
+      reviewed_at = now(),
+      reviewed_by = v_actor,
+      updated_at = now()
+  WHERE id = p_submission_id;
+END;
+$function$;
 
-DROP POLICY IF EXISTS "identity_docs_read_owner_or_admin" ON storage.objects;
-CREATE POLICY "identity_docs_read_owner_or_admin"
-  ON storage.objects
-  FOR SELECT TO authenticated
-  USING (
-    bucket_id = 'identity-documents'
-    AND (
-      (storage.foldername(name))[1] = auth.uid()::text
-      OR public.is_admin()
-    )
-  );
+REVOKE ALL ON FUNCTION public.review_identity_verification(uuid, text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.review_identity_verification(uuid, text, text) TO authenticated;
 
--- Deliberately no public bucket or public read policy. Client-side/demo statuses
--- are not proof of identity; the application must consume server-authorized status.
+REVOKE INSERT, UPDATE, DELETE ON public.identity_verification_events FROM anon, authenticated;
+GRANT SELECT ON public.identity_verification_events TO authenticated;
