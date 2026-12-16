@@ -183,7 +183,7 @@ export interface Shipment {
   shipper_id: string;
   driver_id: string;
   offer_id: string | null;
-  vehicle_id: string | null;
+  vehicle_id: string;
   agreed_price_toman: number;
   commission_rate: number;
   commission_amount: number;
