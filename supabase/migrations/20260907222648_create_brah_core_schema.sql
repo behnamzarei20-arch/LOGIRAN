@@ -797,7 +797,11 @@ BEGIN
     WHERE actor_id=v_actor AND operation_name='register_vehicle' AND idempotency_key=p_idempotency_key FOR UPDATE;
     IF v_saved_hash<>v_payload_hash THEN RAISE EXCEPTION 'IDEMPOTENCY_KEY_REUSE' USING ERRCODE='22023'; END IF;
     IF v_response IS NULL THEN RAISE EXCEPTION 'IDEMPOTENCY_IN_PROGRESS' USING ERRCODE='40001'; END IF;
-    RETURN (v_response->>'vehicle_id')::uuid;
+    v_vehicle_id := (v_response->>'vehicle_id')::uuid;
+    IF NOT public.has_active_role('driver') OR NOT EXISTS(SELECT 1 FROM public.vehicles WHERE id=v_vehicle_id AND driver_id=v_actor) THEN
+      RAISE EXCEPTION 'IDEMPOTENCY_REPLAY_FORBIDDEN' USING ERRCODE='42501';
+    END IF;
+    RETURN v_vehicle_id;
   END IF;
   PERFORM 1 FROM public.user_role_memberships WHERE user_id=v_actor AND role='driver' AND status='active' FOR UPDATE;
   PERFORM 1 FROM public.profiles WHERE id=v_actor FOR UPDATE;
@@ -872,7 +876,11 @@ BEGIN
     WHERE actor_id=v_actor AND operation_name='create_offer' AND idempotency_key=p_idempotency_key FOR UPDATE;
     IF v_saved_hash<>v_payload_hash THEN RAISE EXCEPTION 'IDEMPOTENCY_KEY_REUSE' USING ERRCODE='22023'; END IF;
     IF v_response IS NULL THEN RAISE EXCEPTION 'IDEMPOTENCY_IN_PROGRESS' USING ERRCODE='40001'; END IF;
-    RETURN (v_response->>'offer_id')::uuid;
+    v_offer_id := (v_response->>'offer_id')::uuid;
+    IF NOT public.has_active_role('driver') OR NOT EXISTS(SELECT 1 FROM public.offers WHERE id=v_offer_id AND driver_id=v_actor) THEN
+      RAISE EXCEPTION 'IDEMPOTENCY_REPLAY_FORBIDDEN' USING ERRCODE='42501';
+    END IF;
+    RETURN v_offer_id;
   END IF;
   PERFORM 1 FROM public.user_role_memberships WHERE user_id=v_actor AND role='driver' AND status='active' FOR UPDATE;
   PERFORM 1 FROM public.profiles WHERE id=v_actor FOR UPDATE;
@@ -936,7 +944,11 @@ BEGIN
     WHERE actor_id=v_actor AND operation_name='accept_offer' AND idempotency_key=p_idempotency_key FOR UPDATE;
     IF v_saved_hash<>v_payload_hash THEN RAISE EXCEPTION 'IDEMPOTENCY_KEY_REUSE' USING ERRCODE='22023'; END IF;
     IF v_response IS NULL THEN RAISE EXCEPTION 'IDEMPOTENCY_IN_PROGRESS' USING ERRCODE='40001'; END IF;
-    RETURN (v_response->>'shipment_id')::uuid;
+    v_shipment_id := (v_response->>'shipment_id')::uuid;
+    IF NOT public.has_active_role('shipper') OR NOT EXISTS(
+      SELECT 1 FROM public.shipments WHERE id=v_shipment_id AND shipper_id=v_actor
+    ) THEN RAISE EXCEPTION 'IDEMPOTENCY_REPLAY_FORBIDDEN' USING ERRCODE='42501'; END IF;
+    RETURN v_shipment_id;
   END IF;
 
   PERFORM 1 FROM public.user_role_memberships
@@ -1033,6 +1045,14 @@ BEGIN
     FOR UPDATE;
     IF v_saved_hash <> v_payload_hash THEN RAISE EXCEPTION 'IDEMPOTENCY_KEY_REUSE' USING ERRCODE = '22023'; END IF;
     IF v_response IS NULL THEN RAISE EXCEPTION 'IDEMPOTENCY_IN_PROGRESS' USING ERRCODE = '40001'; END IF;
+    SELECT * INTO v_shipment FROM public.shipments WHERE id=p_shipment_id;
+    IF NOT FOUND OR (v_actor NOT IN (v_shipment.shipper_id,v_shipment.driver_id) AND NOT public.is_admin()) THEN
+      RAISE EXCEPTION 'IDEMPOTENCY_REPLAY_FORBIDDEN' USING ERRCODE='42501';
+    END IF;
+    IF NOT public.is_admin() AND (
+      (v_actor=v_shipment.shipper_id AND NOT public.has_active_role('shipper')) OR
+      (v_actor=v_shipment.driver_id AND NOT public.has_active_role('driver'))
+    ) THEN RAISE EXCEPTION 'IDEMPOTENCY_REPLAY_FORBIDDEN' USING ERRCODE='42501'; END IF;
     RETURN v_response;
   END IF;
 
@@ -1183,7 +1203,11 @@ BEGIN
     WHERE actor_id=v_actor AND operation_name='publish_cargo' AND idempotency_key=p_idempotency_key FOR UPDATE;
     IF v_saved_hash <> v_payload_hash THEN RAISE EXCEPTION 'IDEMPOTENCY_KEY_REUSE' USING ERRCODE = '22023'; END IF;
     IF v_response IS NULL THEN RAISE EXCEPTION 'IDEMPOTENCY_IN_PROGRESS' USING ERRCODE = '40001'; END IF;
-    RETURN (v_response->>'cargo_id')::uuid;
+    v_cargo_id := (v_response->>'cargo_id')::uuid;
+    IF NOT public.has_active_role('shipper') OR NOT EXISTS(SELECT 1 FROM public.cargo WHERE id=v_cargo_id AND shipper_id=v_actor) THEN
+      RAISE EXCEPTION 'IDEMPOTENCY_REPLAY_FORBIDDEN' USING ERRCODE='42501';
+    END IF;
+    RETURN v_cargo_id;
   END IF;
 
   PERFORM 1 FROM public.user_role_memberships WHERE user_id=v_actor AND role='shipper' AND status='active' FOR UPDATE;
@@ -1234,6 +1258,9 @@ BEGIN
     WHERE actor_id=v_actor AND operation_name='close_cargo' AND idempotency_key=p_idempotency_key FOR UPDATE;
     IF v_saved_hash<>v_payload_hash THEN RAISE EXCEPTION 'IDEMPOTENCY_KEY_REUSE' USING ERRCODE='22023'; END IF;
     IF v_response IS NULL THEN RAISE EXCEPTION 'IDEMPOTENCY_IN_PROGRESS' USING ERRCODE='40001'; END IF;
+    IF NOT public.has_active_role('shipper') OR NOT EXISTS(SELECT 1 FROM public.cargo WHERE id=p_cargo_id AND shipper_id=v_actor) THEN
+      RAISE EXCEPTION 'IDEMPOTENCY_REPLAY_FORBIDDEN' USING ERRCODE='42501';
+    END IF;
     RETURN;
   END IF;
   PERFORM 1 FROM public.user_role_memberships WHERE user_id=v_actor AND role='shipper' AND status='active' FOR UPDATE;
