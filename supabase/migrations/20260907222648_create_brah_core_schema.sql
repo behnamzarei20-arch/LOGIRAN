@@ -912,7 +912,9 @@ BEGIN
   PERFORM 1 FROM public.profiles WHERE id=v_actor FOR UPDATE;
   IF NOT EXISTS(SELECT 1 FROM public.user_role_memberships WHERE user_id=v_actor AND role='driver' AND status='active')
      OR NOT EXISTS(SELECT 1 FROM public.profiles WHERE id=v_actor AND status='active') THEN RAISE EXCEPTION 'ACTIVE_DRIVER_ROLE_REQUIRED' USING ERRCODE='42501'; END IF;
-  IF NOT EXISTS(SELECT 1 FROM public.driver_profiles WHERE user_id=v_actor AND verification_status='verified') THEN
+  PERFORM 1 FROM public.driver_profiles
+  WHERE user_id=v_actor AND verification_status='verified' FOR UPDATE;
+  IF NOT FOUND THEN
     RAISE EXCEPTION 'DRIVER_VERIFICATION_REQUIRED' USING ERRCODE='42501';
   END IF;
   SELECT * INTO v_vehicle FROM public.vehicles
@@ -923,6 +925,13 @@ BEGIN
   IF NOT FOUND THEN RAISE EXCEPTION 'ELIGIBLE_ACTIVE_VEHICLE_REQUIRED' USING ERRCODE='42501'; END IF;
   SELECT * INTO v_cargo FROM public.cargo WHERE id=p_cargo_id FOR UPDATE;
   IF v_cargo.status<>'open' OR NOT v_cargo.accept_offers THEN RAISE EXCEPTION 'CARGO_NOT_ACCEPTING_OFFERS' USING ERRCODE='42501'; END IF;
+  IF v_cargo.required_vehicle_type IS NOT NULL AND v_cargo.required_vehicle_type<>'any'
+     AND v_vehicle.vehicle_type<>v_cargo.required_vehicle_type THEN
+    RAISE EXCEPTION 'VEHICLE_TYPE_MISMATCH' USING ERRCODE='42501';
+  END IF;
+  IF v_cargo.weight_kg>0 AND v_vehicle.capacity_kg<v_cargo.weight_kg THEN
+    RAISE EXCEPTION 'VEHICLE_CAPACITY_INSUFFICIENT' USING ERRCODE='42501';
+  END IF;
   IF EXISTS(SELECT 1 FROM public.offers WHERE cargo_id=p_cargo_id AND driver_id=v_actor) THEN
     RAISE EXCEPTION 'OFFER_ALREADY_EXISTS' USING ERRCODE='23505';
   END IF;
