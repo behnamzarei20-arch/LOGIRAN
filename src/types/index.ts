@@ -96,7 +96,8 @@ export type WalletTransactionType =
 
 export interface Profile {
   id: string;
-  /** @deprecated Legacy display field only. Never use for authorization; use server-managed UserRoleMembership records. */\n  role: UserRole;
+  /** @deprecated Legacy display field only. Never use for authorization; use server-managed UserRoleMembership records. */
+  role: UserRole;
   phone: string | null;
   full_name: string;
   avatar_url: string | null;
