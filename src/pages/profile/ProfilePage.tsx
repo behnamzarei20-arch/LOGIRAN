@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { registerBackHandler } from '@/navigation/backManager';
 import { ArrowRight, CarFront, Moon, ShieldCheck, Sun, User, WalletCards, Settings2, CheckCircle2, Headphones, FileText, LogOut, Phone, MessageCircle, Instagram } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { readDemoVerificationStatus } from '@/features/verification/verificationStatus';
+import type { IdentityVerificationStatus } from '@/features/verification/verificationStatus';
+import { supabase } from '@/lib/supabase';
 
 type VehicleData={vehicleType:string;bodyType:string;bodyFeature:string;p1:string;letter:string;p2:string;iran:string};
 type Props={onBack:()=>void}; type Section='home'|'user'|'vehicle'|'wallet'|'transactions'|'identity'|'settings'|'support'|'invite'|'rules'; type VehicleStep='type'|'body'|'feature'|'plate';
@@ -10,13 +11,30 @@ const VEHICLES=['تریلی','جفت','تک','کامیونت و خاور','وا�
 const en=(v:string)=>v.replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))); const fa=(v:string)=>v.replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[Number(d)]||d); const PLATE_LETTERS=['ج','د','س','ص','ب','ط','ع','ق','ک','ل','م','ن','و','ه','ی'];
 function loadVehicle(id?:string):VehicleData{try{return JSON.parse(localStorage.getItem(`bbberah-fleet-${id}`)||'null')||{vehicleType:'',bodyType:'',bodyFeature:'',p1:'',letter:'',p2:'',iran:''}}catch{return{vehicleType:'',bodyType:'',bodyFeature:'',p1:'',letter:'',p2:'',iran:''}}}
 export function ProfilePage({onBack}:Props){
- const{profile,signOut}=useAuth(); const[section,setSection]=useState<Section>('home'); const[showLogoutConfirm,setShowLogoutConfirm]=useState(false); const[settingsOpen,setSettingsOpen]=useState(false); const[vehicleStep,setVehicleStep]=useState<VehicleStep>('type'); const[theme,setTheme]=useState<'system'|'light'|'dark'>(()=>(localStorage.getItem('bbberah-theme') as any)||'system'); const[draftTheme,setDraftTheme]=useState<'system'|'light'|'dark'>(()=>(localStorage.getItem('bbberah-theme') as any)||'system'); const[vehicle,setVehicle]=useState(()=>loadVehicle(profile?.id)); const[saved,setSaved]=useState(''); const[plateEntryOpen,setPlateEntryOpen]=useState(false); const[plateField,setPlateField]=useState<'p1'|'letter'|'p2'|'iran'>('p1');
+ const{profile,signOut}=useAuth(); const[verificationStatus,setVerificationStatus]=useState<IdentityVerificationStatus>('unverified'); const[section,setSection]=useState<Section>('home'); const[showLogoutConfirm,setShowLogoutConfirm]=useState(false); const[settingsOpen,setSettingsOpen]=useState(false); const[vehicleStep,setVehicleStep]=useState<VehicleStep>('type'); const[theme,setTheme]=useState<'system'|'light'|'dark'>(()=>(localStorage.getItem('bbberah-theme') as any)||'system'); const[draftTheme,setDraftTheme]=useState<'system'|'light'|'dark'>(()=>(localStorage.getItem('bbberah-theme') as any)||'system'); const[vehicle,setVehicle]=useState(()=>loadVehicle(profile?.id)); const[saved,setSaved]=useState(''); const[plateEntryOpen,setPlateEntryOpen]=useState(false); const[plateField,setPlateField]=useState<'p1'|'letter'|'p2'|'iran'>('p1');
  useEffect(()=>{document.documentElement.classList.toggle('dark',theme==='dark');localStorage.setItem('bbberah-theme',theme)},[theme]);
  const handleProfileBack=useCallback(()=>{if(settingsOpen){setSettingsOpen(false);setDraftTheme(theme);return true}if(showLogoutConfirm){setShowLogoutConfirm(false);return true}if(plateEntryOpen){setPlateEntryOpen(false);return true}if(section==='vehicle'){if(vehicleStep==='type')setSection('home');else if(vehicleStep==='body')setVehicleStep('type');else if(vehicleStep==='feature')setVehicleStep('body');else setVehicleStep(vehicle.bodyType&&['روباز','مسقف'].includes(vehicle.bodyType)?'feature':'body');return true}if(section!=='home'){setSection('home');return true}onBack();return true},[settingsOpen,theme,showLogoutConfirm,plateEntryOpen,section,vehicleStep,vehicle.bodyType,onBack]);
  useEffect(()=>registerBackHandler(handleProfileBack,50),[handleProfileBack]);
  const saveVehicle=()=>{if(vehicle.p1.length!==2||!PLATE_LETTERS.includes(vehicle.letter)||vehicle.p2.length!==3||vehicle.iran.length!==2){setSaved('لطفاً همه بخش‌های پلاک را کامل کنید.');setTimeout(()=>setSaved(''),2600);return}localStorage.setItem(`bbberah-fleet-${profile?.id}`,JSON.stringify(vehicle));setSaved('مشخصات خودرو ذخیره شد.');setTimeout(()=>setSaved(''),2200)};
  const cards=[{key:'user' as Section,title:'اطلاعات کاربری'},{key:'vehicle' as Section,title:'خودروی من'},{key:'wallet' as Section,title:'کیف پول'},{key:'transactions' as Section,title:'تراکنش‌ها'},{key:'identity' as Section,title:'احراز هویت'},{key:'settings' as Section,title:'تنظیمات'},{key:'support' as Section,title:'پشتیبانی'},{key:'invite' as Section,title:'دعوت از دوستان'},{key:'rules' as Section,title:'قوانین و مقررات'}];
- const verificationStatus=readDemoVerificationStatus(profile?.id);
+ useEffect(()=>{
+  if(!profile?.id){setVerificationStatus('unverified');return}
+  let active=true;
+  void supabase.from('identity_verification_submissions')
+   .select('status')
+   .eq('user_id',profile.id)
+   .eq('user_role','driver')
+   .order('submitted_at',{ascending:false})
+   .limit(1)
+   .maybeSingle()
+   .then(({data,error})=>{
+    if(!active)return;
+    if(error){console.error('Identity verification status load failed:',error);setVerificationStatus('unverified');return}
+    const status=data?.status;
+    setVerificationStatus(status==='pending'||status==='needs_correction'||status==='verified'||status==='rejected'?status:'unverified');
+   });
+  return()=>{active=false};
+ },[profile?.id]);
  const verificationLabel=({unverified:'تأیید نشده',pending:'در انتظار بررسی',needs_correction:'نیازمند اصلاح',verified:'تأیید شده',rejected:'رد شده'} as const)[verificationStatus];
  const homeItems=[
   {key:'user' as Section,icon:User,title:'اطلاعات کاربری',status:profile?.full_name&&profile?.phone?'ثبت شده':'نیازمند تکمیل'},
