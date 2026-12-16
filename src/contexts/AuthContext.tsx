@@ -11,7 +11,7 @@ interface AuthContextValue {
   requestOtp: (phone: string) => Promise<{ error: string | null }>;
   verifyOtp: (phone: string, token: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
-  refreshProfile: () => Promise<void>;
+  refreshProfile: (userId?: string) => Promise<void>;
   updateAvatar: (avatarUrl: string | null) => Promise<void>;
 }
 
@@ -36,8 +36,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [activeRoles, setActiveRoles] = useState<UserRole[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const refreshProfile = useCallback(async () => {
-    const userId = session?.user.id;
+  const refreshProfile = useCallback(async (userIdOverride?: string) => {
+    const userId = userIdOverride ?? session?.user.id;
     if (!userId) {
       setProfile(null);
       setActiveRoles([]);
@@ -145,11 +145,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { error: roleError } = await supabase.rpc('request_role_membership', { p_role: requestedRole });
       if (roleError) return { error: `ورود انجام شد اما فعال‌سازی نقش کامل نشد: ${roleError.message}` };
       setSession(data.session);
+      await refreshProfile(data.session.user.id);
       return { error: null };
     } catch (error) {
       return { error: messageOf(error) };
     }
-  }, []);
+  }, [refreshProfile]);
 
   const signOut = useCallback(async () => {
     const { error } = await supabase.auth.signOut();
