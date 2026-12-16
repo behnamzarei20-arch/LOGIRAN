@@ -150,13 +150,16 @@ BEGIN
     RAISE EXCEPTION 'IDENTITY_OBJECT_PATH_INVALID' USING ERRCODE = '42501';
   END IF;
 
-  IF NOT EXISTS (
-    SELECT 1 FROM public.user_role_memberships
-    WHERE user_id = p_user_id AND role = p_user_role AND status = 'active'
-  ) OR NOT EXISTS (
-    SELECT 1 FROM public.profiles
-    WHERE id = p_user_id AND status = 'active'
-  ) THEN
+  PERFORM 1 FROM public.user_role_memberships
+  WHERE user_id = p_user_id AND role = p_user_role AND status = 'active'
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'ACTIVE_ROLE_REQUIRED' USING ERRCODE = '42501';
+  END IF;
+  PERFORM 1 FROM public.profiles
+  WHERE id = p_user_id AND status = 'active'
+  FOR UPDATE;
+  IF NOT FOUND THEN
     RAISE EXCEPTION 'ACTIVE_ROLE_REQUIRED' USING ERRCODE = '42501';
   END IF;
 
