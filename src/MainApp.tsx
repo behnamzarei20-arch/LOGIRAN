@@ -17,7 +17,8 @@ import { Card, CardBody } from '@/components/ui/Card';
 import { useAuth } from '@/contexts/AuthContext';
 import { iranLocations } from '@/data/iranLocations';
 import { iranDistanceLocations } from '@/data/iranDistanceLocations';
-import { readDemoVerificationStatus, writeDemoVerificationStatus, type IdentityVerificationStatus } from '@/features/verification/verificationStatus';
+import type { IdentityVerificationStatus } from '@/features/verification/verificationStatus';
+import { supabase } from '@/lib/supabase';
 
 // Web/PWA and iOS WebView use browser history; Android uses the native Back event.
 const shouldUseBrowserHistory = () => !Capacitor.isNativePlatform() || Capacitor.getPlatform() === 'ios';
@@ -408,12 +409,29 @@ const [walletTransactions] = useState<Array<{id:string; type:'increase'|'decreas
   } catch { return []; }
 });
 const [selectedSubscriptionPlan, setSelectedSubscriptionPlan] = useState<'monthly'|'two-month'|'three-month'>('monthly');
-const [identityStatus, setIdentityStatus] = useState<IdentityVerificationStatus>(() => readDemoVerificationStatus(profile?.id));
+const [identityStatus, setIdentityStatus] = useState<IdentityVerificationStatus>('unverified');
 const identityVerified = identityStatus === 'verified';
 const identityPending = identityStatus === 'pending';
 const identityRejected = identityStatus === 'needs_correction' || identityStatus === 'rejected';
 const [showIdentityGate, setShowIdentityGate] = useState(false);
-useEffect(() => { writeDemoVerificationStatus(profile?.id, identityStatus); }, [profile?.id, identityStatus]);
+useEffect(() => {
+  if (!profile?.id) { setIdentityStatus('unverified'); return; }
+  let active = true;
+  void supabase.from('identity_verification_submissions')
+    .select('status')
+    .eq('user_id', profile.id)
+    .eq('user_role', 'driver')
+    .order('submitted_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+    .then(({ data, error }) => {
+      if (!active) return;
+      if (error) { console.error('Identity verification status load failed:', error); setIdentityStatus('unverified'); return; }
+      const status = data?.status;
+      setIdentityStatus(status === 'pending' || status === 'needs_correction' || status === 'verified' || status === 'rejected' ? status : 'unverified');
+    });
+  return () => { active = false; };
+}, [profile?.id]);
 const [reportedLoadIds, setReportedLoadIds] = useState<string[]>(() => { try { const v=JSON.parse(window.localStorage.getItem('bbberah_reported_load_ids_v1') || '[]'); return Array.isArray(v) ? v.filter((x:any)=>typeof x==='string') : []; } catch { return []; } });
 const [shipmentHistory, setShipmentHistory] = useState<Array<{loadId:string; outcome:'carried'|'withdrawn'; commission:number; scoreChange:number; at:number}>>(() => {
   try {
