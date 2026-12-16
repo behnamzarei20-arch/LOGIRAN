@@ -743,7 +743,7 @@ CREATE POLICY "commission_settings_insert_admin" ON public.commission_settings F
 -- Supabase no longer auto-grants Data API access to newly-created public tables.
 -- Explicitly grant only the read access required by the owner and driver apps;
 -- row visibility remains constrained by the table RLS policies below.
-GRANT SELECT ON public.cargo, public.offers TO authenticated;
+GRANT SELECT ON public.cargo, public.offers, public.shipments, public.shipment_events, public.notifications TO authenticated;
 REVOKE INSERT, UPDATE, DELETE ON public.cargo FROM anon, authenticated;
 REVOKE INSERT, UPDATE, DELETE ON public.offers FROM anon, authenticated;
 REVOKE INSERT, UPDATE, DELETE ON public.shipments FROM anon, authenticated;
