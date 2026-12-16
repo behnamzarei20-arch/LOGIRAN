@@ -201,7 +201,19 @@ DECLARE
   v_actor uuid := auth.uid();
   v_submission public.identity_verification_submissions%ROWTYPE;
 BEGIN
-  IF v_actor IS NULL OR NOT public.has_active_role('admin') THEN
+  IF v_actor IS NULL THEN
+    RAISE EXCEPTION 'ADMIN_REQUIRED' USING ERRCODE = '42501';
+  END IF;
+  PERFORM 1 FROM public.user_role_memberships
+  WHERE user_id = v_actor AND role = 'admin' AND status = 'active'
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'ADMIN_REQUIRED' USING ERRCODE = '42501';
+  END IF;
+  PERFORM 1 FROM public.profiles
+  WHERE id = v_actor AND status = 'active'
+  FOR UPDATE;
+  IF NOT FOUND THEN
     RAISE EXCEPTION 'ADMIN_REQUIRED' USING ERRCODE = '42501';
   END IF;
   IF p_status IS NULL OR p_status NOT IN ('needs_correction', 'verified', 'rejected') THEN
