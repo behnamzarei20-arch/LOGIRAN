@@ -1332,3 +1332,22 @@ ALTER FUNCTION public.register_vehicle(text,text,numeric,numeric,numeric,numeric
 ALTER FUNCTION public.review_vehicle(uuid,text,text) OWNER TO logiran_owner;
 ALTER FUNCTION public.create_offer(uuid,numeric,text,uuid) OWNER TO logiran_owner;
 ALTER FUNCTION public.accept_offer(uuid,uuid) OWNER TO logiran_owner;
+
+-- Explicitly close PostgreSQL's default PUBLIC EXECUTE on every exposed
+-- SECURITY DEFINER function, then grant only the intended application roles.
+REVOKE ALL ON FUNCTION public.has_active_role(text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.is_admin() FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.ensure_profile(text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.request_role_membership(text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.register_vehicle(text,text,numeric,numeric,numeric,numeric,uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.review_vehicle(uuid,text,text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.create_offer(uuid,numeric,text,uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.accept_offer(uuid,uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.transition_shipment(uuid,text,text,uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.has_active_role(text), public.is_admin() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.ensure_profile(text), public.request_role_membership(text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.register_vehicle(text,text,numeric,numeric,numeric,numeric,uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.review_vehicle(uuid,text,text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.create_offer(uuid,numeric,text,uuid), public.accept_offer(uuid,uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.transition_shipment(uuid,text,text,uuid) TO authenticated;
+
