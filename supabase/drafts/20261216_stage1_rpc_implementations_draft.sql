@@ -424,6 +424,10 @@ begin
 
   else
     -- Includes all ordinary cancellation attempts after pickup/in-transit.
+-- OPEN BUSINESS RULE: when an accepted shipment is cancelled before pickup,
+-- this function currently leaves cargo.status = 'assigned'. Decide whether the
+-- cargo must automatically return to 'open' (and whether rejected competing
+-- offers stay rejected) before treating this implementation as execution-ready.
     return query
       select 'INVALID_TRANSITION'::text,
              v_shipment.id,
@@ -527,6 +531,8 @@ commit;
 -- [ ] Test driver verification, active profile, vehicle ownership/status/type,
 --     weight and volume limits.
 -- [ ] Test rollback after each write in accept_offer.
+-- [ ] Decide/implement cargo and competing-offer behavior when an accepted
+--     shipment is cancelled before pickup; current function leaves cargo assigned.
 -- [ ] Test same event_id + identical request => DUPLICATE_IGNORED.
 -- [ ] Test same event_id + different shipment/actor/event_type/version/payload
 --     => IDEMPOTENCY_KEY_REUSE.
