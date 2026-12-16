@@ -1,4 +1,4 @@
-import { createElement, useEffect, useMemo, useRef, useState } from 'react';
+import { createElement, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
@@ -273,7 +273,7 @@ export function MainApp() {
   const pageRef = useRef<Page>('home');
   pageRef.current = page;
   const pageHistoryRef = useRef<Page[]>(['home']);
-  const refreshLoadCards = async (): Promise<boolean> => {
+  const refreshLoadCards = useCallback(async (): Promise<boolean> => {
     const {data,error}=await supabase.from('cargo')
       .select('id,title,description,origin_city,destination_city,cargo_type,weight_kg,required_vehicle_type,pickup_date,delivery_date,price_toman,price_per_ton_toman,price_mode,load_mode,accept_offers,is_urgent,road_distance_km,created_at')
       .eq('status','open')
@@ -284,7 +284,7 @@ export function MainApp() {
     return true;
   };
   const [loads, setLoads] = useState<Load[]>([]);
-  useEffect(() => { void refreshLoadCards(); }, []);
+  useEffect(() => { void refreshLoadCards(); }, [refreshLoadCards]);
 
   const isFirstNewUserAnnouncement = (load:Load) => {
     if (load.publisherType !== 'کاربر جدید') return false;
