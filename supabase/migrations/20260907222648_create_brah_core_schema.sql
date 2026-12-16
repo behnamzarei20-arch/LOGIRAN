@@ -985,6 +985,9 @@ BEGIN
   ORDER BY id FOR UPDATE;
   IF NOT EXISTS(SELECT 1 FROM public.profiles WHERE id=v_actor AND status='active')
      OR NOT EXISTS(SELECT 1 FROM public.profiles WHERE id=v_offer.driver_id AND status='active') THEN RAISE EXCEPTION 'PARTICIPANT_PROFILE_NOT_ACTIVE' USING ERRCODE='42501'; END IF;
+  PERFORM 1 FROM public.driver_profiles
+  WHERE user_id=v_offer.driver_id AND verification_status='verified' FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'DRIVER_NOT_ELIGIBLE' USING ERRCODE='42501'; END IF;
   PERFORM 1 FROM public.vehicles WHERE id=v_offer.vehicle_id FOR UPDATE;
   SELECT * INTO v_cargo FROM public.cargo WHERE id=v_offer.cargo_id FOR UPDATE;
   PERFORM 1 FROM public.offers WHERE cargo_id=v_cargo.id ORDER BY id FOR UPDATE;
@@ -994,7 +997,7 @@ BEGIN
   IF v_cargo.status<>'open' OR v_offer.status<>'pending' THEN RAISE EXCEPTION 'OFFER_NOT_ACCEPTABLE' USING ERRCODE='22023'; END IF;
   IF NOT public.has_active_role('shipper') THEN RAISE EXCEPTION 'ACTIVE_SHIPPER_ROLE_REQUIRED' USING ERRCODE='42501'; END IF;
   IF NOT EXISTS(SELECT 1 FROM public.user_role_memberships WHERE user_id=v_offer.driver_id AND role='driver' AND status='active')
-     OR NOT EXISTS(SELECT 1 FROM public.driver_profiles WHERE user_id=v_offer.driver_id AND verification_status='verified') THEN
+     OR false THEN
     RAISE EXCEPTION 'DRIVER_NOT_ELIGIBLE' USING ERRCODE='42501';
   END IF;
   SELECT * INTO v_vehicle FROM public.vehicles
