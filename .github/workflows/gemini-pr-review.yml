@@ -93,7 +93,6 @@ jobs:
                     "ghcr.io/github/github-mcp-server:v0.27.0"
                   ],
                   "includeTools": [
-                    "pull_request_read",
                     "add_comment_to_pending_review",
                     "pull_request_read",
                     "pull_request_review_write"
