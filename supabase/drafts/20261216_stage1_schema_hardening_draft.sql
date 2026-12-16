@@ -62,11 +62,21 @@ language plpgsql
 set search_path = pg_catalog
 as $$
 begin
-  new.version := old.version + 1;
-  new.updated_at := pg_catalog.now();
+  -- Ignore bookkeeping columns when detecting a real business-data change.
+  -- The baseline *_updated_at trigger runs before this trigger; restore the
+  -- old timestamp/version for no-op UPDATE statements.
+  if (pg_catalog.to_jsonb(new) - 'version' - 'updated_at')
+       is not distinct from
+     (pg_catalog.to_jsonb(old) - 'version' - 'updated_at') then
+    new.version := old.version;
+    new.updated_at := old.updated_at;
+  else
+    new.version := old.version + 1;
+    new.updated_at := pg_catalog.now();
+  end if;
   return new;
 end;
-$$;
+$;
 
 drop trigger if exists cargo_version_updated_at on public.cargo;
 create trigger cargo_version_updated_at
@@ -96,8 +106,8 @@ create unique index if not exists uq_shipments_one_active_per_cargo
 -- from auth.uid() by the server-side RPC; clients must never supply trusted IDs.
 alter table public.shipment_events
   add column if not exists event_id uuid not null default gen_random_uuid(),
-  add column if not exists owner_user_id uuid references auth.users(id) on delete restrict,
-  add column if not exists actor_user_id uuid references auth.users(id) on delete restrict,
+  add column if not exists owner_user_id uuid references auth.users(id) on delete set null,
+  add column if not exists actor_user_id uuid references auth.users(id) on delete set null,
   add column if not exists client_sequence bigint,
   add column if not exists client_created_at timestamptz,
   add column if not exists server_received_at timestamptz not null default now(),
