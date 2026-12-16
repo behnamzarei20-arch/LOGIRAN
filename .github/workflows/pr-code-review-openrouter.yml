@@ -1,4 +1,4 @@
-name: PR Code Review (OpenRouter)
+name: PR Code Review (Groq)
 
 on:
   workflow_run:
@@ -35,17 +35,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Check OPENROUTER_API_KEY
+      - name: Check GROQ_API_KEY
         id: check_key
         env:
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
         shell: bash
         run: |
-          if [[ -n "$OPENROUTER_API_KEY" ]]; then
+          if [[ -n "$GROQ_API_KEY" ]]; then
             echo "configured=true" >> "$GITHUB_OUTPUT"
           else
             echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::error::OPENROUTER_API_KEY secret is missing or empty."
+            echo "::error::GROQ_API_KEY secret is missing or empty."
             exit 1
           fi
 
@@ -57,10 +57,10 @@ jobs:
           ref: main
           persist-credentials: false
 
-      - name: Run OpenRouter PR code review
+      - name: Run Groq PR code review
         if: ${{ steps.check_key.outputs.configured == 'true' }}
         env:
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
           REPO_FULL_NAME: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number || inputs.pr_number }}
@@ -68,7 +68,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          MODEL_NAME="nvidia/nemotron-3.5-lightning:free"
+          MODEL_NAME="openai/gpt-oss-120b"
           DIFF_INCOMPLETE="false"
           TRUNCATED_NOTE=""
 
@@ -120,7 +120,7 @@ jobs:
 
             local err_comment
             err_comment=$(cat <<EOF
-          ### ❌ خطا در اجرای بررسی خودکار کد (OpenRouter)
+          ### ❌ خطا در اجرای بررسی خودکار کد (Groq)
           - **مرحله:** `${stage}`
           - **مدل:** `${MODEL_NAME}`
           - **جزئیات خطا:** `${detail}`
@@ -370,46 +370,46 @@ jobs:
           OR_RC=0
           set +e
           curl -sS \
-            -X POST "https://openrouter.ai/api/v1/chat/completions" \
-            -H "Authorization: Bearer ${OPENROUTER_API_KEY}" \
+            -X POST "https://groq.ai/api/v1/chat/completions" \
+            -H "Authorization: Bearer ${GROQ_API_KEY}" \
             -H "Content-Type: application/json" \
             -H "HTTP-Referer: https://github.com/${REPO_FULL_NAME}" \
             -H "X-Title: LOGIRAN PR Reviewer" \
-            -o /tmp/openrouter_resp.json \
+            -o /tmp/groq_resp.json \
             -w "%{http_code}" \
             -d "$PAYLOAD" > "$OR_STATUS_FILE"
           OR_RC=$?
           set -e
 
           if [[ "$OR_RC" -ne 0 ]]; then
-            fail_with_report "openrouter_request" "Network error (curl exit ${OR_RC}) while calling OpenRouter API."
+            fail_with_report "groq_request" "Network error (curl exit ${OR_RC}) while calling Groq API."
           fi
 
           OR_HTTP_CODE=$(tr -d '[:space:]' < "$OR_STATUS_FILE")
           if [[ ! "$OR_HTTP_CODE" =~ ^[0-9]{3}$ ]]; then
-            fail_with_report "openrouter_request" "Invalid HTTP status from OpenRouter (${OR_HTTP_CODE:-empty})."
+            fail_with_report "groq_request" "Invalid HTTP status from Groq (${OR_HTTP_CODE:-empty})."
           fi
 
-          if [[ ! -s /tmp/openrouter_resp.json ]]; then
-            fail_with_report "openrouter_response" "Empty response body from OpenRouter (HTTP ${OR_HTTP_CODE})."
+          if [[ ! -s /tmp/groq_resp.json ]]; then
+            fail_with_report "groq_response" "Empty response body from Groq (HTTP ${OR_HTTP_CODE})."
           fi
 
-          if ! jq -e . /tmp/openrouter_resp.json >/dev/null 2>&1; then
-            fail_with_report "openrouter_parse" "OpenRouter returned non-JSON response (HTTP ${OR_HTTP_CODE})."
+          if ! jq -e . /tmp/groq_resp.json >/dev/null 2>&1; then
+            fail_with_report "groq_parse" "Groq returned non-JSON response (HTTP ${OR_HTTP_CODE})."
           fi
 
-          API_ERROR_MSG=$(jq -r 'if (.error | type) == "object" then (.error.message // "Unknown API error") elif (.error | type) == "string" then .error else empty end' /tmp/openrouter_resp.json 2>/dev/null || true)
+          API_ERROR_MSG=$(jq -r 'if (.error | type) == "object" then (.error.message // "Unknown API error") elif (.error | type) == "string" then .error else empty end' /tmp/groq_resp.json 2>/dev/null || true)
 
-          CONTENT_TYPE=$(jq -r '.choices[0].message.content | type // "null"' /tmp/openrouter_resp.json 2>/dev/null || echo "invalid")
+          CONTENT_TYPE=$(jq -r '.choices[0].message.content | type // "null"' /tmp/groq_resp.json 2>/dev/null || echo "invalid")
           if [[ "$CONTENT_TYPE" != "string" ]]; then
-            fail_with_report "openrouter_response" "Model response content is not a string (type: ${CONTENT_TYPE})."
+            fail_with_report "groq_response" "Model response content is not a string (type: ${CONTENT_TYPE})."
           fi
 
-          REVIEW_TEXT=$(jq -r '.choices[0].message.content | gsub("^\\s+|\\s+$"; "")' /tmp/openrouter_resp.json 2>/dev/null || true)
+          REVIEW_TEXT=$(jq -r '.choices[0].message.content | gsub("^\\s+|\\s+$"; "")' /tmp/groq_resp.json 2>/dev/null || true)
 
           if [[ "$OR_HTTP_CODE" -lt 200 || "$OR_HTTP_CODE" -ge 300 || -n "$API_ERROR_MSG" || -z "$REVIEW_TEXT" ]]; then
             ERR_DETAIL="${API_ERROR_MSG:-HTTP ${OR_HTTP_CODE} or empty model response}"
-            fail_with_report "openrouter_response" "$ERR_DETAIL"
+            fail_with_report "groq_response" "$ERR_DETAIL"
           fi
 
           COMPLETENESS_HEADER=""
@@ -420,7 +420,7 @@ jobs:
           fi
 
           REVIEW_COMMENT=$(cat <<EOF
-          ### 🔍 گزارش بررسی کد (OpenRouter — `${MODEL_NAME}`)
+          ### 🔍 گزارش بررسی کد (Groq — `${MODEL_NAME}`)
           ${COMPLETENESS_HEADER}
           ${TRUNCATED_NOTE}
 
