@@ -1,4 +1,4 @@
-export type UserRole = 'driver' | 'shipper' | 'carrier' | 'admin';
+export type UserRole = 'driver' | 'shipper' | 'admin';
 
 export type UserStatus = 'active' | 'suspended' | 'pending';
 
@@ -76,7 +76,6 @@ export type WalletTransactionType =
 
 export interface Profile {
   id: string;
-  role: UserRole;
   phone: string | null;
   full_name: string;
   avatar_url: string | null;
@@ -166,7 +165,7 @@ export interface Offer {
   id: string;
   cargo_id: string;
   driver_id: string;
-  vehicle_id: string | null;
+  vehicle_id: string;
   offered_price_toman: number;
   commission_rate: number;
   commission_amount: number;
@@ -182,7 +181,7 @@ export interface Shipment {
   cargo_id: string;
   shipper_id: string;
   driver_id: string;
-  offer_id: string | null;
+  offer_id: string;
   vehicle_id: string;
   agreed_price_toman: number;
   commission_rate: number;
