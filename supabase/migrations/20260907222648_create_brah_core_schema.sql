@@ -99,7 +99,13 @@ AS $function$
 DECLARE v_membership_id uuid;
 BEGIN
   IF COALESCE(public.logiran_request_jwt()->>'role','') <> 'service_role' THEN RAISE EXCEPTION 'SERVICE_ROLE_REQUIRED' USING ERRCODE='42501'; END IF;
-  IF p_user_id IS NULL OR NOT EXISTS(SELECT 1 FROM public.profiles WHERE id=p_user_id AND status='active') THEN
+  IF p_user_id IS NULL THEN
+    RAISE EXCEPTION 'ACTIVE_PROFILE_REQUIRED' USING ERRCODE='42501';
+  END IF;
+  PERFORM 1 FROM public.user_role_memberships
+  WHERE user_id=p_user_id AND role='admin' FOR UPDATE;
+  PERFORM 1 FROM public.profiles WHERE id=p_user_id AND status='active' FOR UPDATE;
+  IF NOT FOUND THEN
     RAISE EXCEPTION 'ACTIVE_PROFILE_REQUIRED' USING ERRCODE='42501';
   END IF;
   INSERT INTO public.user_role_memberships(user_id,role,status,granted_by)
@@ -134,6 +140,9 @@ DECLARE v_user_id uuid := public.logiran_request_uid(); v_membership_id uuid;
 BEGIN
   IF v_user_id IS NULL THEN RAISE EXCEPTION 'AUTH_REQUIRED' USING ERRCODE = '28000'; END IF;
   IF p_role IS NULL OR p_role NOT IN ('driver', 'shipper') THEN RAISE EXCEPTION 'ROLE_NOT_SELF_ASSIGNABLE' USING ERRCODE = '42501'; END IF;
+  PERFORM 1 FROM public.user_role_memberships
+  WHERE user_id = v_user_id AND role = p_role
+  FOR UPDATE;
   PERFORM 1 FROM public.profiles WHERE id = v_user_id AND status = 'active' FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'ACTIVE_PROFILE_REQUIRED' USING ERRCODE = '42501'; END IF;
   INSERT INTO public.user_role_memberships (user_id, role, status, granted_by)
