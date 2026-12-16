@@ -2,6 +2,26 @@ export type UserRole = 'driver' | 'shipper' | 'carrier' | 'admin';
 
 export type UserStatus = 'active' | 'suspended' | 'pending';
 
+// Authorization memberships are separate from the identity/profile record.
+// The server is the sole authority for granting and activating these roles.
+export type MembershipRole = 'driver' | 'shipper' | 'admin';
+
+export type RoleMembershipStatus =
+  | 'pending'
+  | 'active'
+  | 'suspended'
+  | 'revoked';
+
+export interface UserRoleMembership {
+  user_id: string;
+  role: MembershipRole;
+  status: RoleMembershipStatus;
+  granted_at?: string | null;
+  granted_by?: string | null;
+  revoked_at?: string | null;
+}
+
+
 export type VerificationStatus = 'unverified' | 'pending' | 'verified' | 'rejected';
 
 export type VehicleType = 'truck_light' | 'truck_medium' | 'truck_heavy' | 'trailer' | 'pickup' | 'van';
@@ -76,6 +96,7 @@ export type WalletTransactionType =
 
 export interface Profile {
   id: string;
+  /** @deprecated Legacy display field only. Never use for authorization; use server-managed UserRoleMembership records. */
   role: UserRole;
   phone: string | null;
   full_name: string;

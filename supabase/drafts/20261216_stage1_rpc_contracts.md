@@ -259,3 +259,78 @@ The official business timezone is `Asia/Tehran`. All pickup-date validation and 
 ## 9. Execution boundary
 
 This document is design-only. It does not create SQL functions, modify the database, run tests, create a migration history entry, or grant any new database privilege. The schema-hardening draft remains non-executable until RPC implementations, static review, local PostgreSQL tests, RLS/privilege tests, and explicit final approval are complete.
+
+## 10. Independent multi-role membership and authorization contract
+
+> **Current implementation gap:** the companion `20261216_stage1_schema_hardening_draft.sql` and `20261216_stage1_rpc_implementations_draft.sql` have not yet been revised to this multi-role contract. They still rely on the legacy `profiles.role` field. Until the role-membership schema, helpers, RLS policies, and every affected RPC are reconciled with this section and reviewed, those SQL drafts are inconsistent with the approved authorization design and must not be executed or treated as accepted.
+
+### Source of truth
+
+- `profiles` is an identity/contact/display profile only. Its legacy single-valued `role` column is not an authorization source and must not be used by any RLS policy, RPC, edge function, or client permission decision.
+- The authoritative role source is a protected server-managed membership relation (proposed name: `public.user_role_memberships`). Each row represents one user's membership in exactly one role; a user may have both `driver` and `shipper` memberships without either implying the other.
+- The membership relation must enforce one row per `(user_id, role)`, reference `auth.users(id)`, and constrain role values to the roles explicitly supported by the database contract. TypeScript-only values such as `carrier` must not silently become database roles.
+- Membership state must be explicit (at minimum `active`, `pending`, `suspended`, `revoked`). Only `active` membership authorizes an operation. A pending driver verification or a shipper membership must not be treated as an active driver membership.
+- Role grants, suspension, and revocation are server/admin-controlled. Clients must not be able to insert, delete, or change membership rows, role names, user IDs, grantor IDs, or membership state. A self-service request may create a pending request only through a separately specified, narrowly scoped workflow; it does not itself grant access.
+- New-user creation must not derive roles from `raw_user_meta_data`, `user_metadata`, query parameters, local storage, or a client-selected active workspace. No business role is inferred from the presence of another role.
+- Admin membership is separately protected and cannot be self-assigned. Administrative authorization must not be inferred from a client-visible workspace selector or a profile field editable by the user.
+
+### Authorization rule
+
+For every protected operation, the server must evaluate the exact required role membership for the authenticated `auth.uid()`, the caller's account status, resource ownership/relationship, resource state, and any operation-specific verification or eligibility conditions. These are cumulative checks, not alternatives.
+
+- Possessing `driver` does not grant `shipper`; possessing `shipper` does not grant `driver`.
+- Possessing either business role does not grant `admin`.
+- An active UI workspace, client payload role, local state, route, or JWT `user_metadata` is never authorization evidence.
+- Every RPC must check the role required by that RPC, even if the caller reached it through a UI that is normally hidden from other roles.
+- Every RLS policy must use the exact membership required for the table operation plus ownership/relationship constraints. `TO authenticated` alone is not authorization.
+- Where a privileged RPC must inspect another participant's membership, the check must be performed server-side without exposing arbitrary users' membership details through a general-purpose client-callable lookup.
+- Role membership and driver verification are distinct gates: an active driver membership is necessary but does not replace `driver_profiles.verification_status = 'verified'` or vehicle eligibility.
+
+### Operation-to-role matrix
+
+| Operation | Required membership | Additional mandatory checks |
+|---|---|---|
+| Create cargo | Active `shipper` | Caller becomes `cargo.shipper_id`; server forces initial status and protected fields |
+| Edit cargo | Active `shipper` | Caller owns cargo; cargo remains editable; expected version matches |
+| Create offer | Active `driver` | Driver verified; selected vehicle belongs to caller and is eligible; cargo is open |
+| Accept offer | Active `shipper` | Caller owns cargo; cargo/offer state valid; offer's driver has active `driver` membership, verified driver profile, and eligible vehicle |
+| Pick up / start transit / mark delivered | Active `driver` | Caller is the assigned shipment driver; transition and expected version are valid |
+| Complete delivery | Active `shipper` | Caller owns the shipment's cargo; shipment is delivered; transition and expected version are valid |
+| Cancel before pickup | Active `shipper` or assigned active `driver` | Caller is the relevant participant; shipment is still accepted; transition and cargo reopen rules are valid |
+| Exceptional cancellation after pickup | Active `admin` plus explicit exception permission | Separate controlled workflow, reason, audit record, and explicit authorization; not part of ordinary participant RPC |
+| Read own role memberships | Authenticated account | Only rows for `auth.uid()`; no client mutation privileges |
+
+This matrix is the minimum authorization contract. Any additional operation must be assigned its own explicit role and ownership rule before implementation.
+
+### Client workspace behavior
+
+- After authentication, the client loads the current user's role memberships from the protected server source and offers only active workspaces returned by that source.
+- The workspace selector changes presentation/navigation only. It must not mint, cache, elevate, or imply authorization.
+- If the membership query fails, is unavailable, or returns no active membership, the client fails closed and does not render a protected workspace as authorized.
+- A user with both active business memberships may switch between driver and shipper workspaces without signing out, but each server operation is still authorized independently.
+- The client must refresh or invalidate the displayed membership list after sign-in, sign-out, token/session changes, and an explicit membership-change response. UI cache freshness is not a security boundary.
+
+### Migration and compatibility requirements
+
+- The legacy `profiles.role` column may remain temporarily for compatibility/read-only display during a staged migration, but all authorization use must be removed before the new model is considered active.
+- Existing single-role users must be backfilled into exactly the membership that is supported by trusted existing records and approved migration rules. Do not blindly convert untrusted profile metadata or assume every profile should receive both roles.
+- Backfill must identify ambiguous, missing, suspended, and admin records for explicit reconciliation; no automatic privilege expansion is allowed.
+- Replace `get_current_role()` with a server contract that returns the authenticated user's active memberships, not one scalar role. It must not accept an arbitrary user ID from the client.
+- Update `is_admin()`, all RLS policies, and every RPC that currently reads `profiles.role` so they use the protected membership source and exact operation role.
+- The frontend's `UserRole` and `Profile` types must not imply a single authorization role on the profile. Role memberships should be modeled separately from identity/profile data.
+
+### Required review and tests before any database execution
+
+1. A driver-only account cannot create or edit cargo, accept an offer as shipper, or complete a shipment as shipper.
+2. A shipper-only account cannot create offers or perform driver-only shipment transitions.
+3. An account with both active memberships can use both workspaces, but each operation still checks its own membership and ownership.
+4. A pending, suspended, or revoked membership cannot authorize an operation.
+5. A user cannot grant, revoke, activate, or change their own membership through direct table access or client-callable RPCs.
+6. A client-supplied role, modified local storage, route manipulation, or forged `user_metadata` cannot change authorization.
+7. An unverified driver with an active driver membership is still rejected from offer acceptance and driver operations that require verification.
+8. An offer referencing a driver without active driver membership is rejected even if a legacy profile role or driver-profile row exists.
+9. RLS and RPC tests cover each role/operation combination, including ownership failures and cross-account resource IDs.
+10. Revocation/suspension takes effect at the server boundary; stale UI state or JWT metadata cannot preserve access.
+
+This section is a design contract only. It does not create or execute the proposed membership table, functions, policies, or migrations.
+
