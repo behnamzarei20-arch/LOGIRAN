@@ -514,6 +514,7 @@ useEffect(() => { window.localStorage.setItem('bbberah_contact_history_v2', JSON
       document.documentElement.style.overscrollBehavior = prevHtmlOverscroll;
     };
   }, [offerOpen]);
+  const [vehicleCapacityTon,setVehicleCapacityTon] = useState('');
   const [vehicleForm, setVehicleForm] = useState<VehicleForm>(() => {
     try {
       const saved = window.localStorage.getItem('bbberah_vehicle_v1');
@@ -2384,18 +2385,19 @@ const ProfilePage = () => <div className="space-y-3">
               <input ref={el=>{plateInputRefs.current.iran=el;}} type="tel" inputMode="numeric" enterKeyHint="done" autoComplete="off" aria-label="کد ایران" tabIndex={plateEntryOpen && plateField==='iran'?0:-1} value={plateParts[3] || ''} onFocus={()=>{setPlateField('iran');setPlateEntryOpen(true);}} onChange={e=>handlePlateNumericChange('iran',e.target.value)} onClick={e=>e.stopPropagation()} style={{display:plateEntryOpen && plateField==='iran'?'block':'none'}} className="absolute inset-0 h-full w-full cursor-text opacity-0" />
             </span>
           </div>
-          <Button size="full" className="mt-4 h-12 text-base font-black" onClick={()=>{
+          <div className="mt-4"><label className="mb-2 block text-sm font-bold text-gray-700">ظرفیت مجاز بارگیری (تن)</label><input type="number" min="0.1" step="0.1" inputMode="decimal" value={vehicleCapacityTon} onChange={e=>setVehicleCapacityTon(e.target.value)} placeholder="ظرفیت درج‌شده در مدارک خودرو" className="w-full rounded-xl border border-gray-200 bg-white p-3 text-left" dir="ltr"/></div>
+          <Button size="full" className="mt-4 h-12 text-base font-black" onClick={async()=>{
             const plateComplete = plateParts[0].length===2 && plateParts[2] && plateParts[1].length===3 && plateParts[3].length===2;
             if (!plateComplete) { notify('ابتدا تمام بخش‌های شماره پلاک را کامل کنید.'); openPlateEntry(); return; }
             if (!vehicleForm.type || !vehicleForm.feature) { notify('ابتدا نوع و ویژگی خودرو را تکمیل کنید.'); go('vehicle-select'); return; }
-            const savedVehicle = {...vehicleForm, plate:plateParts.join('-')};
+            if(!Number.isFinite(Number(vehicleCapacityTon))||Number(vehicleCapacityTon)<=0){notify('ظرفیت مجاز خودرو را بر اساس مدارک وارد کنید.');return;}
+            const savedVehicle = {...vehicleForm, plate:plateParts.join('-'), capacityKg:Number(vehicleCapacityTon)*1000};
             const vehicleTypes:Record<string,string>={'تریلی':'trailer','جفت':'truck_heavy','تک':'truck_medium','کامیونت':'truck_light','نیسان و وانت':'pickup','خاور':'truck_light','کامیون':'truck_heavy'};
-            const capacities:Record<string,number>={trailer:24000,truck_heavy:15000,truck_medium:10000,truck_light:6000,pickup:2000,van:2000};
             const vehicleType=vehicleTypes[vehicleForm.type]||'truck_heavy';
             const {error}=await supabase.rpc('register_vehicle',{
               p_plate_number:savedVehicle.plate,
               p_vehicle_type:vehicleType,
-              p_capacity_kg:capacities[vehicleType]||10000,
+              p_capacity_kg:savedVehicle.capacityKg,
               p_length_m:null,p_width_m:null,p_height_m:null,
               p_idempotency_key:crypto.randomUUID()
             });
