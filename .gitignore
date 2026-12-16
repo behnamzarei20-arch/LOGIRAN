@@ -21,3 +21,7 @@ dist-ssr
 *.sln
 *.sw?
 .env
+
+# Gemini CLI local state and credentials
+.gemini/
+gha-creds-*.json
