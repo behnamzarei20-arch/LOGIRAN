@@ -938,7 +938,11 @@ BEGIN
   IF v_cargo.weight_kg>0 AND v_vehicle.capacity_kg<v_cargo.weight_kg THEN RAISE EXCEPTION 'VEHICLE_CAPACITY_INSUFFICIENT' USING ERRCODE='42501'; END IF;
 
   INSERT INTO public.shipments(cargo_id,shipper_id,driver_id,offer_id,vehicle_id,agreed_price_toman,commission_rate,commission_amount,status)
-  VALUES(v_cargo.id,v_actor,v_offer.driver_id,v_offer.id,v_offer.vehicle_id,v_offer.offered_price_toman,v_offer.commission_rate,v_offer.commission_amount,'accepted')
+  VALUES(v_cargo.id,v_actor,v_offer.driver_id,v_offer.id,v_offer.vehicle_id,
+    CASE WHEN v_cargo.price_mode='تنی' THEN round(v_offer.offered_price_toman*v_cargo.weight_kg/1000) ELSE v_offer.offered_price_toman END,
+    v_offer.commission_rate,
+    round((CASE WHEN v_cargo.price_mode='تنی' THEN v_offer.offered_price_toman*v_cargo.weight_kg/1000 ELSE v_offer.offered_price_toman END)*v_offer.commission_rate/100),
+    'accepted')
   RETURNING id INTO v_shipment_id;
   UPDATE public.cargo SET status='assigned' WHERE id=v_cargo.id;
   UPDATE public.offers SET status=CASE WHEN id=p_offer_id THEN 'accepted' ELSE 'rejected' END
@@ -1130,6 +1134,7 @@ BEGIN
   IF p_weight_kg IS NULL OR p_weight_kg < 0 OR p_road_distance_km IS NULL OR p_road_distance_km < 0 THEN
     RAISE EXCEPTION 'CARGO_NUMERIC_INVALID' USING ERRCODE = '22023';
   END IF;
+  IF (p_price_mode = 'تنی' AND p_weight_kg = 0) THEN RAISE EXCEPTION 'TON_PRICE_REQUIRES_KNOWN_WEIGHT' USING ERRCODE = '22023'; END IF;
   IF (p_price_mode = 'سرویسی' AND COALESCE(p_price_toman,0) <= 0)
      OR (p_price_mode = 'تنی' AND COALESCE(p_price_per_ton_toman,0) <= 0) THEN
     RAISE EXCEPTION 'CARGO_PRICE_INVALID' USING ERRCODE = '22023';
