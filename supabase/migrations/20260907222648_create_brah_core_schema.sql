@@ -918,7 +918,8 @@ BEGIN
   ORDER BY id FOR UPDATE;
   PERFORM 1 FROM public.vehicles WHERE id=v_offer.vehicle_id FOR UPDATE;
   SELECT * INTO v_cargo FROM public.cargo WHERE id=v_offer.cargo_id FOR UPDATE;
-  SELECT * INTO v_offer FROM public.offers WHERE id=p_offer_id FOR UPDATE;
+  PERFORM 1 FROM public.offers WHERE cargo_id=v_cargo.id ORDER BY id FOR UPDATE;
+  SELECT * INTO v_offer FROM public.offers WHERE id=p_offer_id;
 
   IF v_cargo.shipper_id<>v_actor THEN RAISE EXCEPTION 'CARGO_OWNER_REQUIRED' USING ERRCODE='42501'; END IF;
   IF v_cargo.status<>'open' OR v_offer.status<>'pending' THEN RAISE EXCEPTION 'OFFER_NOT_ACCEPTABLE' USING ERRCODE='22023'; END IF;
