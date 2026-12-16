@@ -2389,8 +2389,19 @@ const ProfilePage = () => <div className="space-y-3">
             if (!plateComplete) { notify('ابتدا تمام بخش‌های شماره پلاک را کامل کنید.'); openPlateEntry(); return; }
             if (!vehicleForm.type || !vehicleForm.feature) { notify('ابتدا نوع و ویژگی خودرو را تکمیل کنید.'); go('vehicle-select'); return; }
             const savedVehicle = {...vehicleForm, plate:plateParts.join('-')};
+            const vehicleTypes:Record<string,string>={'تریلی':'trailer','جفت':'truck_heavy','تک':'truck_medium','کامیونت':'truck_light','نیسان و وانت':'pickup','خاور':'truck_light','کامیون':'truck_heavy'};
+            const capacities:Record<string,number>={trailer:24000,truck_heavy:15000,truck_medium:10000,truck_light:6000,pickup:2000,van:2000};
+            const vehicleType=vehicleTypes[vehicleForm.type]||'truck_heavy';
+            const {error}=await supabase.rpc('register_vehicle',{
+              p_plate_number:savedVehicle.plate,
+              p_vehicle_type:vehicleType,
+              p_capacity_kg:capacities[vehicleType]||10000,
+              p_length_m:null,p_width_m:null,p_height_m:null,
+              p_idempotency_key:crypto.randomUUID()
+            });
+            if(error){notify(error.message||'ثبت خودرو انجام نشد.');return;}
             window.localStorage.setItem('bbberah_vehicle_v1', JSON.stringify(savedVehicle));
-            notify('خودرو با موفقیت ثبت و ذخیره شد.');
+            notify('خودرو ثبت شد و پس از بررسی مدارک فعال می‌شود.');
             goHome();
           }}>ثبت خودرو</Button>
         </div>
