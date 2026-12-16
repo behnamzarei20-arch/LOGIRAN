@@ -800,7 +800,9 @@ BEGIN
     RETURN (v_response->>'vehicle_id')::uuid;
   END IF;
   PERFORM 1 FROM public.user_role_memberships WHERE user_id=v_actor AND role='driver' AND status='active' FOR UPDATE;
-  PERFORM 1 FROM public.profiles WHERE id=v_actor AND status='active' FOR UPDATE;
+  PERFORM 1 FROM public.profiles WHERE id=v_actor FOR UPDATE;
+  IF NOT EXISTS(SELECT 1 FROM public.user_role_memberships WHERE user_id=v_actor AND role='driver' AND status='active')
+     OR NOT EXISTS(SELECT 1 FROM public.profiles WHERE id=v_actor AND status='active') THEN RAISE EXCEPTION 'ACTIVE_DRIVER_ROLE_REQUIRED' USING ERRCODE='42501'; END IF;
   IF NOT EXISTS(SELECT 1 FROM public.driver_profiles WHERE user_id=v_actor) THEN RAISE EXCEPTION 'DRIVER_PROFILE_REQUIRED' USING ERRCODE='42501'; END IF;
   INSERT INTO public.vehicles(driver_id,plate_number,vehicle_type,capacity_kg,length_m,width_m,height_m,status)
   VALUES(v_actor,trim(p_plate_number),p_vehicle_type,p_capacity_kg,p_length_m,p_width_m,p_height_m,'pending_verification')
@@ -873,7 +875,9 @@ BEGIN
     RETURN (v_response->>'offer_id')::uuid;
   END IF;
   PERFORM 1 FROM public.user_role_memberships WHERE user_id=v_actor AND role='driver' AND status='active' FOR UPDATE;
-  PERFORM 1 FROM public.profiles WHERE id=v_actor AND status='active' FOR UPDATE;
+  PERFORM 1 FROM public.profiles WHERE id=v_actor FOR UPDATE;
+  IF NOT EXISTS(SELECT 1 FROM public.user_role_memberships WHERE user_id=v_actor AND role='driver' AND status='active')
+     OR NOT EXISTS(SELECT 1 FROM public.profiles WHERE id=v_actor AND status='active') THEN RAISE EXCEPTION 'ACTIVE_DRIVER_ROLE_REQUIRED' USING ERRCODE='42501'; END IF;
   IF NOT EXISTS(SELECT 1 FROM public.driver_profiles WHERE user_id=v_actor AND verification_status='verified') THEN
     RAISE EXCEPTION 'DRIVER_VERIFICATION_REQUIRED' USING ERRCODE='42501';
   END IF;
@@ -939,8 +943,10 @@ BEGIN
   WHERE user_id IN (v_actor,v_offer.driver_id) AND status='active'
   ORDER BY user_id,role FOR UPDATE;
   PERFORM 1 FROM public.profiles
-  WHERE id IN (v_actor,v_offer.driver_id) AND status='active'
+  WHERE id IN (v_actor,v_offer.driver_id)
   ORDER BY id FOR UPDATE;
+  IF NOT EXISTS(SELECT 1 FROM public.profiles WHERE id=v_actor AND status='active')
+     OR NOT EXISTS(SELECT 1 FROM public.profiles WHERE id=v_offer.driver_id AND status='active') THEN RAISE EXCEPTION 'PARTICIPANT_PROFILE_NOT_ACTIVE' USING ERRCODE='42501'; END IF;
   PERFORM 1 FROM public.vehicles WHERE id=v_offer.vehicle_id FOR UPDATE;
   SELECT * INTO v_cargo FROM public.cargo WHERE id=v_offer.cargo_id FOR UPDATE;
   PERFORM 1 FROM public.offers WHERE cargo_id=v_cargo.id ORDER BY id FOR UPDATE;
@@ -1179,7 +1185,9 @@ BEGIN
   END IF;
 
   PERFORM 1 FROM public.user_role_memberships WHERE user_id=v_actor AND role='shipper' AND status='active' FOR UPDATE;
-  PERFORM 1 FROM public.profiles WHERE id=v_actor AND status='active' FOR UPDATE;
+  PERFORM 1 FROM public.profiles WHERE id=v_actor FOR UPDATE;
+  IF NOT EXISTS(SELECT 1 FROM public.user_role_memberships WHERE user_id=v_actor AND role='shipper' AND status='active')
+     OR NOT EXISTS(SELECT 1 FROM public.profiles WHERE id=v_actor AND status='active') THEN RAISE EXCEPTION 'ACTIVE_SHIPPER_ROLE_REQUIRED' USING ERRCODE='42501'; END IF;
   INSERT INTO public.cargo (
     shipper_id,title,description,origin_city,destination_city,cargo_type,weight_kg,
     required_vehicle_type,loading_type,pickup_date,price_toman,price_per_ton_toman,
@@ -1227,7 +1235,9 @@ BEGIN
     RETURN;
   END IF;
   PERFORM 1 FROM public.user_role_memberships WHERE user_id=v_actor AND role='shipper' AND status='active' FOR UPDATE;
-  PERFORM 1 FROM public.profiles WHERE id=v_actor AND status='active' FOR UPDATE;
+  PERFORM 1 FROM public.profiles WHERE id=v_actor FOR UPDATE;
+  IF NOT EXISTS(SELECT 1 FROM public.user_role_memberships WHERE user_id=v_actor AND role='shipper' AND status='active')
+     OR NOT EXISTS(SELECT 1 FROM public.profiles WHERE id=v_actor AND status='active') THEN RAISE EXCEPTION 'ACTIVE_SHIPPER_ROLE_REQUIRED' USING ERRCODE='42501'; END IF;
   UPDATE public.cargo SET status='cancelled'
   WHERE id=p_cargo_id AND shipper_id=v_actor AND status='open'
     AND NOT EXISTS (SELECT 1 FROM public.shipments s WHERE s.cargo_id=p_cargo_id);
