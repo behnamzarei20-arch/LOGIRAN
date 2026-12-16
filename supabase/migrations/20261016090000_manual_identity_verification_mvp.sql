@@ -135,7 +135,7 @@ AS $function$
 DECLARE
   v_submission_id uuid;
 BEGIN
-  IF auth.role() <> 'service_role' THEN RAISE EXCEPTION 'SERVICE_ROLE_REQUIRED' USING ERRCODE='42501'; END IF;
+  IF COALESCE(auth.jwt()->>'role','') <> 'service_role' THEN RAISE EXCEPTION 'SERVICE_ROLE_REQUIRED' USING ERRCODE='42501'; END IF;
   IF p_user_id IS NULL OR p_user_role NOT IN ('driver','shipper') THEN RAISE EXCEPTION 'IDENTITY_SUBMISSION_INVALID' USING ERRCODE='22023'; END IF;
   IF COALESCE(length(trim(p_national_id_fingerprint)),0)<32 OR p_national_id_last4 !~ '^\\d{4}
   p_submission_id uuid,
