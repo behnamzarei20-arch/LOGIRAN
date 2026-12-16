@@ -714,6 +714,10 @@ CREATE POLICY "commission_settings_insert_admin" ON public.commission_settings F
 
 -- Browser clients may read operational data but cannot mutate workflow state directly.
 -- All writes must go through narrowly-scoped SECURITY DEFINER RPCs.
+-- Supabase no longer auto-grants Data API access to newly-created public tables.
+-- Explicitly grant only the read access required by the owner and driver apps;
+-- row visibility remains constrained by the table RLS policies below.
+GRANT SELECT ON public.cargo, public.offers TO authenticated;
 REVOKE INSERT, UPDATE, DELETE ON public.cargo FROM anon, authenticated;
 REVOKE INSERT, UPDATE, DELETE ON public.offers FROM anon, authenticated;
 REVOKE INSERT, UPDATE, DELETE ON public.shipments FROM anon, authenticated;
