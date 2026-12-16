@@ -707,6 +707,15 @@ CREATE TABLE IF NOT EXISTS public.idempotency_records (
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (actor_id, operation_name, idempotency_key)
 );
+-- Role verification and vehicle state cannot be self-edited by browser clients.
+REVOKE INSERT, UPDATE, DELETE ON public.driver_profiles FROM anon, authenticated;
+REVOKE INSERT, UPDATE, DELETE ON public.shipper_profiles FROM anon, authenticated;
+REVOKE INSERT, UPDATE, DELETE ON public.vehicles FROM anon, authenticated;
+GRANT SELECT ON public.driver_profiles, public.shipper_profiles, public.vehicles TO authenticated;
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_offers_one_per_driver_per_cargo
+  ON public.offers(cargo_id, driver_id);
+
 ALTER TABLE public.idempotency_records ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.idempotency_records FROM anon, authenticated;
 
