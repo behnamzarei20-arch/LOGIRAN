@@ -725,6 +725,8 @@ REVOKE INSERT, UPDATE, DELETE ON public.shipper_profiles FROM anon, authenticate
 REVOKE INSERT, UPDATE, DELETE ON public.vehicles FROM anon, authenticated;
 GRANT SELECT ON public.driver_profiles, public.shipper_profiles, public.vehicles TO authenticated;
 
+CREATE UNIQUE INDEX IF NOT EXISTS idx_vehicles_unique_plate_number ON public.vehicles(plate_number);
+
 CREATE TABLE IF NOT EXISTS public.vehicle_verification_events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   vehicle_id uuid NOT NULL REFERENCES public.vehicles(id) ON DELETE RESTRICT,
