@@ -16,7 +16,8 @@ This document defines contracts, not production-ready function bodies. It must b
 - Derive resource ownership from locked database rows. For example, the shipper is `cargo.shipper_id`; the driver is `offers.driver_id`.
 - Verify role and resource ownership inside each function. A client-supplied role, user metadata, or payload field is never authorization evidence.
 - Admin privileges must be checked against the protected `profiles` record using the hardened helper, not `raw_user_meta_data`.
-- Payload is descriptive data only. It must not override status, owner, actor, commission, price agreement, or other server-controlled fields.
+- Payload is descriptive data only. It must not override status, owner, actor, agreed price, subscription state, or other server-controlled fields.
+- Subscription entitlement is independent of freight pricing and offer acceptance. Subscription-based feature access is governed by the separately approved authorization/access-policy layer; this RPC does not calculate commission or mutate subscription records.
 
 ### Function execution model
 - Prefer `SECURITY INVOKER` whenever table grants and RLS can express the intended authorization.
@@ -39,7 +40,7 @@ Expected business conflicts should be returned as explicit outcomes. Unexpected 
 ## 2. `public.accept_offer(p_offer_id uuid)`
 
 ### Purpose
-Atomically accept one driver's pending offer for a cargo owned by the authenticated shipper, create exactly one active shipment, reject competing pending offers, assign the cargo, and create the initial shipment event.
+Atomically accept one driver's pending offer for a cargo owned by the authenticated shipper, create exactly one active shipment, reject competing pending offers, assign the cargo, and create the initial shipment event. Stage 1 has no freight commission; the current revenue model is subscription-only.
 
 ### Inputs
 - `p_offer_id uuid` — required offer identifier.
@@ -51,14 +52,15 @@ Atomically accept one driver's pending offer for a cargo owned by the authentica
 3. Require `cargo.shipper_id = auth.uid()` and the caller's permitted shipper role. Admin impersonation is not part of this MVP contract.
 4. Require cargo status = `open`.
 5. Require offer status = `pending` and that the offer still belongs to the locked cargo.
-6. Require the driver profile to satisfy the product's verified-driver rule and the selected vehicle to belong to that driver and have an eligible status. The baseline vehicle FK is nullable; the product must decide whether an offer without a vehicle is ever eligible. MVP proposal: reject offers with NULL vehicle_id.
-7. Validate vehicle capacity/type against cargo requirements using authoritative database values.
-8. Require no existing active shipment for the cargo. The partial unique index on shipments is the final concurrency guard, not the primary validation mechanism.
-9. Read agreed price and commission values from the accepted offer/cargo and the active commission configuration according to one documented pricing rule. Do not accept these values from the client.
+6. Require `driver_profiles.verification_status = 'verified'`. No implicit test or privileged-driver exception is allowed; any future exception requires an explicit, auditable admin-controlled rule.
+7. Require `offers.vehicle_id IS NOT NULL`; the referenced vehicle must be registered, belong to the same driver (`vehicles.driver_id = offers.driver_id`), and have an eligible status. An offer without a vehicle is ineligible in Stage 1.
+8. Validate vehicle capacity and, where cargo requirements specify it, vehicle type against authoritative database values.
+9. Require no existing active shipment for the cargo. The partial unique index on shipments is the final concurrency guard, not the primary validation mechanism.
+10. Read the agreed freight price from the accepted offer using the authoritative database row. Do not calculate, require, snapshot, or write any commission value.
 
 ### Atomic write sequence
 Within the same transaction:
-1. Set selected offer to `accepted`.
+1. Set selected offer to `accepted`. The agreed freight price remains the offer's agreed price; no commission calculation or deduction occurs.
 2. Set other pending offers for this cargo to `rejected`.
 3. Insert one shipment with cargo/shipper/driver/offer/vehicle references and status `accepted`; version begins at 1.
 4. Set cargo status to `assigned`.
@@ -74,7 +76,8 @@ Any failure in steps 1–5 must roll back all writes. In particular, never leave
 - `OFFER_NOT_FOUND`
 - `CARGO_NOT_OPEN`
 - `OFFER_NOT_PENDING`
-- `DRIVER_NOT_ELIGIBLE`
+- `DRIVER_NOT_VERIFIED`
+- `VEHICLE_REQUIRED`
 - `VEHICLE_NOT_ELIGIBLE`
 - `ACTIVE_SHIPMENT_EXISTS`
 - `CONFLICT` — serialization/unique constraint race after revalidation.
@@ -107,8 +110,8 @@ Atomically validate and apply one shipment state transition, record its immutabl
 1. Require authenticated `auth.uid()`.
 2. Validate non-NULL event_id and shipment_id, positive expected version, positive client_sequence when supplied, and object-shaped payload.
 3. Check whether event_id already exists before attempting a new state change:
-   - If it exists for the same shipment and same authenticated actor, return `DUPLICATE_IGNORED` with the current shipment status/version.
-   - If it exists for another shipment or actor, return `IDEMPOTENCY_KEY_REUSE`; do not disclose the other event's private details.
+   - If it exists for the same shipment, same authenticated actor, and exactly the same `event_type`, `expected_version`, and canonical `payload`, return `DUPLICATE_IGNORED` with the current shipment status/version.
+   - If it exists for another shipment or actor, or any request-defining field differs, return `IDEMPOTENCY_KEY_REUSE`; do not disclose the other event's private details.
 4. Lock the shipment row `FOR UPDATE`.
 5. Require caller to be the shipment's shipper or driver. Check the actor-specific transition permission.
 6. Compare `p_expected_version` to the locked shipment.version. If unequal, return `VERSION_CONFLICT` and current status/version without writing an event.
@@ -137,11 +140,12 @@ The event insert and shipment update must be in the same transaction. If either 
 | `delivered` | `completed` | `completed` | cargo owner / shipper |
 | `accepted` | `cancelled` | `cancelled` | shipper or assigned driver |
 
-- This is a proposed MVP state machine, not yet a user-approved business rule.
-- Cancellation after pickup is deliberately excluded from the initial matrix. It needs a separately approved operational policy and may require admin review.
+- This Stage 1 matrix is approved for ordinary transitions. Once status is `picked_up` or `in_transit`, the ordinary driver/shipper path must reject cancellation.
+- Any cancellation after pickup must use a separate controlled admin-only exception workflow with authorization, reason, audit event, and explicit status-transition handling. It is not implemented by this RPC's ordinary participant transition path.
 - `created` is retained in the baseline enum but is not emitted by this function; `accept_offer` creates the shipment directly in `accepted` state with its initial event.
 - `note` is not a state transition and should use a separate append-only note RPC if the product needs it. It must not increment shipment version unless the shipment row itself changes.
 - No transition out of `completed` or `cancelled` is allowed.
+- GPS/location telemetry is not an input to this state machine. No GPS-derived automatic transition, arrival proof, or delivery confirmation is supported in Stage 1.
 
 ### Proposed result codes
 - `APPLIED`
@@ -159,6 +163,7 @@ The event insert and shipment update must be in the same transaction. If either 
 - `client_sequence` is informational/order metadata within an owner/device/shipment queue; it is not globally unique and must not be used as the idempotency key.
 - The current schema does not include a device/install identifier. Do not claim per-device sequence uniqueness until that contract is added.
 - Queue ownership and actor identity are server-derived from the current authenticated session. Events queued by user A must never be submitted after user B logs in.
+- Location data is used only for cargo discovery/filtering/search. Live driver or shipment tracking is out of Stage 1 scope; GPS must never trigger a shipment status transition or prove pickup/delivery.
 - A version conflict is not automatically replayed against a newer state; the client must refresh the shipment and request user resolution.
 
 ## 4. Supporting RPCs required before restoring application workflows
@@ -167,7 +172,7 @@ These are required because the hardening draft revokes direct client writes:
 
 | RPC | Proposed input | Core authorization / server controls |
 |---|---|---|
-| `create_cargo` | cargo business fields only | shipper role; shipper_id from auth.uid(); derive route metadata and commission server-side; status forced to open |
+| `create_cargo` | cargo business fields only | shipper role; shipper_id from auth.uid(); derive route/search metadata server-side; no commission fields; status forced to open |
 | `update_cargo` | cargo_id, expected_version, allowlisted editable fields | cargo owner; lock row; reject edits once assigned; do not accept status, shipper_id, commission or route distance from client |
 | `create_offer` | cargo_id, vehicle_id, price, message, pickup estimate | driver role; driver_id from auth.uid(); cargo must be open; vehicle belongs to driver and is eligible; status forced pending |
 | `create_driver_profile` / `update_driver_profile` | allowlisted identity/licence fields | user_id from auth.uid(); verification fields/counters server-only |
@@ -194,7 +199,7 @@ These are required because the hardening draft revokes direct client writes:
 2. Non-owner attempts acceptance: denied and no rows changed.
 3. Offer is not pending or cargo not open: rejected and no rows changed.
 4. Two concurrent acceptances for the same cargo: at most one shipment and one accepted offer.
-5. Driver unverified, vehicle inactive/not owned/wrong capacity: denied and no rows changed.
+5. Driver not verified, vehicle missing/inactive/not owned/wrong capacity or incompatible type: denied and no rows changed.
 6. Failure injected between each write step: transaction leaves no partial state.
 7. Repeated request after success: no second shipment.
 
@@ -202,12 +207,13 @@ These are required because the hardening draft revokes direct client writes:
 1. Valid transition by assigned actor: status, event and version change together.
 2. Wrong actor: denied; no event and no version change.
 3. Stale expected version: VERSION_CONFLICT; no event and no status change.
-4. Same event_id repeated by same actor: DUPLICATE_IGNORED; no second version increment.
-5. Same event_id reused for another shipment/actor: IDEMPOTENCY_KEY_REUSE.
-6. Invalid transition and terminal-state transition: rejected with no writes.
+4. Same event_id with identical shipment, actor, event_type, expected_version and payload: DUPLICATE_IGNORED; no second version increment.
+5. Same event_id reused with a different shipment, actor, event_type, expected_version or payload: IDEMPOTENCY_KEY_REUSE.
+6. Invalid transition, including ordinary cancellation after `picked_up` / `in_transit`, and terminal-state transition: rejected with no writes.
 7. Concurrent distinct events with the same expected version: at most one applies; the other receives VERSION_CONFLICT.
 8. Rollback test: forced event insert/update failure leaves neither half persisted.
 9. User A logs out and user B logs in: A's queued events are not submitted under B's session.
+10. GPS/location input cannot cause a state change or delivery confirmation.
 
 ### Privilege and security tests
 - `anon` cannot execute either RPC.
@@ -217,16 +223,22 @@ These are required because the hardening draft revokes direct client writes:
 - Definer function owner and effective privileges are inspected in the target database.
 - RLS/GRANT/REVOKE tests cover direct table writes, including TRUNCATE, for all 13 tables.
 
-## 7. Decisions still required before SQL implementation
+## 7. Decisions confirmed for Stage 1
 
-1. Confirm whether an offer without `vehicle_id` is always ineligible (MVP proposal: yes).
-2. Confirm driver eligibility requirements and whether profile verification is mandatory before offer acceptance.
-3. Confirm commission snapshot rule at acceptance (offer snapshot vs current active commission setting).
-4. Approve or revise the proposed shipment transition/actor matrix, especially cancellation policy.
-5. Decide whether acceptance needs a client request idempotency key and a small idempotency table.
-6. Decide whether a separate append-only shipment note RPC is needed.
-7. Decide whether queue sequence requires a `device_id` / installation identifier.
+1. `offers.vehicle_id` is mandatory; the vehicle must be registered, eligible, and owned by the proposing driver.
+2. The driver must have `driver_profiles.verification_status = 'verified'`; no implicit exception.
+3. There is no freight commission in Stage 1. LOGIRAN's current revenue model is subscription-only. Subscription entitlement checks remain separate from freight-price calculation and are governed by the independently defined authorization/access-policy layer.
+4. Ordinary cancellation is allowed only while shipment status is `accepted`. After `picked_up` or `in_transit`, cancellation requires a separate controlled admin exception workflow.
+5. Location is used only for cargo search/filtering. Live tracking and GPS-driven state changes or delivery proof are out of scope.
+6. Reusing an `event_id` is a duplicate only when shipment, actor, event type, expected version, and payload match exactly; otherwise return `IDEMPOTENCY_KEY_REUSE`.
 
-## 8. Execution boundary
+## 8. Follow-up design items (not blockers to these two RPC contracts)
+
+1. Decide whether `accept_offer` needs a client request idempotency key and persistence mechanism.
+2. Decide whether a separate append-only shipment note RPC is needed.
+3. Decide whether queue sequence requires a `device_id` / installation identifier.
+4. Specify the separate admin-only post-pickup cancellation exception RPC and its audit/reason requirements before implementing that exceptional workflow.
+
+## 9. Execution boundary
 
 This document is design-only. It does not create SQL functions, modify the database, run tests, create a migration history entry, or grant any new database privilege. The schema-hardening draft remains non-executable until RPC implementations, static review, local PostgreSQL tests, RLS/privilege tests, and explicit final approval are complete.
