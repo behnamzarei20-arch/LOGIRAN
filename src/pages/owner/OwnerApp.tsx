@@ -8,9 +8,10 @@ import { Capacitor } from '@capacitor/core';
 import { dispatchBack, registerBackHandler } from '@/navigation/backManager';
 import { ArrowRight, Bell, Headset, Home, PackagePlus, ClipboardList, UserRound, CheckCircle2, X, ChevronLeft, Save } from 'lucide-react';
 
+type OwnerOffer={id:string;cargoId:string;driverId:string;price:number;status:'pending'|'accepted'|'rejected'|'withdrawn'};
 type OwnerLoad = {
   id:string; title:string; from:string; to:string; type:string; vehicle:string;
-  weight:number; price:number; pickup:string; delivery:string; status:'open'|'delivered';
+  weight:number; price:number; pickup:string; delivery:string; status:'open'|'assigned'|'in_transit'|'delivered';
   distance:number; routeDistance:number; fromLocationId?:string; toLocationId?:string; description:string; phone:string; publishedAt:number;
   isNew:boolean; isUrgent?:boolean; publisherType?:string; publisherRating?:number; rubari:boolean; barbari:boolean; freeCall:boolean; priceIndex:number; priceMode:'سرویسی'|'تنی'; acceptOffers:boolean;
 };
