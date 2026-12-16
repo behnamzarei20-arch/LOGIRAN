@@ -851,6 +851,8 @@ AS $function$
 DECLARE
   v_actor uuid:=public.logiran_request_uid();
   v_vehicle public.vehicles%ROWTYPE;
+  v_driver_id uuid;
+  v_driver_verified boolean;
 BEGIN
   IF v_actor IS NULL THEN RAISE EXCEPTION 'ADMIN_REQUIRED' USING ERRCODE='42501'; END IF;
   PERFORM 1 FROM public.user_role_memberships
@@ -859,11 +861,17 @@ BEGIN
   PERFORM 1 FROM public.profiles WHERE id=v_actor AND status='active' FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'ADMIN_REQUIRED' USING ERRCODE='42501'; END IF;
   IF p_status IS NULL OR p_status NOT IN ('active','inactive') THEN RAISE EXCEPTION 'INVALID_VEHICLE_REVIEW_STATUS' USING ERRCODE='22023'; END IF;
-  SELECT * INTO v_vehicle FROM public.vehicles WHERE id=p_vehicle_id FOR UPDATE;
+  SELECT driver_id INTO v_driver_id FROM public.vehicles WHERE id=p_vehicle_id;
   IF NOT FOUND THEN RAISE EXCEPTION 'VEHICLE_NOT_FOUND' USING ERRCODE='P0002'; END IF;
-  IF p_status='active' AND NOT EXISTS(
-    SELECT 1 FROM public.driver_profiles WHERE user_id=v_vehicle.driver_id AND verification_status='verified'
-  ) THEN RAISE EXCEPTION 'DRIVER_VERIFICATION_REQUIRED' USING ERRCODE='42501'; END IF;
+  SELECT (verification_status='verified') INTO v_driver_verified
+  FROM public.driver_profiles WHERE user_id=v_driver_id FOR UPDATE;
+  IF p_status='active' AND NOT COALESCE(v_driver_verified,false) THEN
+    RAISE EXCEPTION 'DRIVER_VERIFICATION_REQUIRED' USING ERRCODE='42501';
+  END IF;
+  SELECT * INTO v_vehicle FROM public.vehicles WHERE id=p_vehicle_id FOR UPDATE;
+  IF NOT FOUND OR v_vehicle.driver_id<>v_driver_id THEN
+    RAISE EXCEPTION 'VEHICLE_NOT_FOUND' USING ERRCODE='P0002';
+  END IF;
   UPDATE public.vehicles SET status=p_status WHERE id=p_vehicle_id;
   INSERT INTO public.vehicle_verification_events(vehicle_id,driver_id,status_from,status_to,actor_id,note)
   VALUES(p_vehicle_id,v_vehicle.driver_id,v_vehicle.status,p_status,v_actor,p_note);
