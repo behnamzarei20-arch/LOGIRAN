@@ -1,0 +1,259 @@
+\set ON_ERROR_STOP on
+
+-- This script runs only against the disposable PostgreSQL service in CI.
+-- It verifies the migrations, RLS/grants, auth bridge, and core cargo lifecycle.
+
+DO $preflight$
+DECLARE
+  v_tables integer;
+  v_unprotected integer;
+BEGIN
+  SELECT count(*) INTO v_tables
+  FROM pg_catalog.pg_class c
+  JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+  WHERE n.nspname = 'public'
+    AND c.relkind IN ('r', 'p')
+    AND c.relname IN (
+      'profiles', 'user_role_memberships', 'user_role_membership_events',
+      'driver_profiles', 'shipper_profiles', 'vehicles', 'cargo', 'offers',
+      'shipments', 'shipment_events', 'ratings', 'notifications',
+      'wallet_transactions', 'return_cargo_suggestions', 'commission_settings',
+      'idempotency_records', 'vehicle_verification_events',
+      'identity_verification_submissions', 'identity_verification_events'
+    );
+  IF v_tables <> 19 THEN
+    RAISE EXCEPTION 'EXPECTED_19_LOGIRAN_TABLES_GOT_%', v_tables;
+  END IF;
+
+  SELECT count(*) INTO v_unprotected
+  FROM pg_catalog.pg_class c
+  JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+  WHERE n.nspname = 'public'
+    AND c.relkind IN ('r', 'p')
+    AND (NOT c.relrowsecurity OR NOT c.relforcerowsecurity);
+  IF v_unprotected <> 0 THEN
+    RAISE EXCEPTION 'PUBLIC_TABLES_WITHOUT_FORCED_RLS_%', v_unprotected;
+  END IF;
+
+  IF NOT pg_catalog.has_table_privilege('authenticated', 'public.cargo', 'SELECT')
+     OR NOT pg_catalog.has_table_privilege('authenticated', 'public.offers', 'SELECT')
+     OR NOT pg_catalog.has_table_privilege('authenticated', 'public.shipments', 'SELECT')
+     OR NOT pg_catalog.has_table_privilege('authenticated', 'public.shipment_events', 'SELECT')
+     OR NOT pg_catalog.has_table_privilege('authenticated', 'public.notifications', 'SELECT') THEN
+    RAISE EXCEPTION 'REQUIRED_DATA_API_READ_GRANT_MISSING';
+  END IF;
+
+  IF pg_catalog.has_table_privilege('authenticated', 'public.cargo', 'INSERT')
+     OR pg_catalog.has_table_privilege('authenticated', 'public.offers', 'INSERT')
+     OR pg_catalog.has_table_privilege('authenticated', 'public.shipments', 'INSERT') THEN
+    RAISE EXCEPTION 'DIRECT_WORKFLOW_WRITE_GRANT_PRESENT';
+  END IF;
+
+  IF NOT pg_catalog.has_function_privilege('logiran_owner', 'public.logiran_request_uid()', 'EXECUTE')
+     OR NOT pg_catalog.has_function_privilege('logiran_owner', 'public.logiran_request_jwt()', 'EXECUTE')
+     OR pg_catalog.has_function_privilege('logiran_owner', 'public.has_active_role(text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'FUNCTION_OWNER_EXECUTE_GRANT_MISSING';
+  END IF;
+
+  IF pg_catalog.has_function_privilege('authenticated', 'public.logiran_request_uid()', 'EXECUTE')
+     OR pg_catalog.has_function_privilege('anon', 'public.logiran_request_jwt()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'AUTH_CONTEXT_BRIDGE_EXPOSED_TO_CLIENT';
+  END IF;
+
+  IF pg_catalog.has_schema_privilege('logiran_owner', 'auth', 'USAGE') THEN
+    RAISE EXCEPTION 'LOGIRAN_OWNER_MUST_NOT_REQUIRE_AUTH_SCHEMA_USAGE';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_catalog.pg_roles
+    WHERE rolname = 'logiran_owner' AND (rolcanlogin OR rolbypassrls)
+  ) THEN
+    RAISE EXCEPTION 'LOGIRAN_OWNER_ROLE_CONFIGURATION_INVALID';
+  END IF;
+
+  IF (SELECT pg_catalog.pg_get_userbyid(proowner)
+      FROM pg_catalog.pg_proc WHERE oid = 'public.has_active_role(text)'::regprocedure) <> 'logiran_owner' THEN
+    RAISE EXCEPTION 'HAS_ACTIVE_ROLE_OWNER_INVALID';
+  END IF;
+
+  IF (SELECT pg_catalog.pg_get_userbyid(proowner)
+      FROM pg_catalog.pg_proc WHERE oid = 'public.logiran_request_uid()'::regprocedure) <> 'postgres' THEN
+    RAISE EXCEPTION 'AUTH_CONTEXT_BRIDGE_OWNER_INVALID';
+  END IF;
+END;
+$preflight$;
+
+INSERT INTO auth.users (id) VALUES
+  ('10000000-0000-0000-0000-000000000001'),
+  ('10000000-0000-0000-0000-000000000002'),
+  ('10000000-0000-0000-0000-000000000003'),
+  ('10000000-0000-0000-0000-000000000004');
+
+-- Create the shipper profile and its self-assignable role through the real RPCs.
+BEGIN;
+SET LOCAL request.jwt.claim.sub = '10000000-0000-0000-0000-000000000001';
+SET LOCAL request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000001","role":"authenticated","phone":"+989111111111"}';
+SET LOCAL ROLE authenticated;
+SELECT public.ensure_profile('CI Shipper');
+SELECT public.request_role_membership('shipper');
+DO $shipper_setup$
+BEGIN
+  IF NOT public.has_active_role('shipper') THEN
+    RAISE EXCEPTION 'SHIPPER_ROLE_NOT_ACTIVE';
+  END IF;
+  IF (SELECT count(*) FROM public.profiles) <> 1 THEN
+    RAISE EXCEPTION 'SHIPPER_PROFILE_RLS_FAILED';
+  END IF;
+END;
+$shipper_setup$;
+COMMIT;
+
+-- Create the driver profile and role through the same authenticated path.
+BEGIN;
+SET LOCAL request.jwt.claim.sub = '10000000-0000-0000-0000-000000000002';
+SET LOCAL request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000002","role":"authenticated","phone":"+989222222222"}';
+SET LOCAL ROLE authenticated;
+SELECT public.ensure_profile('CI Driver');
+SELECT public.request_role_membership('driver');
+DO $driver_setup$
+BEGIN
+  IF NOT public.has_active_role('driver') THEN
+    RAISE EXCEPTION 'DRIVER_ROLE_NOT_ACTIVE';
+  END IF;
+  IF (SELECT count(*) FROM public.profiles) <> 1 THEN
+    RAISE EXCEPTION 'DRIVER_PROFILE_RLS_FAILED';
+  END IF;
+END;
+$driver_setup$;
+COMMIT;
+
+-- A user without an active role must not see the public cargo feed.
+BEGIN;
+SET LOCAL request.jwt.claim.sub = '10000000-0000-0000-0000-000000000003';
+SET LOCAL request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000003","role":"authenticated","phone":"+989333333333"}';
+SET LOCAL ROLE authenticated;
+SELECT public.ensure_profile('CI Unassigned User');
+DO $unassigned_visibility$
+BEGIN
+  IF (SELECT count(*) FROM public.cargo) <> 0
+     OR (SELECT count(*) FROM public.offers) <> 0
+     OR (SELECT count(*) FROM public.shipments) <> 0 THEN
+    RAISE EXCEPTION 'UNASSIGNED_USER_CAN_READ_OPERATIONAL_DATA';
+  END IF;
+END;
+$unassigned_visibility$;
+COMMIT;
+
+-- Seed only the admin-reviewed driver eligibility and active vehicle state.
+UPDATE public.driver_profiles
+SET verification_status = 'verified'
+WHERE user_id = '10000000-0000-0000-0000-000000000002';
+
+INSERT INTO public.vehicles (driver_id, plate_number, vehicle_type, capacity_kg, status)
+VALUES ('10000000-0000-0000-0000-000000000002', 'CI-LOGIRAN-001', 'truck_light', 5000, 'active');
+
+-- Publish cargo and verify same-key replay returns the same cargo id.
+BEGIN;
+SET LOCAL request.jwt.claim.sub = '10000000-0000-0000-0000-000000000001';
+SET LOCAL request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000001","role":"authenticated","phone":"+989111111111"}';
+SET LOCAL ROLE authenticated;
+SELECT public.publish_cargo(
+  'CI smoke cargo', 'migration integration test', 'تهران', 'قم', 'general',
+  1000, 'truck_light', 'manual', 1200000, NULL, 150, NULL,
+  'دربستی', 'سرویسی', true, false,
+  '20000000-0000-0000-0000-000000000001'
+) AS cargo_id \gset
+SELECT public.publish_cargo(
+  'CI smoke cargo', 'migration integration test', 'تهران', 'قم', 'general',
+  1000, 'truck_light', 'manual', 1200000, NULL, 150, NULL,
+  'دربستی', 'سرویسی', true, false,
+  '20000000-0000-0000-0000-000000000001'
+) AS replay_cargo_id \gset
+SELECT CASE WHEN :'cargo_id' = :'replay_cargo_id' THEN 1 ELSE 1/0 END;
+COMMIT;
+
+-- Driver can read the cargo and create one offer; same-key replay is idempotent.
+BEGIN;
+SET LOCAL request.jwt.claim.sub = '10000000-0000-0000-0000-000000000002';
+SET LOCAL request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000002","role":"authenticated","phone":"+989222222222"}';
+SET LOCAL ROLE authenticated;
+SELECT CASE WHEN count(*) = 1 THEN 1 ELSE 1/0 END
+FROM public.cargo WHERE id = :'cargo_id'::uuid;
+SELECT public.create_offer(
+  :'cargo_id'::uuid, 1100000, 'CI smoke offer',
+  '20000000-0000-0000-0000-000000000002'
+) AS offer_id \gset
+SELECT public.create_offer(
+  :'cargo_id'::uuid, 1100000, 'CI smoke offer',
+  '20000000-0000-0000-0000-000000000002'
+) AS replay_offer_id \gset
+SELECT CASE WHEN :'offer_id' = :'replay_offer_id' THEN 1 ELSE 1/0 END;
+COMMIT;
+
+-- Shipper can see the offer, accept it once, and replay the same idempotency key.
+BEGIN;
+SET LOCAL request.jwt.claim.sub = '10000000-0000-0000-0000-000000000001';
+SET LOCAL request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000001","role":"authenticated","phone":"+989111111111"}';
+SET LOCAL ROLE authenticated;
+SELECT CASE WHEN count(*) = 1 THEN 1 ELSE 1/0 END
+FROM public.offers WHERE id = :'offer_id'::uuid;
+SELECT public.accept_offer(
+  :'offer_id'::uuid, '20000000-0000-0000-0000-000000000003'
+) AS shipment_id \gset
+SELECT public.accept_offer(
+  :'offer_id'::uuid, '20000000-0000-0000-0000-000000000003'
+) AS replay_shipment_id \gset
+SELECT CASE WHEN :'shipment_id' = :'replay_shipment_id' THEN 1 ELSE 1/0 END;
+SELECT CASE WHEN (SELECT status FROM public.cargo WHERE id = :'cargo_id'::uuid) = 'assigned'
+  THEN 1 ELSE 1/0 END;
+SELECT CASE WHEN (SELECT count(*) FROM public.shipments WHERE cargo_id = :'cargo_id'::uuid) = 1
+  THEN 1 ELSE 1/0 END;
+SELECT CASE WHEN (SELECT count(*) FROM public.shipment_events WHERE shipment_id = :'shipment_id'::uuid) >= 1
+  THEN 1 ELSE 1/0 END;
+SELECT CASE WHEN (SELECT count(*) FROM public.notifications WHERE user_id = '10000000-0000-0000-0000-000000000001') >= 1
+  THEN 1 ELSE 1/0 END;
+COMMIT;
+
+-- Service-role bootstrap and document submission, followed by admin review.
+BEGIN;
+SET LOCAL request.jwt.claim.sub = '10000000-0000-0000-0000-000000000004';
+SET LOCAL request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000004","role":"authenticated","phone":"+989444444444"}';
+SET LOCAL ROLE authenticated;
+SELECT public.ensure_profile('CI Admin');
+COMMIT;
+
+BEGIN;
+SET LOCAL request.jwt.claim.sub = '10000000-0000-0000-0000-000000000004';
+SET LOCAL request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000004","role":"service_role"}';
+SET LOCAL ROLE service_role;
+SELECT public.bootstrap_admin('10000000-0000-0000-0000-000000000004');
+SELECT public.submit_identity_verification(
+  '10000000-0000-0000-0000-000000000002',
+  'driver',
+  repeat('a', 64),
+  '1234',
+  '10000000-0000-0000-0000-000000000002/identity/ci.jpg',
+  '10000000-0000-0000-0000-000000000002/face/ci.jpg'
+) AS submission_id \gset
+COMMIT;
+
+BEGIN;
+SET LOCAL request.jwt.claim.sub = '10000000-0000-0000-0000-000000000004';
+SET LOCAL request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000004","role":"authenticated","phone":"+989444444444"}';
+SET LOCAL ROLE authenticated;
+SELECT public.review_identity_verification(:'submission_id'::uuid, 'verified', 'CI review');
+DO $identity_review$
+BEGIN
+  IF (SELECT verification_status FROM public.driver_profiles
+      WHERE user_id = '10000000-0000-0000-0000-000000000002') <> 'verified' THEN
+    RAISE EXCEPTION 'DRIVER_VERIFICATION_STATUS_NOT_SYNCED';
+  END IF;
+  IF (SELECT count(*) FROM public.identity_verification_events
+      WHERE submission_id = :'submission_id'::uuid AND status_to IN ('pending', 'verified')) <> 2 THEN
+    RAISE EXCEPTION 'IDENTITY_AUDIT_EVENTS_MISSING';
+  END IF;
+END;
+$identity_review$;
+COMMIT;
+
+\echo 'LOGIRAN_MIGRATION_SMOKE_TEST_PASSED'
