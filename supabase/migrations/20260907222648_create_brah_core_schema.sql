@@ -678,6 +678,14 @@ CREATE POLICY "commission_settings_insert_admin" ON public.commission_settings F
 -- HELPER FUNCTIONS
 -- ============================================================================
 
+-- Browser clients may read operational data but cannot mutate workflow state directly.
+-- All writes must go through narrowly-scoped SECURITY DEFINER RPCs.
+REVOKE INSERT, UPDATE, DELETE ON public.cargo FROM anon, authenticated;
+REVOKE INSERT, UPDATE, DELETE ON public.offers FROM anon, authenticated;
+REVOKE INSERT, UPDATE, DELETE ON public.shipments FROM anon, authenticated;
+REVOKE INSERT, UPDATE, DELETE ON public.notifications FROM anon, authenticated;
+GRANT UPDATE (is_read) ON public.notifications TO authenticated;
+
 CREATE TABLE IF NOT EXISTS public.idempotency_records (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   actor_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
