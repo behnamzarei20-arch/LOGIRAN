@@ -104,6 +104,11 @@ BEGIN
     INSERT INTO public.user_role_membership_events (membership_id, user_id, role, action, actor_id)
     VALUES (v_membership_id, v_user_id, p_role, 'activated', v_user_id);
   END IF;
+  IF p_role = 'driver' THEN
+    INSERT INTO public.driver_profiles (user_id) VALUES (v_user_id) ON CONFLICT (user_id) DO NOTHING;
+  ELSE
+    INSERT INTO public.shipper_profiles (user_id) VALUES (v_user_id) ON CONFLICT (user_id) DO NOTHING;
+  END IF;
 END;
 $function$;
 
@@ -704,6 +709,171 @@ CREATE TABLE IF NOT EXISTS public.idempotency_records (
 );
 ALTER TABLE public.idempotency_records ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.idempotency_records FROM anon, authenticated;
+
+-- Role-specific verification data and vehicle eligibility are server-owned.
+REVOKE INSERT, UPDATE, DELETE ON public.driver_profiles FROM anon, authenticated;
+REVOKE INSERT, UPDATE, DELETE ON public.shipper_profiles FROM anon, authenticated;
+REVOKE INSERT, UPDATE, DELETE ON public.vehicles FROM anon, authenticated;
+GRANT SELECT ON public.driver_profiles, public.shipper_profiles, public.vehicles TO authenticated;
+
+CREATE TABLE IF NOT EXISTS public.vehicle_verification_events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  vehicle_id uuid NOT NULL REFERENCES public.vehicles(id) ON DELETE RESTRICT,
+  driver_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
+  status_from text,
+  status_to text NOT NULL CHECK (status_to IN ('pending_verification','active','inactive')),
+  actor_id uuid REFERENCES auth.users(id) ON DELETE RESTRICT,
+  note text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.vehicle_verification_events ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.vehicle_verification_events FROM anon, authenticated;
+GRANT SELECT ON public.vehicle_verification_events TO authenticated;
+CREATE POLICY vehicle_verification_events_read_own_or_admin ON public.vehicle_verification_events
+  FOR SELECT TO authenticated USING (driver_id=auth.uid() OR public.is_admin());
+
+CREATE OR REPLACE FUNCTION public.register_vehicle(
+  p_plate_number text,
+  p_vehicle_type text,
+  p_capacity_kg numeric,
+  p_length_m numeric DEFAULT NULL,
+  p_width_m numeric DEFAULT NULL,
+  p_height_m numeric DEFAULT NULL,
+  p_idempotency_key uuid DEFAULT NULL
+) RETURNS uuid
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $function$
+DECLARE
+  v_actor uuid := auth.uid();
+  v_vehicle_id uuid;
+  v_payload_hash text;
+  v_saved_hash text;
+  v_response jsonb;
+BEGIN
+  IF v_actor IS NULL OR NOT public.has_active_role('driver') THEN RAISE EXCEPTION 'ACTIVE_DRIVER_ROLE_REQUIRED' USING ERRCODE='42501'; END IF;
+  IF p_idempotency_key IS NULL THEN RAISE EXCEPTION 'IDEMPOTENCY_KEY_REQUIRED' USING ERRCODE='22023'; END IF;
+  IF COALESCE(length(trim(p_plate_number)),0)=0 OR p_vehicle_type NOT IN ('truck_light','truck_medium','truck_heavy','trailer','pickup','van')
+     OR p_capacity_kg IS NULL OR p_capacity_kg<=0 THEN RAISE EXCEPTION 'VEHICLE_FIELDS_INVALID' USING ERRCODE='22023'; END IF;
+  v_payload_hash:=md5(concat_ws('|',trim(p_plate_number),p_vehicle_type,p_capacity_kg::text,p_length_m::text,p_width_m::text,p_height_m::text));
+  INSERT INTO public.idempotency_records(actor_id,operation_name,idempotency_key,payload_hash)
+  VALUES(v_actor,'register_vehicle',p_idempotency_key,v_payload_hash)
+  ON CONFLICT(actor_id,operation_name,idempotency_key) DO NOTHING;
+  IF NOT FOUND THEN
+    SELECT payload_hash,response INTO v_saved_hash,v_response FROM public.idempotency_records
+    WHERE actor_id=v_actor AND operation_name='register_vehicle' AND idempotency_key=p_idempotency_key FOR UPDATE;
+    IF v_saved_hash<>v_payload_hash THEN RAISE EXCEPTION 'IDEMPOTENCY_KEY_REUSE' USING ERRCODE='22023'; END IF;
+    IF v_response IS NULL THEN RAISE EXCEPTION 'IDEMPOTENCY_IN_PROGRESS' USING ERRCODE='40001'; END IF;
+    RETURN (v_response->>'vehicle_id')::uuid;
+  END IF;
+  PERFORM 1 FROM public.user_role_memberships WHERE user_id=v_actor AND role='driver' AND status='active' FOR UPDATE;
+  PERFORM 1 FROM public.profiles WHERE id=v_actor AND status='active' FOR UPDATE;
+  IF NOT EXISTS(SELECT 1 FROM public.driver_profiles WHERE user_id=v_actor) THEN RAISE EXCEPTION 'DRIVER_PROFILE_REQUIRED' USING ERRCODE='42501'; END IF;
+  INSERT INTO public.vehicles(driver_id,plate_number,vehicle_type,capacity_kg,length_m,width_m,height_m,status)
+  VALUES(v_actor,trim(p_plate_number),p_vehicle_type,p_capacity_kg,p_length_m,p_width_m,p_height_m,'pending_verification')
+  RETURNING id INTO v_vehicle_id;
+  INSERT INTO public.vehicle_verification_events(vehicle_id,driver_id,status_from,status_to,actor_id,note)
+  VALUES(v_vehicle_id,v_actor,NULL,'pending_verification',v_actor,'ثبت اولیه خودرو');
+  v_response:=jsonb_build_object('vehicle_id',v_vehicle_id);
+  UPDATE public.idempotency_records SET response=v_response
+  WHERE actor_id=v_actor AND operation_name='register_vehicle' AND idempotency_key=p_idempotency_key;
+  RETURN v_vehicle_id;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.review_vehicle(
+  p_vehicle_id uuid,
+  p_status text,
+  p_note text DEFAULT NULL
+) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $function$
+DECLARE
+  v_actor uuid:=auth.uid();
+  v_vehicle public.vehicles%ROWTYPE;
+BEGIN
+  IF v_actor IS NULL OR NOT public.has_active_role('admin') THEN RAISE EXCEPTION 'ADMIN_REQUIRED' USING ERRCODE='42501'; END IF;
+  IF p_status NOT IN ('active','inactive') THEN RAISE EXCEPTION 'INVALID_VEHICLE_REVIEW_STATUS' USING ERRCODE='22023'; END IF;
+  SELECT * INTO v_vehicle FROM public.vehicles WHERE id=p_vehicle_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'VEHICLE_NOT_FOUND' USING ERRCODE='P0002'; END IF;
+  IF p_status='active' AND NOT EXISTS(
+    SELECT 1 FROM public.driver_profiles WHERE user_id=v_vehicle.driver_id AND verification_status='verified'
+  ) THEN RAISE EXCEPTION 'DRIVER_VERIFICATION_REQUIRED' USING ERRCODE='42501'; END IF;
+  UPDATE public.vehicles SET status=p_status WHERE id=p_vehicle_id;
+  INSERT INTO public.vehicle_verification_events(vehicle_id,driver_id,status_from,status_to,actor_id,note)
+  VALUES(p_vehicle_id,v_vehicle.driver_id,v_vehicle.status,p_status,v_actor,p_note);
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.create_offer(
+  p_cargo_id uuid,
+  p_offered_price_toman numeric,
+  p_message text DEFAULT NULL,
+  p_idempotency_key uuid DEFAULT NULL
+) RETURNS uuid
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $function$
+DECLARE
+  v_actor uuid:=auth.uid();
+  v_cargo public.cargo%ROWTYPE;
+  v_vehicle public.vehicles%ROWTYPE;
+  v_offer_id uuid;
+  v_rate numeric(5,2):=0;
+  v_payload_hash text;
+  v_saved_hash text;
+  v_response jsonb;
+BEGIN
+  IF v_actor IS NULL OR NOT public.has_active_role('driver') THEN RAISE EXCEPTION 'ACTIVE_DRIVER_ROLE_REQUIRED' USING ERRCODE='42501'; END IF;
+  IF p_idempotency_key IS NULL THEN RAISE EXCEPTION 'IDEMPOTENCY_KEY_REQUIRED' USING ERRCODE='22023'; END IF;
+  IF p_offered_price_toman IS NULL OR p_offered_price_toman<=0 THEN RAISE EXCEPTION 'OFFER_PRICE_INVALID' USING ERRCODE='22023'; END IF;
+  SELECT * INTO v_cargo FROM public.cargo WHERE id=p_cargo_id;
+  IF NOT FOUND THEN RAISE EXCEPTION 'CARGO_NOT_FOUND' USING ERRCODE='P0002'; END IF;
+  v_payload_hash:=md5(concat_ws('|',p_cargo_id::text,p_offered_price_toman::text,COALESCE(p_message,'')));
+  INSERT INTO public.idempotency_records(actor_id,operation_name,idempotency_key,payload_hash)
+  VALUES(v_actor,'create_offer',p_idempotency_key,v_payload_hash)
+  ON CONFLICT(actor_id,operation_name,idempotency_key) DO NOTHING;
+  IF NOT FOUND THEN
+    SELECT payload_hash,response INTO v_saved_hash,v_response FROM public.idempotency_records
+    WHERE actor_id=v_actor AND operation_name='create_offer' AND idempotency_key=p_idempotency_key FOR UPDATE;
+    IF v_saved_hash<>v_payload_hash THEN RAISE EXCEPTION 'IDEMPOTENCY_KEY_REUSE' USING ERRCODE='22023'; END IF;
+    IF v_response IS NULL THEN RAISE EXCEPTION 'IDEMPOTENCY_IN_PROGRESS' USING ERRCODE='40001'; END IF;
+    RETURN (v_response->>'offer_id')::uuid;
+  END IF;
+  PERFORM 1 FROM public.user_role_memberships WHERE user_id=v_actor AND role='driver' AND status='active' FOR UPDATE;
+  PERFORM 1 FROM public.profiles WHERE id=v_actor AND status='active' FOR UPDATE;
+  IF NOT EXISTS(SELECT 1 FROM public.driver_profiles WHERE user_id=v_actor AND verification_status='verified') THEN
+    RAISE EXCEPTION 'DRIVER_VERIFICATION_REQUIRED' USING ERRCODE='42501';
+  END IF;
+  SELECT * INTO v_vehicle FROM public.vehicles
+  WHERE driver_id=v_actor AND status='active'
+    AND (v_cargo.required_vehicle_type IS NULL OR v_cargo.required_vehicle_type='any' OR vehicle_type=v_cargo.required_vehicle_type)
+    AND (v_cargo.weight_kg=0 OR capacity_kg>=v_cargo.weight_kg)
+  ORDER BY created_at ASC LIMIT 1 FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'ELIGIBLE_ACTIVE_VEHICLE_REQUIRED' USING ERRCODE='42501'; END IF;
+  SELECT * INTO v_cargo FROM public.cargo WHERE id=p_cargo_id FOR UPDATE;
+  IF v_cargo.status<>'open' OR NOT v_cargo.accept_offers THEN RAISE EXCEPTION 'CARGO_NOT_ACCEPTING_OFFERS' USING ERRCODE='42501'; END IF;
+  IF EXISTS(SELECT 1 FROM public.offers WHERE cargo_id=p_cargo_id AND driver_id=v_actor) THEN
+    RAISE EXCEPTION 'OFFER_ALREADY_EXISTS' USING ERRCODE='23505';
+  END IF;
+  SELECT rate_percent INTO v_rate FROM public.commission_settings WHERE is_active=true ORDER BY updated_at DESC LIMIT 1;
+  INSERT INTO public.offers(cargo_id,driver_id,vehicle_id,offered_price_toman,commission_rate,commission_amount,message,status)
+  VALUES(p_cargo_id,v_actor,v_vehicle.id,p_offered_price_toman,COALESCE(v_rate,0),
+    round(p_offered_price_toman*COALESCE(v_rate,0)/100),NULLIF(trim(COALESCE(p_message,'')),''),'pending')
+  RETURNING id INTO v_offer_id;
+  INSERT INTO public.notifications(user_id,type,title,body,related_id)
+  VALUES(v_cargo.shipper_id,'offer_received','پیشنهاد جدید دریافت شد',NULL,p_cargo_id);
+  v_response:=jsonb_build_object('offer_id',v_offer_id);
+  UPDATE public.idempotency_records SET response=v_response
+  WHERE actor_id=v_actor AND operation_name='create_offer' AND idempotency_key=p_idempotency_key;
+  RETURN v_offer_id;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.register_vehicle(text,text,numeric,numeric,numeric,numeric,uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.register_vehicle(text,text,numeric,numeric,numeric,numeric,uuid) TO authenticated;
+REVOKE ALL ON FUNCTION public.review_vehicle(uuid,text,text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.review_vehicle(uuid,text,text) TO authenticated;
+REVOKE ALL ON FUNCTION public.create_offer(uuid,numeric,text,uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.create_offer(uuid,numeric,text,uuid) TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.transition_shipment(
   p_shipment_id uuid, p_new_status text, p_note text DEFAULT NULL, p_idempotency_key uuid DEFAULT NULL
