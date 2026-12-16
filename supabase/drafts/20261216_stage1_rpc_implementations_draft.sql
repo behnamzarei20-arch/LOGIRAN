@@ -551,7 +551,7 @@ begin
       set status = 'open'
       where c.id = v_cargo.id
         and c.status = 'assigned'
-        and c.pickup_date >= pg_catalog.current_date;
+        and c.pickup_date >= current_date;
       -- If cargo is expired, inactive, or no longer assigned, leave it unchanged.
       -- The cargo version trigger increments only when this status really changes.
     end if;
