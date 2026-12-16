@@ -1173,7 +1173,7 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
         notify('وضعیت تماس به «توافق نکردیم» تغییر کرد.');
       }
     };
-    const runHomeSearch = () => {
+    const runHomeSearch = async () => {
       const allDestinationsMode = destinationText === 'همه شهرها' || destination === '__all__';
       if (!originText || (!destinationText && !allDestinationsMode)) {
         notify('لطفاً مبدأ و مقصد را انتخاب کنید.');
