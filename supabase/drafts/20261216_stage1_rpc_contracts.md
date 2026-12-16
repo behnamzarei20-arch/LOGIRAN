@@ -51,7 +51,9 @@ Atomically accept one driver's pending offer for a cargo owned by the authentica
 2. Read the offer's cargo identifier, then acquire locks in the canonical order: cargo row first, offer row second. Re-read/revalidate the offer after locking. All workflows touching both rows must use the same lock order.
 3. Require `cargo.shipper_id = auth.uid()` and the caller's permitted shipper role. Admin impersonation is not part of this MVP contract.
 4. Require cargo status = `open`.
-5. Require offer status = `pending` and that the offer still belongs to the locked cargo.
+5. Require `cargo.pickup_date` to be today or later using the fixed business date
+   `(now() AT TIME ZONE 'Asia/Tehran')::date`; never use session-dependent `current_date`.
+6. Require offer status = `pending` and that the offer still belongs to the locked cargo.
 6. Require `driver_profiles.verification_status = 'verified'`. No implicit test or privileged-driver exception is allowed; any future exception requires an explicit, auditable admin-controlled rule.
 7. Require `offers.vehicle_id IS NOT NULL`; the referenced vehicle must be registered, belong to the same driver (`vehicles.driver_id = offers.driver_id`), and have an eligible status. An offer without a vehicle is ineligible in Stage 1.
 8. Validate vehicle capacity and, where cargo requirements specify it, vehicle type against authoritative database values.
@@ -75,6 +77,7 @@ Any failure in steps 1–5 must roll back all writes. In particular, never leave
 - `FORBIDDEN` — caller does not own cargo or lacks required role.
 - `OFFER_NOT_FOUND`
 - `CARGO_NOT_OPEN`
+- `CARGO_PICKUP_DATE_PASSED` — pickup date is before the current Asia/Tehran business date.
 - `OFFER_NOT_PENDING`
 - `DRIVER_NOT_VERIFIED`
 - `VEHICLE_REQUIRED`
@@ -109,10 +112,12 @@ Atomically validate and apply one shipment state transition, record its immutabl
 ### Processing contract
 1. Require authenticated `auth.uid()`.
 2. Validate non-NULL event_id and shipment_id, positive expected version, positive client_sequence when supplied, and object-shaped payload.
-3. Check whether event_id already exists before attempting a new state change:
-   - If it exists for the same shipment, same authenticated actor, and exactly the same `event_type`, `expected_version`, and canonical `payload`, return `DUPLICATE_IGNORED` with the current shipment status/version.
+3. Acquire `pg_advisory_xact_lock(hashtextextended(event_id::text, 0))` before looking up the key. This serializes all calls using the same event_id, including calls targeting different shipments. Hash collisions may add harmless waiting but must not affect correctness.
+4. Check whether event_id already exists before attempting a new state change:
+   - If shipment, authenticated actor, event type, expected version, client_sequence, client_created_at, and payload all match exactly, return `DUPLICATE_IGNORED` with the current shipment status/version after re-authorizing the caller as a participant.
    - If it exists for another shipment or actor, or any request-defining field differs, return `IDEMPOTENCY_KEY_REUSE`; do not disclose the other event's private details.
-4. Lock the shipment row `FOR UPDATE`.
+   - Insert with `ON CONFLICT (event_id) DO NOTHING` as the final race guard. If no row is inserted, re-read and classify the existing row by the same exact comparison; never leak raw `23505` for event_id reuse.
+5. Discover the parent cargo, lock cargo first and shipment second (`cargo → shipment`) before applying a new transition.
 5. Require caller to be the shipment's shipper or driver. Check the actor-specific transition permission.
 6. Compare `p_expected_version` to the locked shipment.version. If unequal, return `VERSION_CONFLICT` and current status/version without writing an event.
 7. Derive the target status from the transition map below. Reject unsupported event types and transitions.
@@ -143,7 +148,7 @@ The event insert and shipment update must be in the same transaction. If either 
 - This Stage 1 matrix is approved for ordinary transitions. Once status is `picked_up` or `in_transit`, the ordinary driver/shipper path must reject cancellation.
 - Any cancellation after pickup must use a separate controlled admin-only exception workflow with authorization, reason, audit event, and explicit status-transition handling. It is not implemented by this RPC's ordinary participant transition path.
 - When an `accepted` shipment is cancelled before pickup, `record_shipment_event` must lock the parent cargo first and the shipment second (`cargo → shipment`), matching `accept_offer` lock order. It must atomically set the shipment to `cancelled`, append the cancellation event, and conditionally reopen the cargo in the same transaction.
-- Reopen only when no other non-terminal shipment exists for that cargo, `cargo.status = 'assigned'`, and `cargo.pickup_date >= current_date`. The baseline schema has no separate cargo expiry timestamp; `pickup_date` is the validity boundary used by this Stage 1 rule. If the cargo is expired, already inactive/terminal, or no longer assigned, do not change its status. The cargo version trigger must increment only when the status changes.
+- Reopen only when no other non-terminal shipment exists for that cargo, `cargo.status = 'assigned'`, and `cargo.pickup_date >= (now() AT TIME ZONE 'Asia/Tehran')::date`. The baseline schema has no separate cargo expiry timestamp; `pickup_date` is the validity boundary used by this Stage 1 rule. If the cargo is expired, already inactive/terminal, or no longer assigned, do not change its status. The cargo version trigger must increment only when the status changes.
 - Existing competing offers already marked `rejected` remain `rejected`; they are not revived. Drivers may submit new offers only after the cargo is reopened to `open`.
 - The shipment status update, immutable cancellation event insert, and conditional cargo reopen are one atomic operation; any unexpected failure rolls back all three.
 - `created` is retained in the baseline enum but is not emitted by this function; `accept_offer` creates the shipment directly in `accepted` state with its initial event.
@@ -200,26 +205,31 @@ These are required because the hardening draft revokes direct client writes:
 
 ## 6. Required tests before execution approval
 
+The official business timezone is `Asia/Tehran`. All pickup-date validation and cargo-reopen eligibility checks must use `(now() AT TIME ZONE 'Asia/Tehran')::date`, independent of database/session timezone.
+
 ### Offer acceptance
 1. Owner accepts a pending offer: exactly one shipment, one accepted offer, other pending offers rejected, cargo assigned, initial event present.
 2. Non-owner attempts acceptance: denied and no rows changed.
 3. Offer is not pending or cargo not open: rejected and no rows changed.
 4. Two concurrent acceptances for the same cargo: at most one shipment and one accepted offer.
 5. Driver not verified, vehicle missing/inactive/not owned/wrong capacity or incompatible type: denied and no rows changed.
-6. Failure injected between each write step: transaction leaves no partial state.
-7. Repeated request after success: no second shipment.
+6. Past pickup_date is rejected using Asia/Tehran business date; test immediately before/after Tehran midnight with session timezone UTC and another non-Tehran zone.
+7. Failure injected between each write step: transaction leaves no partial state.
+8. Repeated request after success: no second shipment.
 
 ### Shipment event
 1. Valid transition by assigned actor: status, event and version change together.
 2. Wrong actor: denied; no event and no version change.
 3. Stale expected version: VERSION_CONFLICT; no event and no status change.
-4. Same event_id with identical shipment, actor, event_type, expected_version and payload: DUPLICATE_IGNORED; no second version increment.
-5. Same event_id reused with a different shipment, actor, event_type, expected_version or payload: IDEMPOTENCY_KEY_REUSE.
-6. Invalid transition, including ordinary cancellation after `picked_up` / `in_transit`, and terminal-state transition: rejected with no writes.
-7. Concurrent distinct events with the same expected version: at most one applies; the other receives VERSION_CONFLICT.
-8. Rollback test: forced event insert/update failure leaves neither half persisted.
-9. User A logs out and user B logs in: A's queued events are not submitted under B's session.
-10. GPS/location input cannot cause a state change or delivery confirmation.
+4. Same event_id with identical shipment, actor, event_type, expected_version, client_sequence, client_created_at and payload: DUPLICATE_IGNORED; no second version increment.
+5. Same event_id reused with any different request parameter: IDEMPOTENCY_KEY_REUSE.
+6. Two concurrent identical requests with one event_id: one APPLIED, one DUPLICATE_IGNORED, exactly one event/version increment and no raw 23505.
+7. Two concurrent requests reusing one event_id with different parameters: one applies, the other returns IDEMPOTENCY_KEY_REUSE and no raw 23505.
+8. Invalid transition, including ordinary cancellation after `picked_up` / `in_transit`, and terminal-state transition: rejected with no writes.
+9. Concurrent distinct events with the same expected version: at most one applies; the other receives VERSION_CONFLICT.
+10. Rollback test: inject failures after event insert, after shipment update, and during cargo reopen; no partial event, shipment status/version, or cargo status/version remains.
+11. User A logs out and user B logs in: A's queued events are not submitted under B's session.
+12. GPS/location input cannot cause a state change or delivery confirmation.
 
 ### Privilege and security tests
 - `anon` cannot execute either RPC.
@@ -236,7 +246,8 @@ These are required because the hardening draft revokes direct client writes:
 3. There is no freight commission in Stage 1. LOGIRAN's current revenue model is subscription-only. Subscription entitlement checks remain separate from freight-price calculation and are governed by the independently defined authorization/access-policy layer.
 4. Ordinary cancellation is allowed only while shipment status is `accepted`. After `picked_up` or `in_transit`, cancellation requires a separate controlled admin exception workflow.
 5. Location is used only for cargo search/filtering. Live tracking and GPS-driven state changes or delivery proof are out of scope.
-6. Reusing an `event_id` is a duplicate only when shipment, actor, event type, expected version, and payload match exactly; otherwise return `IDEMPOTENCY_KEY_REUSE`.
+6. Reusing an `event_id` is a duplicate only when shipment, actor, event type, expected version, client_sequence, client_created_at, and payload match exactly; otherwise return `IDEMPOTENCY_KEY_REUSE`.
+7. The official business timezone for pickup-date validity is `Asia/Tehran`; no session-dependent `current_date` is permitted in these workflows.
 
 ## 8. Follow-up design items (not blockers to these two RPC contracts)
 
