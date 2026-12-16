@@ -1,12 +1,12 @@
 -- Manual identity verification MVP for Brah.
--- Sensitive images stay in private Supabase Storage; this table stores object paths,
+-- Intended private-storage uploads are referenced here by object path; this table stores paths,
 -- the last four national-ID digits, and a keyed fingerprint produced by a trusted
 -- server/Edge Function. Never store a raw national ID or document bytes here.
 --
 -- Client writes are intentionally disabled. A server-side submit function must
 -- authenticate the caller, validate the uploaded object paths, compute the keyed
 -- fingerprint with a server-only secret, and insert the submission using service role.
--- A server-side review function/admin dashboard must authorize status transitions.
+-- A server-side upload function and admin review dashboard must authorize status transitions.
 
 CREATE TABLE IF NOT EXISTS public.identity_verification_submissions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
