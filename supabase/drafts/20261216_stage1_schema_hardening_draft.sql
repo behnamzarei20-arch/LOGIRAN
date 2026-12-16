@@ -271,6 +271,15 @@ revoke all on function public.get_current_role() from public, anon;
 revoke all on function public.handle_new_user() from public, anon, authenticated;
 revoke all on function public.set_row_version_and_updated_at() from public, anon, authenticated;
 
+-- The baseline SECURITY DEFINER helpers are not safe as public RPC endpoints:
+-- create_shipment_event accepts caller-supplied actor/status fields and bypasses
+-- RLS; create_notification can write arbitrary notification content/recipients.
+-- Keep both unavailable until replaced by narrowly validated server workflows.
+revoke all on function public.create_shipment_event(uuid, text, text, text, text, uuid)
+  from public, anon, authenticated;
+revoke all on function public.create_notification(uuid, text, text, text, uuid)
+  from public, anon, authenticated;
+
 -- Existing policies invoke is_admin/get_current_role as authenticated users.
 grant execute on function public.is_admin() to authenticated;
 grant execute on function public.get_current_role() to authenticated;
