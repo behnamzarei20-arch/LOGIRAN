@@ -165,8 +165,8 @@ export function AuthPage(_props: { mode: 'login' | 'register'; onModeChange: (mo
           </div>
           {codeRequested && seconds > 0 && <p className="text-center text-xs font-bold text-gray-500">برای درخواست مجدد کد، {fa(String(seconds))} ثانیه صبر کنید.</p>}
           {notice && <div role="status" className={`rounded-xl border px-4 py-3 text-center text-sm font-bold ${notice.ok ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : 'bg-red-50 text-red-700 border-red-100'}`}>{notice.text}</div>}
-          <Button type="button" size="full" disabled={codeRequested && seconds > 0} onClick={requestCode}>
-            {codeRequested && seconds > 0 ? `درخواست کد فعال‌سازی (${fa(String(seconds))})` : 'درخواست کد فعال‌سازی'}
+          <Button type="button" size="full" disabled={(codeRequested && seconds > 0) || loading} onClick={requestCode}>
+            {codeRequested && seconds > 0 ? `ارسال کد تأیید (${fa(String(seconds))})` : 'درخواست کد فعال‌سازی'}
           </Button>
         </div> : <div className="space-y-5">
           <p className="text-center text-base font-bold leading-8 text-gray-800">لطفاً کد ارسال‌شده به شماره تلفن زیر را وارد کنید</p>
