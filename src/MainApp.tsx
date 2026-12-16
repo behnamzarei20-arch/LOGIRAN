@@ -283,8 +283,8 @@ export function MainApp() {
     setLoads((data||[]).map(cargoRowToLoad));
     return true;
   }, []);
+  // Results are intentionally empty until the user explicitly searches or refreshes them.
   const [loads, setLoads] = useState<Load[]>([]);
-  useEffect(() => { void refreshLoadCards(); }, [refreshLoadCards]);
 
   const isFirstNewUserAnnouncement = (load:Load) => {
     if (load.publisherType !== 'کاربر جدید') return false;
@@ -1346,7 +1346,7 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
       // Mark this search entry as results without creating a duplicate Home-like step.
       // Back from results returns directly to the previous app page.
       if (shouldUseBrowserHistory()) window.history.replaceState({ bbberahPage: 'search', bbberahGuard: true, bbberahSearchResults: true }, '', '#search-results');
-      if (!refreshLoadCards()) return notify('به‌روزرسانی فهرست بارها انجام نشد. دوباره تلاش کنید.');
+      if (!(await refreshLoadCards())) return notify('به‌روزرسانی فهرست بارها انجام نشد. دوباره تلاش کنید.');
       setSearchSubmitted(true);
     };
     const clearAll = () => {
