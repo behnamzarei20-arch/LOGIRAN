@@ -1041,7 +1041,7 @@ BEGIN
   FROM public.shipments WHERE id = p_shipment_id;
   IF NOT FOUND THEN RAISE EXCEPTION 'SHIPMENT_NOT_FOUND' USING ERRCODE = 'P0002'; END IF;
 
-  PERFORM 1 FROM public.user_role_memberships WHERE user_id = v_actor ORDER BY role FOR UPDATE;
+  PERFORM 1 FROM public.user_role_memberships WHERE user_id IN (v_actor,v_shipper_id,v_driver_id) ORDER BY user_id,role FOR UPDATE;
   PERFORM 1 FROM public.profiles WHERE id IN (v_shipper_id, v_driver_id) ORDER BY id FOR UPDATE;
   PERFORM 1 FROM public.vehicles WHERE id = v_vehicle_id FOR UPDATE;
   PERFORM 1 FROM public.cargo WHERE id = v_cargo_id FOR UPDATE;
