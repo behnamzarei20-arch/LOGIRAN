@@ -115,10 +115,9 @@ AS $function$
 DECLARE v_user_id uuid := auth.uid(); v_membership_id uuid;
 BEGIN
   IF v_user_id IS NULL THEN RAISE EXCEPTION 'AUTH_REQUIRED' USING ERRCODE = '28000'; END IF;
-  IF p_role NOT IN ('driver', 'shipper') THEN RAISE EXCEPTION 'ROLE_NOT_SELF_ASSIGNABLE' USING ERRCODE = '42501'; END IF;
-  IF NOT EXISTS (SELECT 1 FROM public.profiles WHERE id = v_user_id AND status = 'active') THEN
-    RAISE EXCEPTION 'ACTIVE_PROFILE_REQUIRED' USING ERRCODE = '42501';
-  END IF;
+  IF p_role IS NULL OR p_role NOT IN ('driver', 'shipper') THEN RAISE EXCEPTION 'ROLE_NOT_SELF_ASSIGNABLE' USING ERRCODE = '42501'; END IF;
+  PERFORM 1 FROM public.profiles WHERE id = v_user_id AND status = 'active' FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'ACTIVE_PROFILE_REQUIRED' USING ERRCODE = '42501'; END IF;
   INSERT INTO public.user_role_memberships (user_id, role, status, granted_by)
   VALUES (v_user_id, p_role, 'active', v_user_id)
   ON CONFLICT (user_id, role) DO NOTHING
@@ -835,8 +834,13 @@ DECLARE
   v_actor uuid:=auth.uid();
   v_vehicle public.vehicles%ROWTYPE;
 BEGIN
-  IF v_actor IS NULL OR NOT public.has_active_role('admin') THEN RAISE EXCEPTION 'ADMIN_REQUIRED' USING ERRCODE='42501'; END IF;
-  IF p_status NOT IN ('active','inactive') THEN RAISE EXCEPTION 'INVALID_VEHICLE_REVIEW_STATUS' USING ERRCODE='22023'; END IF;
+  IF v_actor IS NULL THEN RAISE EXCEPTION 'ADMIN_REQUIRED' USING ERRCODE='42501'; END IF;
+  PERFORM 1 FROM public.user_role_memberships
+  WHERE user_id=v_actor AND role='admin' AND status='active' FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'ADMIN_REQUIRED' USING ERRCODE='42501'; END IF;
+  PERFORM 1 FROM public.profiles WHERE id=v_actor AND status='active' FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'ADMIN_REQUIRED' USING ERRCODE='42501'; END IF;
+  IF p_status IS NULL OR p_status NOT IN ('active','inactive') THEN RAISE EXCEPTION 'INVALID_VEHICLE_REVIEW_STATUS' USING ERRCODE='22023'; END IF;
   SELECT * INTO v_vehicle FROM public.vehicles WHERE id=p_vehicle_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'VEHICLE_NOT_FOUND' USING ERRCODE='P0002'; END IF;
   IF p_status='active' AND NOT EXISTS(
