@@ -297,16 +297,5 @@ GRANT EXECUTE ON FUNCTION public.review_identity_verification(uuid, text, text) 
 REVOKE INSERT, UPDATE, DELETE ON public.identity_verification_events FROM anon, authenticated;
 GRANT SELECT ON public.identity_verification_events TO authenticated;
 
--- Keep the same NOLOGIN/NOBYPASSRLS owner model for identity-verification data.
-GRANT ALL PRIVILEGES ON public.identity_verification_submissions, public.identity_verification_events TO logiran_owner;
-GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO logiran_owner;
-GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO logiran_owner;
-ALTER TABLE public.identity_verification_submissions FORCE ROW LEVEL SECURITY;
-ALTER TABLE public.identity_verification_events FORCE ROW LEVEL SECURITY;
-CREATE POLICY logiran_owner_access ON public.identity_verification_submissions
-  FOR ALL TO logiran_owner USING (true) WITH CHECK (true);
-CREATE POLICY logiran_owner_access ON public.identity_verification_events
-  FOR ALL TO logiran_owner USING (true) WITH CHECK (true);
-
 ALTER FUNCTION public.audit_identity_verification_status() OWNER TO logiran_owner;
 ALTER FUNCTION public.review_identity_verification(uuid,text,text) OWNER TO logiran_owner;
