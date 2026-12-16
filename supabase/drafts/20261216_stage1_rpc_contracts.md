@@ -142,6 +142,10 @@ The event insert and shipment update must be in the same transaction. If either 
 
 - This Stage 1 matrix is approved for ordinary transitions. Once status is `picked_up` or `in_transit`, the ordinary driver/shipper path must reject cancellation.
 - Any cancellation after pickup must use a separate controlled admin-only exception workflow with authorization, reason, audit event, and explicit status-transition handling. It is not implemented by this RPC's ordinary participant transition path.
+- When an `accepted` shipment is cancelled before pickup, `record_shipment_event` must lock the parent cargo first and the shipment second (`cargo → shipment`), matching `accept_offer` lock order. It must atomically set the shipment to `cancelled`, append the cancellation event, and conditionally reopen the cargo in the same transaction.
+- Reopen only when no other non-terminal shipment exists for that cargo, `cargo.status = 'assigned'`, and `cargo.pickup_date >= current_date`. The baseline schema has no separate cargo expiry timestamp; `pickup_date` is the validity boundary used by this Stage 1 rule. If the cargo is expired, already inactive/terminal, or no longer assigned, do not change its status. The cargo version trigger must increment only when the status changes.
+- Existing competing offers already marked `rejected` remain `rejected`; they are not revived. Drivers may submit new offers only after the cargo is reopened to `open`.
+- The shipment status update, immutable cancellation event insert, and conditional cargo reopen are one atomic operation; any unexpected failure rolls back all three.
 - `created` is retained in the baseline enum but is not emitted by this function; `accept_offer` creates the shipment directly in `accepted` state with its initial event.
 - `note` is not a state transition and should use a separate append-only note RPC if the product needs it. It must not increment shipment version unless the shipment row itself changes.
 - No transition out of `completed` or `cancelled` is allowed.
@@ -160,6 +164,8 @@ The event insert and shipment update must be in the same transaction. If either 
 
 ### Idempotency and queue semantics
 - `event_id` is the authoritative idempotency key and must be globally unique in shipment_events.
+- `DUPLICATE_IGNORED` requires an exact match of the original request parameters: shipment_id, authenticated actor, event_type, expected version, client_sequence, client_created_at, and payload. Reusing the same event_id with any differing parameter returns `IDEMPOTENCY_KEY_REUSE`.
+- Before returning current shipment status/version for a duplicate, the RPC must re-check that the caller is a participant in that shipment; idempotency lookup must not disclose shipment state.
 - `client_sequence` is informational/order metadata within an owner/device/shipment queue; it is not globally unique and must not be used as the idempotency key.
 - The current schema does not include a device/install identifier. Do not claim per-device sequence uniqueness until that contract is added.
 - Queue ownership and actor identity are server-derived from the current authenticated session. Events queued by user A must never be submitted after user B logs in.
