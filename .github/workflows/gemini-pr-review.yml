@@ -70,6 +70,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         with:
           gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+          gemini_model: gemini-4-neon
           github_pr_number: ${{ github.event.pull_request.number || inputs.pr_number }}
           workflow_name: logiran-gemini-pr-review
           settings: |-
@@ -93,9 +94,9 @@ jobs:
                   ],
                   "includeTools": [
                     "pull_request_read",
-                    "create_pending_pull_request_review",
                     "add_comment_to_pending_review",
-                    "submit_pending_pull_request_review"
+                    "pull_request_read",
+                    "pull_request_review_write"
                   ],
                   "env": {
                     "GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_TOKEN}"
