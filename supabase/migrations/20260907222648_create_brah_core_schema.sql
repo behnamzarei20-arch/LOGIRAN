@@ -1051,9 +1051,11 @@ BEGIN
   IF v_actor NOT IN (v_shipment.shipper_id, v_shipment.driver_id) AND NOT public.is_admin() THEN
     RAISE EXCEPTION 'SHIPMENT_FORBIDDEN' USING ERRCODE = '42501';
   END IF;
-  IF NOT public.is_admin() AND NOT EXISTS (SELECT 1 FROM public.profiles WHERE id = v_actor AND status = 'active') THEN
-    RAISE EXCEPTION 'PROFILE_NOT_ACTIVE' USING ERRCODE = '42501';
-  END IF;
+  IF NOT public.is_admin() AND (
+    NOT EXISTS (SELECT 1 FROM public.profiles WHERE id = v_actor AND status = 'active') OR
+    NOT EXISTS (SELECT 1 FROM public.profiles WHERE id = v_shipment.shipper_id AND status = 'active') OR
+    NOT EXISTS (SELECT 1 FROM public.profiles WHERE id = v_shipment.driver_id AND status = 'active')
+  ) THEN RAISE EXCEPTION 'PARTICIPANT_PROFILE_NOT_ACTIVE' USING ERRCODE = '42501'; END IF;
 
   IF p_new_status = 'cancelled' THEN
     IF COALESCE(length(trim(p_note)), 0) = 0 THEN RAISE EXCEPTION 'CANCELLATION_REASON_REQUIRED' USING ERRCODE = '22023'; END IF;
