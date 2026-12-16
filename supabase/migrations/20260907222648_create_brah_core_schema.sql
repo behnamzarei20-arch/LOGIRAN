@@ -14,8 +14,7 @@ Creates the complete database schema for براه (Brah), a Persian RTL logistic
 -- PROFILES TABLE
 -- ============================================================================
 CREATE TABLE IF NOT EXISTS public.profiles (
-  id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
-  role text NOT NULL DEFAULT 'shipper' CHECK (role IN ('driver', 'shipper', 'admin')),
+  id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE RESTRICT,
   phone text,
   full_name text NOT NULL DEFAULT '',
   avatar_url text,
@@ -39,61 +38,109 @@ DROP TRIGGER IF EXISTS profiles_updated_at ON public.profiles;
 CREATE TRIGGER profiles_updated_at BEFORE UPDATE ON public.profiles
   FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
 
-CREATE OR REPLACE FUNCTION public.is_admin()
-RETURNS boolean AS $$
-BEGIN
-  RETURN EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin');
-END;
-$$ LANGUAGE plpgsql SECURITY DEFINER STABLE;
+CREATE TABLE IF NOT EXISTS public.user_role_memberships (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
+  role text NOT NULL CHECK (role IN ('driver', 'shipper', 'admin')),
+  status text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'suspended', 'revoked')),
+  granted_by uuid REFERENCES auth.users(id) ON DELETE RESTRICT,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, role)
+);
+ALTER TABLE public.user_role_memberships ENABLE ROW LEVEL SECURITY;
+CREATE TABLE IF NOT EXISTS public.user_role_membership_events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  membership_id uuid NOT NULL REFERENCES public.user_role_memberships(id) ON DELETE RESTRICT,
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
+  role text NOT NULL CHECK (role IN ('driver', 'shipper', 'admin')),
+  action text NOT NULL CHECK (action IN ('requested', 'activated', 'suspended', 'revoked')),
+  actor_id uuid REFERENCES auth.users(id) ON DELETE RESTRICT,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.user_role_membership_events ENABLE ROW LEVEL SECURITY;
 
-CREATE OR REPLACE FUNCTION public.get_current_role()
-RETURNS text AS $$
-DECLARE
-  v_role text;
+CREATE OR REPLACE FUNCTION public.has_active_role(p_role text)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $function$
+  SELECT CASE WHEN p_role NOT IN ('driver', 'shipper', 'admin') THEN false
+    ELSE EXISTS (
+      SELECT 1 FROM public.user_role_memberships AS m
+      JOIN public.profiles AS p ON p.id = m.user_id
+      WHERE m.user_id = auth.uid() AND m.role = p_role
+        AND m.status = 'active' AND p.status = 'active'
+    ) END;
+$function$;
+CREATE OR REPLACE FUNCTION public.is_admin()
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $function$ SELECT public.has_active_role('admin'); $function$;
+
+CREATE OR REPLACE FUNCTION public.ensure_profile(p_full_name text DEFAULT '')
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $function$
+DECLARE v_user_id uuid := auth.uid();
 BEGIN
-  SELECT role INTO v_role FROM public.profiles WHERE id = auth.uid();
-  RETURN v_role;
+  IF v_user_id IS NULL THEN RAISE EXCEPTION 'AUTH_REQUIRED' USING ERRCODE = '28000'; END IF;
+  INSERT INTO public.profiles (id, phone, full_name)
+  VALUES (v_user_id, auth.jwt() ->> 'phone', COALESCE(p_full_name, ''))
+  ON CONFLICT (id) DO NOTHING;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER STABLE;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.request_role_membership(p_role text)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $function$
+DECLARE v_user_id uuid := auth.uid(); v_membership_id uuid;
+BEGIN
+  IF v_user_id IS NULL THEN RAISE EXCEPTION 'AUTH_REQUIRED' USING ERRCODE = '28000'; END IF;
+  IF p_role NOT IN ('driver', 'shipper') THEN RAISE EXCEPTION 'ROLE_NOT_SELF_ASSIGNABLE' USING ERRCODE = '42501'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.profiles WHERE id = v_user_id AND status = 'active') THEN
+    RAISE EXCEPTION 'ACTIVE_PROFILE_REQUIRED' USING ERRCODE = '42501';
+  END IF;
+  INSERT INTO public.user_role_memberships (user_id, role, status, granted_by)
+  VALUES (v_user_id, p_role, 'active', v_user_id)
+  ON CONFLICT (user_id, role) DO NOTHING
+  RETURNING id INTO v_membership_id;
+  IF v_membership_id IS NOT NULL THEN
+    INSERT INTO public.user_role_membership_events (membership_id, user_id, role, action, actor_id)
+    VALUES (v_membership_id, v_user_id, p_role, 'activated', v_user_id);
+  END IF;
+END;
+$function$;
+
+REVOKE ALL ON public.user_role_memberships FROM anon, authenticated;
+GRANT SELECT ON public.user_role_memberships TO authenticated;
+REVOKE ALL ON public.user_role_membership_events FROM anon, authenticated;
+GRANT SELECT ON public.user_role_membership_events TO authenticated;
+REVOKE ALL ON FUNCTION public.has_active_role(text), public.is_admin(), public.ensure_profile(text), public.request_role_membership(text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.has_active_role(text), public.is_admin(), public.ensure_profile(text), public.request_role_membership(text) TO authenticated;
+CREATE POLICY user_role_memberships_read_own_or_admin ON public.user_role_memberships
+  FOR SELECT TO authenticated USING (user_id = auth.uid() OR public.is_admin());
+CREATE POLICY user_role_membership_events_read_own_or_admin ON public.user_role_membership_events
+  FOR SELECT TO authenticated USING (user_id = auth.uid() OR public.is_admin());
 
 DROP POLICY IF EXISTS "profiles_select_own_or_admin" ON public.profiles;
 CREATE POLICY "profiles_select_own_or_admin" ON public.profiles FOR SELECT
   TO authenticated USING (auth.uid() = id OR public.is_admin());
 
 DROP POLICY IF EXISTS "profiles_insert_self" ON public.profiles;
-CREATE POLICY "profiles_insert_self" ON public.profiles FOR INSERT
-  TO authenticated WITH CHECK (auth.uid() = id);
+-- Direct profile insertion is disabled; ensure_profile() is the only creation path.
 
 DROP POLICY IF EXISTS "profiles_update_own_or_admin" ON public.profiles;
 CREATE POLICY "profiles_update_own_or_admin" ON public.profiles FOR UPDATE
   TO authenticated USING (auth.uid() = id OR public.is_admin())
   WITH CHECK (auth.uid() = id OR public.is_admin());
+REVOKE INSERT, UPDATE, DELETE ON public.profiles FROM anon, authenticated;
+GRANT SELECT ON public.profiles TO authenticated;
+GRANT UPDATE (full_name, avatar_url, city) ON public.profiles TO authenticated;
 
-CREATE OR REPLACE FUNCTION public.handle_new_user()
-RETURNS TRIGGER AS $$
-BEGIN
-  INSERT INTO public.profiles (id, role, full_name, phone)
-  VALUES (
-    NEW.id,
-    COALESCE(NEW.raw_user_meta_data->>'role', 'shipper'),
-    COALESCE(NEW.raw_user_meta_data->>'full_name', ''),
-    NEW.raw_user_meta_data->>'phone'
-  );
-  RETURN NEW;
-END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
-
-DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
-CREATE TRIGGER on_auth_user_created
-  AFTER INSERT ON auth.users
-  FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
+-- Profile creation is handled through authenticated ensure_profile(); no auth.users trigger is installed.
 
 -- ============================================================================
 -- DRIVER PROFILES
 -- ============================================================================
 CREATE TABLE IF NOT EXISTS public.driver_profiles (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid NOT NULL UNIQUE REFERENCES auth.users(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL UNIQUE REFERENCES auth.users(id) ON DELETE RESTRICT,
   national_id text,
   license_number text,
   license_expiry date,
@@ -133,7 +180,7 @@ CREATE POLICY "driver_profiles_update_own_or_admin" ON public.driver_profiles FO
 -- ============================================================================
 CREATE TABLE IF NOT EXISTS public.shipper_profiles (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid NOT NULL UNIQUE REFERENCES auth.users(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL UNIQUE REFERENCES auth.users(id) ON DELETE RESTRICT,
   company_name text,
   national_id text,
   company_registration_number text,
@@ -170,7 +217,7 @@ CREATE POLICY "shipper_profiles_update_own_or_admin" ON public.shipper_profiles 
 -- ============================================================================
 CREATE TABLE IF NOT EXISTS public.vehicles (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  driver_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  driver_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
   plate_number text NOT NULL,
   vehicle_type text NOT NULL CHECK (vehicle_type IN ('truck_light', 'truck_medium', 'truck_heavy', 'trailer', 'pickup', 'van')),
   capacity_kg numeric(10,2) NOT NULL DEFAULT 0,
@@ -183,7 +230,8 @@ CREATE TABLE IF NOT EXISTS public.vehicles (
   registration_image_url text,
   status text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'inactive', 'pending_verification')),
   created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now()
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (id, driver_id)
 );
 
 ALTER TABLE public.vehicles ENABLE ROW LEVEL SECURITY;
@@ -216,7 +264,7 @@ CREATE POLICY "vehicles_delete_own_or_admin" ON public.vehicles FOR DELETE
 -- ============================================================================
 CREATE TABLE IF NOT EXISTS public.cargo (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  shipper_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  shipper_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
   title text NOT NULL,
   description text,
   origin_city text NOT NULL,
@@ -236,7 +284,9 @@ CREATE TABLE IF NOT EXISTS public.cargo (
   insurance_required boolean NOT NULL DEFAULT false,
   status text NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'assigned', 'in_transit', 'delivered', 'completed', 'cancelled', 'expired')),
   created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now()
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  copied_from_cargo_id uuid REFERENCES public.cargo(id) ON DELETE RESTRICT,
+  road_distance_km numeric(8,2) CHECK (road_distance_km IS NULL OR road_distance_km >= 0)
 );
 
 ALTER TABLE public.cargo ENABLE ROW LEVEL SECURITY;
@@ -256,7 +306,7 @@ CREATE POLICY "cargo_select_all" ON public.cargo FOR SELECT
   TO authenticated USING (
     auth.uid() = shipper_id
     OR public.is_admin()
-    OR public.get_current_role() = 'driver'
+    OR public.has_active_role('driver')
   );
 
 DROP POLICY IF EXISTS "cargo_insert_shipper" ON public.cargo;
@@ -277,9 +327,9 @@ CREATE POLICY "cargo_delete_own_or_admin" ON public.cargo FOR DELETE
 -- ============================================================================
 CREATE TABLE IF NOT EXISTS public.offers (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  cargo_id uuid NOT NULL REFERENCES public.cargo(id) ON DELETE CASCADE,
-  driver_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  vehicle_id uuid REFERENCES public.vehicles(id) ON DELETE SET NULL,
+  cargo_id uuid NOT NULL REFERENCES public.cargo(id) ON DELETE RESTRICT,
+  driver_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
+  vehicle_id uuid NOT NULL REFERENCES public.vehicles(id) ON DELETE RESTRICT,
   offered_price_toman numeric(14,0) NOT NULL DEFAULT 0,
   commission_rate numeric(5,2) NOT NULL DEFAULT 0.00,
   commission_amount numeric(14,0) NOT NULL DEFAULT 0,
@@ -287,7 +337,9 @@ CREATE TABLE IF NOT EXISTS public.offers (
   estimated_pickup_time text,
   status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'accepted', 'rejected', 'withdrawn')),
   created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now()
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (id, cargo_id, driver_id, vehicle_id),
+  FOREIGN KEY (vehicle_id, driver_id) REFERENCES public.vehicles(id, driver_id) ON DELETE RESTRICT
 );
 
 ALTER TABLE public.offers ENABLE ROW LEVEL SECURITY;
@@ -346,11 +398,11 @@ CREATE POLICY "offers_delete_own" ON public.offers FOR DELETE
 -- ============================================================================
 CREATE TABLE IF NOT EXISTS public.shipments (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  cargo_id uuid NOT NULL REFERENCES public.cargo(id) ON DELETE CASCADE,
-  shipper_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  driver_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  offer_id uuid REFERENCES public.offers(id) ON DELETE SET NULL,
-  vehicle_id uuid REFERENCES public.vehicles(id) ON DELETE SET NULL,
+  cargo_id uuid NOT NULL REFERENCES public.cargo(id) ON DELETE RESTRICT,
+  shipper_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
+  driver_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
+  offer_id uuid NOT NULL REFERENCES public.offers(id) ON DELETE RESTRICT,
+  vehicle_id uuid NOT NULL REFERENCES public.vehicles(id) ON DELETE RESTRICT,
   agreed_price_toman numeric(14,0) NOT NULL DEFAULT 0,
   commission_rate numeric(5,2) NOT NULL DEFAULT 0.00,
   commission_amount numeric(14,0) NOT NULL DEFAULT 0,
@@ -364,7 +416,10 @@ CREATE TABLE IF NOT EXISTS public.shipments (
   delivery_confirmed boolean NOT NULL DEFAULT false,
   cancellation_reason text,
   created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now()
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (cargo_id),
+  FOREIGN KEY (offer_id, cargo_id, driver_id, vehicle_id)
+    REFERENCES public.offers(id, cargo_id, driver_id, vehicle_id) ON DELETE RESTRICT
 );
 
 ALTER TABLE public.shipments ENABLE ROW LEVEL SECURITY;
@@ -411,7 +466,7 @@ CREATE POLICY "shipments_update_participants_or_admin" ON public.shipments FOR U
 -- ============================================================================
 CREATE TABLE IF NOT EXISTS public.shipment_events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  shipment_id uuid NOT NULL REFERENCES public.shipments(id) ON DELETE CASCADE,
+  shipment_id uuid NOT NULL REFERENCES public.shipments(id) ON DELETE RESTRICT,
   event_type text NOT NULL CHECK (event_type IN (
     'created', 'accepted', 'picked_up', 'in_transit', 'delivered', 'completed', 'cancelled', 'note'
   )),
@@ -451,9 +506,9 @@ CREATE POLICY "shipment_events_insert_participants" ON public.shipment_events FO
 -- ============================================================================
 CREATE TABLE IF NOT EXISTS public.ratings (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  shipment_id uuid NOT NULL REFERENCES public.shipments(id) ON DELETE CASCADE,
-  rater_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  ratee_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  shipment_id uuid NOT NULL REFERENCES public.shipments(id) ON DELETE RESTRICT,
+  rater_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
+  ratee_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
   rater_role text NOT NULL CHECK (rater_role IN ('shipper', 'driver')),
   score integer NOT NULL CHECK (score >= 1 AND score <= 5),
   comment text,
@@ -482,7 +537,7 @@ CREATE POLICY "ratings_insert_participant" ON public.ratings FOR INSERT
 -- ============================================================================
 CREATE TABLE IF NOT EXISTS public.notifications (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
   type text NOT NULL CHECK (type IN (
     'offer_received', 'offer_accepted', 'offer_rejected', 'offer_withdrawn',
     'shipment_created', 'shipment_status_update', 'shipment_pickup_confirmed',
@@ -523,7 +578,7 @@ CREATE POLICY "notifications_delete_own_or_admin" ON public.notifications FOR DE
 -- ============================================================================
 CREATE TABLE IF NOT EXISTS public.wallet_transactions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
   shipment_id uuid REFERENCES public.shipments(id) ON DELETE SET NULL,
   type text NOT NULL CHECK (type IN ('credit', 'debit', 'commission', 'refund', 'bonus', 'penalty')),
   amount_toman numeric(14,0) NOT NULL DEFAULT 0,
@@ -556,8 +611,8 @@ CREATE POLICY "wallet_update_own_or_admin" ON public.wallet_transactions FOR UPD
 -- ============================================================================
 CREATE TABLE IF NOT EXISTS public.return_cargo_suggestions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  driver_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  cargo_id uuid REFERENCES public.cargo(id) ON DELETE CASCADE,
+  driver_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
+  cargo_id uuid REFERENCES public.cargo(id) ON DELETE RESTRICT,
   shipment_id uuid REFERENCES public.shipments(id) ON DELETE SET NULL,
   origin_city text NOT NULL,
   destination_city text NOT NULL,
@@ -603,7 +658,7 @@ CREATE TRIGGER commission_settings_updated_at BEFORE UPDATE ON public.commission
   FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
 
 INSERT INTO public.commission_settings (rate_percent, description)
-VALUES (0.00, 'کمیسیون پیش‌فرض براه - رایگان در دوره MVP')
+VALUES (0.00, 'کمیسیون پیش‌فرض لوجیران - رایگان در دوره MVP')
 ON CONFLICT DO NOTHING;
 
 DROP POLICY IF EXISTS "commission_settings_select_all" ON public.commission_settings;
@@ -622,31 +677,137 @@ CREATE POLICY "commission_settings_insert_admin" ON public.commission_settings F
 -- ============================================================================
 -- HELPER FUNCTIONS
 -- ============================================================================
-CREATE OR REPLACE FUNCTION public.create_notification(
-  p_user_id uuid,
-  p_type text,
-  p_title text,
-  p_body text DEFAULT NULL,
-  p_related_id uuid DEFAULT NULL
-)
-RETURNS void AS $$
-BEGIN
-  INSERT INTO public.notifications (user_id, type, title, body, related_id)
-  VALUES (p_user_id, p_type, p_title, p_body, p_related_id);
-END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
 
-CREATE OR REPLACE FUNCTION public.create_shipment_event(
-  p_shipment_id uuid,
-  p_event_type text,
-  p_status_to text,
-  p_status_from text DEFAULT NULL,
-  p_note text DEFAULT NULL,
-  p_created_by uuid DEFAULT NULL
-)
-RETURNS void AS $$
+CREATE TABLE IF NOT EXISTS public.idempotency_records (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  actor_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
+  operation_name text NOT NULL,
+  idempotency_key uuid NOT NULL,
+  payload_hash text NOT NULL,
+  response jsonb,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (actor_id, operation_name, idempotency_key)
+);
+ALTER TABLE public.idempotency_records ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.idempotency_records FROM anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.transition_shipment(
+  p_shipment_id uuid, p_new_status text, p_note text DEFAULT NULL, p_idempotency_key uuid DEFAULT NULL
+) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $function$
+DECLARE
+  v_actor uuid := auth.uid();
+  v_shipment public.shipments%ROWTYPE;
+  v_cargo_id uuid;
+  v_offer_id uuid;
+  v_vehicle_id uuid;
+  v_shipper_id uuid;
+  v_driver_id uuid;
+  v_payload_hash text;
+  v_saved_hash text;
+  v_response jsonb;
+  v_other_user uuid;
 BEGIN
+  IF v_actor IS NULL THEN RAISE EXCEPTION 'AUTH_REQUIRED' USING ERRCODE = '28000'; END IF;
+  IF p_idempotency_key IS NULL THEN RAISE EXCEPTION 'IDEMPOTENCY_KEY_REQUIRED' USING ERRCODE = '22023'; END IF;
+  IF p_new_status NOT IN ('picked_up', 'in_transit', 'delivered', 'completed', 'cancelled') THEN
+    RAISE EXCEPTION 'INVALID_SHIPMENT_STATUS' USING ERRCODE = '22023';
+  END IF;
+
+  v_payload_hash := md5(concat_ws('|', p_shipment_id::text, p_new_status, COALESCE(p_note, '')));
+  INSERT INTO public.idempotency_records (actor_id, operation_name, idempotency_key, payload_hash)
+  VALUES (v_actor, 'transition_shipment', p_idempotency_key, v_payload_hash)
+  ON CONFLICT (actor_id, operation_name, idempotency_key) DO NOTHING;
+  IF NOT FOUND THEN
+    SELECT payload_hash, response INTO v_saved_hash, v_response
+    FROM public.idempotency_records
+    WHERE actor_id = v_actor AND operation_name = 'transition_shipment' AND idempotency_key = p_idempotency_key
+    FOR UPDATE;
+    IF v_saved_hash <> v_payload_hash THEN RAISE EXCEPTION 'IDEMPOTENCY_KEY_REUSE' USING ERRCODE = '22023'; END IF;
+    IF v_response IS NULL THEN RAISE EXCEPTION 'IDEMPOTENCY_IN_PROGRESS' USING ERRCODE = '40001'; END IF;
+    RETURN v_response;
+  END IF;
+
+  SELECT cargo_id, offer_id, vehicle_id, shipper_id, driver_id
+    INTO v_cargo_id, v_offer_id, v_vehicle_id, v_shipper_id, v_driver_id
+  FROM public.shipments WHERE id = p_shipment_id;
+  IF NOT FOUND THEN RAISE EXCEPTION 'SHIPMENT_NOT_FOUND' USING ERRCODE = 'P0002'; END IF;
+
+  PERFORM 1 FROM public.user_role_memberships WHERE user_id = v_actor ORDER BY role FOR UPDATE;
+  PERFORM 1 FROM public.profiles WHERE id IN (v_shipper_id, v_driver_id) ORDER BY id FOR UPDATE;
+  PERFORM 1 FROM public.vehicles WHERE id = v_vehicle_id FOR UPDATE;
+  PERFORM 1 FROM public.cargo WHERE id = v_cargo_id FOR UPDATE;
+  PERFORM 1 FROM public.offers WHERE id = v_offer_id FOR UPDATE;
+  SELECT * INTO v_shipment FROM public.shipments WHERE id = p_shipment_id FOR UPDATE;
+
+  IF v_actor NOT IN (v_shipment.shipper_id, v_shipment.driver_id) AND NOT public.is_admin() THEN
+    RAISE EXCEPTION 'SHIPMENT_FORBIDDEN' USING ERRCODE = '42501';
+  END IF;
+  IF NOT public.is_admin() AND NOT EXISTS (SELECT 1 FROM public.profiles WHERE id = v_actor AND status = 'active') THEN
+    RAISE EXCEPTION 'PROFILE_NOT_ACTIVE' USING ERRCODE = '42501';
+  END IF;
+
+  IF p_new_status = 'cancelled' THEN
+    IF COALESCE(length(trim(p_note)), 0) = 0 THEN RAISE EXCEPTION 'CANCELLATION_REASON_REQUIRED' USING ERRCODE = '22023'; END IF;
+    IF v_shipment.status IN ('picked_up', 'in_transit', 'delivered') AND NOT public.is_admin() THEN
+      RAISE EXCEPTION 'ADMIN_REQUIRED_AFTER_PICKUP' USING ERRCODE = '42501';
+    END IF;
+    IF v_shipment.status IN ('completed', 'cancelled') THEN RAISE EXCEPTION 'INVALID_STATUS_TRANSITION' USING ERRCODE = '22023'; END IF;
+    IF NOT public.is_admin() AND v_actor = v_shipment.driver_id AND NOT public.has_active_role('driver') THEN
+      RAISE EXCEPTION 'ACTIVE_DRIVER_ROLE_REQUIRED' USING ERRCODE = '42501';
+    END IF;
+    IF NOT public.is_admin() AND v_actor = v_shipment.shipper_id AND NOT public.has_active_role('shipper') THEN
+      RAISE EXCEPTION 'ACTIVE_SHIPPER_ROLE_REQUIRED' USING ERRCODE = '42501';
+    END IF;
+  ELSIF p_new_status = 'picked_up' THEN
+    IF v_actor <> v_shipment.driver_id OR NOT public.has_active_role('driver') OR v_shipment.status <> 'accepted' THEN
+      RAISE EXCEPTION 'INVALID_STATUS_TRANSITION' USING ERRCODE = '42501';
+    END IF;
+  ELSIF p_new_status = 'in_transit' THEN
+    IF v_actor <> v_shipment.driver_id OR NOT public.has_active_role('driver') OR v_shipment.status <> 'picked_up' THEN
+      RAISE EXCEPTION 'INVALID_STATUS_TRANSITION' USING ERRCODE = '42501';
+    END IF;
+  ELSIF p_new_status = 'delivered' THEN
+    IF v_actor <> v_shipment.driver_id OR NOT public.has_active_role('driver') OR v_shipment.status <> 'in_transit' THEN
+      RAISE EXCEPTION 'INVALID_STATUS_TRANSITION' USING ERRCODE = '42501';
+    END IF;
+  ELSIF p_new_status = 'completed' THEN
+    IF v_actor <> v_shipment.shipper_id OR NOT public.has_active_role('shipper') OR v_shipment.status <> 'delivered' THEN
+      RAISE EXCEPTION 'SHIPPER_CONFIRMATION_REQUIRED' USING ERRCODE = '42501';
+    END IF;
+  END IF;
+
+  UPDATE public.shipments SET
+    status = p_new_status,
+    pickup_time = CASE WHEN p_new_status = 'picked_up' THEN now() ELSE pickup_time END,
+    delivery_time = CASE WHEN p_new_status = 'delivered' THEN now() ELSE delivery_time END,
+    completion_time = CASE WHEN p_new_status = 'completed' THEN now() ELSE completion_time END,
+    pickup_confirmed = CASE WHEN p_new_status = 'picked_up' THEN true ELSE pickup_confirmed END,
+    delivery_confirmed = CASE WHEN p_new_status = 'delivered' THEN true ELSE delivery_confirmed END,
+    cancellation_reason = CASE WHEN p_new_status = 'cancelled' THEN trim(p_note) ELSE cancellation_reason END
+  WHERE id = p_shipment_id;
+  UPDATE public.cargo SET status = CASE
+    WHEN p_new_status = 'picked_up' THEN 'in_transit'
+    WHEN p_new_status = 'delivered' THEN 'delivered'
+    WHEN p_new_status = 'completed' THEN 'completed'
+    WHEN p_new_status = 'cancelled' THEN 'cancelled'
+    ELSE status END
+  WHERE id = v_shipment.cargo_id;
   INSERT INTO public.shipment_events (shipment_id, event_type, status_from, status_to, note, created_by)
-  VALUES (p_shipment_id, p_event_type, p_status_from, p_status_to, p_note, p_created_by);
+  VALUES (p_shipment_id, p_new_status, v_shipment.status, p_new_status, p_note, v_actor);
+  v_other_user := CASE WHEN v_actor = v_shipment.shipper_id THEN v_shipment.driver_id ELSE v_shipment.shipper_id END;
+  INSERT INTO public.notifications (user_id, type, title, body, related_id)
+  VALUES (v_other_user, 'shipment_status_update', p_new_status, NULLIF(trim(p_note), ''), p_shipment_id);
+
+  v_response := jsonb_build_object('shipment_id', p_shipment_id, 'status', p_new_status);
+  UPDATE public.idempotency_records SET response = v_response
+  WHERE actor_id = v_actor AND operation_name = 'transition_shipment' AND idempotency_key = p_idempotency_key;
+  RETURN v_response;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$function$;
+
+REVOKE ALL ON FUNCTION public.transition_shipment(uuid, text, text, uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.transition_shipment(uuid, text, text, uuid) TO authenticated;
+REVOKE UPDATE, DELETE ON public.shipment_events FROM anon, authenticated;
+REVOKE INSERT, UPDATE, DELETE ON public.wallet_transactions FROM anon, authenticated;
