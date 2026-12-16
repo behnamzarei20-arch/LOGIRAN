@@ -223,7 +223,7 @@ export default function OwnerApp(){
   const back=()=>go('home');
   const publish=async()=>{
     if(publishing)return;
-    if(!phone.trim()||!/^09\d{9}$/.test(phone.trim())){setNotice('شماره تماس معتبر وارد کنید.');return}
+    const phoneDigits=phone.replace(/\D/g,'');if(!(/^09\d{9}$/.test(phoneDigits)||/^989\d{9}$/.test(phoneDigits))){setNotice('شماره تأییدشده حساب کاربری در دسترس نیست.');return}
     if(!from.trim()||!to.trim()||!goods.trim()||!weight||(!freeWeight&&Number(weight)<=0)||!price||Number(price)<=0){setNotice('مبدأ، مقصد، کالا، وزن و کرایه را کامل کنید.');return}
     if(!fromLocationId||!toLocationId){setNotice('مبدأ و مقصد را از فهرست شهرهای بانک مسافت انتخاب کنید.');return}
     if(fromLocationId===toLocationId){setNotice('شهر مبدأ و مقصد باید متفاوت باشند.');return}
@@ -288,7 +288,7 @@ export default function OwnerApp(){
       {page!=='home'&&<div className="mb-5 flex items-center gap-3"><button onClick={back} className="grid h-10 w-10 place-items-center rounded-xl border border-slate-200 bg-white"><ArrowRight size={20}/></button><h1 className="text-xl font-black">{title}</h1></div>}
       {page==='create'&&<div className="space-y-5">
         <section className="rounded-2xl bg-white p-4 shadow-sm">
-          <label className={label}>شماره تماس جهت هماهنگی</label><input className={field} type="tel" inputMode="tel" dir="ltr" placeholder="09123456789" value={phone} onChange={e=>setPhone(e.target.value)}/>
+          <label className={label}>شماره تماس جهت هماهنگی</label><div className={field+' text-left'} dir="ltr">{phone||'شماره تأییدشده حساب'}</div>
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2"><OwnerCityAutocomplete labelText="شهر مبدأ" placeholder="مثلاً تهران" value={from} onChange={setFrom} onLocationChange={setFromLocationId}/><OwnerCityAutocomplete labelText="شهر مقصد" placeholder="مثلاً مشهد" value={to} onChange={setTo} onLocationChange={setToLocationId}/></div>
         </section>
         <section className="rounded-2xl bg-white p-4 shadow-sm">
