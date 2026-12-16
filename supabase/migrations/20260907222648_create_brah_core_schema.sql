@@ -1256,3 +1256,52 @@ REVOKE ALL ON FUNCTION public.close_cargo(uuid,text,uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.close_cargo(uuid,text,uuid) TO authenticated;
 REVOKE INSERT, UPDATE, DELETE ON public.shipment_events FROM anon, authenticated;
 REVOKE INSERT, UPDATE, DELETE ON public.wallet_transactions FROM anon, authenticated;
+
+-- SECURITY DEFINER routines run as the dedicated NOLOGIN/NOBYPASSRLS owner.
+-- This preflight intentionally fails rather than silently falling back to postgres.
+DO $owner_setup$
+DECLARE
+  v_owner record;
+  v_table record;
+BEGIN
+  SELECT rolcanlogin, rolbypassrls INTO v_owner
+  FROM pg_catalog.pg_roles WHERE rolname='logiran_owner';
+  IF NOT FOUND THEN RAISE EXCEPTION 'LOGIRAN_OWNER_ROLE_MISSING'; END IF;
+  IF v_owner.rolcanlogin OR v_owner.rolbypassrls THEN
+    RAISE EXCEPTION 'LOGIRAN_OWNER_MUST_BE_NOLOGIN_NOBYPASSRLS';
+  END IF;
+
+  GRANT USAGE ON SCHEMA auth TO logiran_owner;
+  GRANT EXECUTE ON FUNCTION auth.uid(), auth.jwt(), auth.role() TO logiran_owner;
+  GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO logiran_owner;
+  GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO logiran_owner;
+  GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO logiran_owner;
+
+  FOR v_table IN SELECT tablename FROM pg_catalog.pg_tables WHERE schemaname='public' LOOP
+    EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', v_table.tablename);
+    EXECUTE format('ALTER TABLE public.%I FORCE ROW LEVEL SECURITY', v_table.tablename);
+    IF NOT EXISTS (
+      SELECT 1 FROM pg_catalog.pg_policies
+      WHERE schemaname='public' AND tablename=v_table.tablename AND policyname='logiran_owner_access'
+    ) THEN
+      EXECUTE format(
+        'CREATE POLICY logiran_owner_access ON public.%I FOR ALL TO logiran_owner USING (true) WITH CHECK (true)',
+        v_table.tablename
+      );
+    END IF;
+  END LOOP;
+END;
+$owner_setup$;
+
+ALTER FUNCTION public.has_active_role(text) OWNER TO logiran_owner;
+ALTER FUNCTION public.is_admin() OWNER TO logiran_owner;
+ALTER FUNCTION public.ensure_profile(text) OWNER TO logiran_owner;
+ALTER FUNCTION public.request_role_membership(text) OWNER TO logiran_owner;
+ALTER FUNCTION public.bootstrap_admin(uuid) OWNER TO logiran_owner;
+ALTER FUNCTION public.transition_shipment(uuid,text,text,uuid) OWNER TO logiran_owner;
+ALTER FUNCTION public.publish_cargo(text,text,text,text,text,numeric,text,text,numeric,numeric,numeric,text,text,text,boolean,boolean,uuid) OWNER TO logiran_owner;
+ALTER FUNCTION public.close_cargo(uuid,text,uuid) OWNER TO logiran_owner;
+ALTER FUNCTION public.register_vehicle(text,text,numeric,numeric,numeric,numeric,uuid) OWNER TO logiran_owner;
+ALTER FUNCTION public.review_vehicle(uuid,text,text) OWNER TO logiran_owner;
+ALTER FUNCTION public.create_offer(uuid,numeric,text,uuid) OWNER TO logiran_owner;
+ALTER FUNCTION public.accept_offer(uuid,uuid) OWNER TO logiran_owner;
