@@ -66,12 +66,12 @@ ALTER TABLE public.user_role_membership_events ENABLE ROW LEVEL SECURITY;
 CREATE OR REPLACE FUNCTION public.logiran_request_uid()
 RETURNS uuid
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
-AS $function$ SELECT auth.uid(); $function$;
+AS $function$ SELECT public.logiran_request_uid(); $function$;
 
 CREATE OR REPLACE FUNCTION public.logiran_request_jwt()
 RETURNS jsonb
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
-AS $function$ SELECT auth.jwt(); $function$;
+AS $function$ SELECT public.logiran_request_jwt(); $function$;
 
 REVOKE ALL ON FUNCTION public.logiran_request_uid() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.logiran_request_jwt() FROM PUBLIC, anon, authenticated;
@@ -130,7 +130,7 @@ $function$;
 CREATE OR REPLACE FUNCTION public.request_role_membership(p_role text)
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $function$
-DECLARE v_user_id uuid := auth.uid(); v_membership_id uuid;
+DECLARE v_user_id uuid := public.logiran_request_uid(); v_membership_id uuid;
 BEGIN
   IF v_user_id IS NULL THEN RAISE EXCEPTION 'AUTH_REQUIRED' USING ERRCODE = '28000'; END IF;
   IF p_role IS NULL OR p_role NOT IN ('driver', 'shipper') THEN RAISE EXCEPTION 'ROLE_NOT_SELF_ASSIGNABLE' USING ERRCODE = '42501'; END IF;
@@ -159,21 +159,21 @@ GRANT SELECT ON public.user_role_membership_events TO authenticated;
 REVOKE ALL ON FUNCTION public.has_active_role(text), public.is_admin(), public.ensure_profile(text), public.request_role_membership(text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.has_active_role(text), public.is_admin(), public.ensure_profile(text), public.request_role_membership(text) TO authenticated;
 CREATE POLICY user_role_memberships_read_own_or_admin ON public.user_role_memberships
-  FOR SELECT TO authenticated USING (user_id = auth.uid() OR public.is_admin());
+  FOR SELECT TO authenticated USING (user_id = public.logiran_request_uid() OR public.is_admin());
 CREATE POLICY user_role_membership_events_read_own_or_admin ON public.user_role_membership_events
-  FOR SELECT TO authenticated USING (user_id = auth.uid() OR public.is_admin());
+  FOR SELECT TO authenticated USING (user_id = public.logiran_request_uid() OR public.is_admin());
 
 DROP POLICY IF EXISTS "profiles_select_own_or_admin" ON public.profiles;
 CREATE POLICY "profiles_select_own_or_admin" ON public.profiles FOR SELECT
-  TO authenticated USING (auth.uid() = id OR public.is_admin());
+  TO authenticated USING (public.logiran_request_uid() = id OR public.is_admin());
 
 DROP POLICY IF EXISTS "profiles_insert_self" ON public.profiles;
 -- Direct profile insertion is disabled; ensure_profile() is the only creation path.
 
 DROP POLICY IF EXISTS "profiles_update_own_or_admin" ON public.profiles;
 CREATE POLICY "profiles_update_own_or_admin" ON public.profiles FOR UPDATE
-  TO authenticated USING (auth.uid() = id OR public.is_admin())
-  WITH CHECK (auth.uid() = id OR public.is_admin());
+  TO authenticated USING (public.logiran_request_uid() = id OR public.is_admin())
+  WITH CHECK (public.logiran_request_uid() = id OR public.is_admin());
 REVOKE INSERT, UPDATE, DELETE ON public.profiles FROM anon, authenticated;
 GRANT SELECT ON public.profiles TO authenticated;
 GRANT UPDATE (full_name, avatar_url, city) ON public.profiles TO authenticated;
@@ -209,16 +209,16 @@ CREATE TRIGGER driver_profiles_updated_at BEFORE UPDATE ON public.driver_profile
 
 DROP POLICY IF EXISTS "driver_profiles_select_own_or_admin" ON public.driver_profiles;
 CREATE POLICY "driver_profiles_select_own_or_admin" ON public.driver_profiles FOR SELECT
-  TO authenticated USING (auth.uid() = user_id OR public.is_admin());
+  TO authenticated USING (public.logiran_request_uid() = user_id OR public.is_admin());
 
 DROP POLICY IF EXISTS "driver_profiles_insert_own" ON public.driver_profiles;
 CREATE POLICY "driver_profiles_insert_own" ON public.driver_profiles FOR INSERT
-  TO authenticated WITH CHECK (auth.uid() = user_id);
+  TO authenticated WITH CHECK (public.logiran_request_uid() = user_id);
 
 DROP POLICY IF EXISTS "driver_profiles_update_own_or_admin" ON public.driver_profiles;
 CREATE POLICY "driver_profiles_update_own_or_admin" ON public.driver_profiles FOR UPDATE
-  TO authenticated USING (auth.uid() = user_id OR public.is_admin())
-  WITH CHECK (auth.uid() = user_id OR public.is_admin());
+  TO authenticated USING (public.logiran_request_uid() = user_id OR public.is_admin())
+  WITH CHECK (public.logiran_request_uid() = user_id OR public.is_admin());
 
 -- ============================================================================
 -- SHIPPER PROFILES
@@ -246,16 +246,16 @@ CREATE TRIGGER shipper_profiles_updated_at BEFORE UPDATE ON public.shipper_profi
 
 DROP POLICY IF EXISTS "shipper_profiles_select_own_or_admin" ON public.shipper_profiles;
 CREATE POLICY "shipper_profiles_select_own_or_admin" ON public.shipper_profiles FOR SELECT
-  TO authenticated USING (auth.uid() = user_id OR public.is_admin());
+  TO authenticated USING (public.logiran_request_uid() = user_id OR public.is_admin());
 
 DROP POLICY IF EXISTS "shipper_profiles_insert_own" ON public.shipper_profiles;
 CREATE POLICY "shipper_profiles_insert_own" ON public.shipper_profiles FOR INSERT
-  TO authenticated WITH CHECK (auth.uid() = user_id);
+  TO authenticated WITH CHECK (public.logiran_request_uid() = user_id);
 
 DROP POLICY IF EXISTS "shipper_profiles_update_own_or_admin" ON public.shipper_profiles;
 CREATE POLICY "shipper_profiles_update_own_or_admin" ON public.shipper_profiles FOR UPDATE
-  TO authenticated USING (auth.uid() = user_id OR public.is_admin())
-  WITH CHECK (auth.uid() = user_id OR public.is_admin());
+  TO authenticated USING (public.logiran_request_uid() = user_id OR public.is_admin())
+  WITH CHECK (public.logiran_request_uid() = user_id OR public.is_admin());
 
 -- ============================================================================
 -- VEHICLES
@@ -289,20 +289,20 @@ CREATE INDEX IF NOT EXISTS idx_vehicles_driver_id ON public.vehicles(driver_id);
 
 DROP POLICY IF EXISTS "vehicles_select_own_or_admin" ON public.vehicles;
 CREATE POLICY "vehicles_select_own_or_admin" ON public.vehicles FOR SELECT
-  TO authenticated USING (auth.uid() = driver_id OR public.is_admin());
+  TO authenticated USING (public.logiran_request_uid() = driver_id OR public.is_admin());
 
 DROP POLICY IF EXISTS "vehicles_insert_own" ON public.vehicles;
 CREATE POLICY "vehicles_insert_own" ON public.vehicles FOR INSERT
-  TO authenticated WITH CHECK (auth.uid() = driver_id);
+  TO authenticated WITH CHECK (public.logiran_request_uid() = driver_id);
 
 DROP POLICY IF EXISTS "vehicles_update_own_or_admin" ON public.vehicles;
 CREATE POLICY "vehicles_update_own_or_admin" ON public.vehicles FOR UPDATE
-  TO authenticated USING (auth.uid() = driver_id OR public.is_admin())
-  WITH CHECK (auth.uid() = driver_id OR public.is_admin());
+  TO authenticated USING (public.logiran_request_uid() = driver_id OR public.is_admin())
+  WITH CHECK (public.logiran_request_uid() = driver_id OR public.is_admin());
 
 DROP POLICY IF EXISTS "vehicles_delete_own_or_admin" ON public.vehicles;
 CREATE POLICY "vehicles_delete_own_or_admin" ON public.vehicles FOR DELETE
-  TO authenticated USING (auth.uid() = driver_id OR public.is_admin());
+  TO authenticated USING (public.logiran_request_uid() = driver_id OR public.is_admin());
 
 -- ============================================================================
 -- CARGO
@@ -355,23 +355,23 @@ CREATE INDEX IF NOT EXISTS idx_cargo_pickup_date ON public.cargo(pickup_date);
 DROP POLICY IF EXISTS "cargo_select_all" ON public.cargo;
 CREATE POLICY "cargo_select_all" ON public.cargo FOR SELECT
   TO authenticated USING (
-    auth.uid() = shipper_id
+    public.logiran_request_uid() = shipper_id
     OR public.is_admin()
     OR public.has_active_role('driver')
   );
 
 DROP POLICY IF EXISTS "cargo_insert_shipper" ON public.cargo;
 CREATE POLICY "cargo_insert_shipper" ON public.cargo FOR INSERT
-  TO authenticated WITH CHECK (auth.uid() = shipper_id);
+  TO authenticated WITH CHECK (public.logiran_request_uid() = shipper_id);
 
 DROP POLICY IF EXISTS "cargo_update_own_or_admin" ON public.cargo;
 CREATE POLICY "cargo_update_own_or_admin" ON public.cargo FOR UPDATE
-  TO authenticated USING (auth.uid() = shipper_id OR public.is_admin())
-  WITH CHECK (auth.uid() = shipper_id OR public.is_admin());
+  TO authenticated USING (public.logiran_request_uid() = shipper_id OR public.is_admin())
+  WITH CHECK (public.logiran_request_uid() = shipper_id OR public.is_admin());
 
 DROP POLICY IF EXISTS "cargo_delete_own_or_admin" ON public.cargo;
 CREATE POLICY "cargo_delete_own_or_admin" ON public.cargo FOR DELETE
-  TO authenticated USING (auth.uid() = shipper_id OR public.is_admin());
+  TO authenticated USING (public.logiran_request_uid() = shipper_id OR public.is_admin());
 
 -- ============================================================================
 -- OFFERS
@@ -406,43 +406,43 @@ CREATE INDEX IF NOT EXISTS idx_offers_status ON public.offers(status);
 DROP POLICY IF EXISTS "offers_select_related" ON public.offers;
 CREATE POLICY "offers_select_related" ON public.offers FOR SELECT
   TO authenticated USING (
-    auth.uid() = driver_id
+    public.logiran_request_uid() = driver_id
     OR public.is_admin()
     OR EXISTS (
       SELECT 1 FROM public.cargo
       WHERE cargo.id = offers.cargo_id
-      AND cargo.shipper_id = auth.uid()
+      AND cargo.shipper_id = public.logiran_request_uid()
     )
   );
 
 DROP POLICY IF EXISTS "offers_insert_driver" ON public.offers;
 CREATE POLICY "offers_insert_driver" ON public.offers FOR INSERT
-  TO authenticated WITH CHECK (auth.uid() = driver_id);
+  TO authenticated WITH CHECK (public.logiran_request_uid() = driver_id);
 
 DROP POLICY IF EXISTS "offers_update_own_or_shipper_or_admin" ON public.offers;
 CREATE POLICY "offers_update_own_or_shipper_or_admin" ON public.offers FOR UPDATE
   TO authenticated USING (
-    auth.uid() = driver_id
+    public.logiran_request_uid() = driver_id
     OR public.is_admin()
     OR EXISTS (
       SELECT 1 FROM public.cargo
       WHERE cargo.id = offers.cargo_id
-      AND cargo.shipper_id = auth.uid()
+      AND cargo.shipper_id = public.logiran_request_uid()
     )
   )
   WITH CHECK (
-    auth.uid() = driver_id
+    public.logiran_request_uid() = driver_id
     OR public.is_admin()
     OR EXISTS (
       SELECT 1 FROM public.cargo
       WHERE cargo.id = offers.cargo_id
-      AND cargo.shipper_id = auth.uid()
+      AND cargo.shipper_id = public.logiran_request_uid()
     )
   );
 
 DROP POLICY IF EXISTS "offers_delete_own" ON public.offers;
 CREATE POLICY "offers_delete_own" ON public.offers FOR DELETE
-  TO authenticated USING (auth.uid() = driver_id OR public.is_admin());
+  TO authenticated USING (public.logiran_request_uid() = driver_id OR public.is_admin());
 
 -- ============================================================================
 -- SHIPMENTS
@@ -487,28 +487,28 @@ CREATE INDEX IF NOT EXISTS idx_shipments_cargo_id ON public.shipments(cargo_id);
 DROP POLICY IF EXISTS "shipments_select_participants" ON public.shipments;
 CREATE POLICY "shipments_select_participants" ON public.shipments FOR SELECT
   TO authenticated USING (
-    auth.uid() = shipper_id
-    OR auth.uid() = driver_id
+    public.logiran_request_uid() = shipper_id
+    OR public.logiran_request_uid() = driver_id
     OR public.is_admin()
   );
 
 DROP POLICY IF EXISTS "shipments_insert_shipper" ON public.shipments;
 CREATE POLICY "shipments_insert_shipper" ON public.shipments FOR INSERT
   TO authenticated WITH CHECK (
-    auth.uid() = shipper_id
+    public.logiran_request_uid() = shipper_id
     OR public.is_admin()
   );
 
 DROP POLICY IF EXISTS "shipments_update_participants_or_admin" ON public.shipments;
 CREATE POLICY "shipments_update_participants_or_admin" ON public.shipments FOR UPDATE
   TO authenticated USING (
-    auth.uid() = shipper_id
-    OR auth.uid() = driver_id
+    public.logiran_request_uid() = shipper_id
+    OR public.logiran_request_uid() = driver_id
     OR public.is_admin()
   )
   WITH CHECK (
-    auth.uid() = shipper_id
-    OR auth.uid() = driver_id
+    public.logiran_request_uid() = shipper_id
+    OR public.logiran_request_uid() = driver_id
     OR public.is_admin()
   );
 
@@ -538,7 +538,7 @@ CREATE POLICY "shipment_events_select_participants" ON public.shipment_events FO
     EXISTS (
       SELECT 1 FROM public.shipments
       WHERE shipments.id = shipment_events.shipment_id
-      AND (shipments.shipper_id = auth.uid() OR shipments.driver_id = auth.uid() OR public.is_admin())
+      AND (shipments.shipper_id = public.logiran_request_uid() OR shipments.driver_id = public.logiran_request_uid() OR public.is_admin())
     )
   );
 
@@ -548,7 +548,7 @@ CREATE POLICY "shipment_events_insert_participants" ON public.shipment_events FO
     EXISTS (
       SELECT 1 FROM public.shipments
       WHERE shipments.id = shipment_events.shipment_id
-      AND (shipments.shipper_id = auth.uid() OR shipments.driver_id = auth.uid() OR public.is_admin())
+      AND (shipments.shipper_id = public.logiran_request_uid() OR shipments.driver_id = public.logiran_request_uid() OR public.is_admin())
     )
   );
 
@@ -574,14 +574,14 @@ CREATE INDEX IF NOT EXISTS idx_ratings_ratee_id ON public.ratings(ratee_id);
 DROP POLICY IF EXISTS "ratings_select_participants" ON public.ratings;
 CREATE POLICY "ratings_select_participants" ON public.ratings FOR SELECT
   TO authenticated USING (
-    auth.uid() = rater_id
-    OR auth.uid() = ratee_id
+    public.logiran_request_uid() = rater_id
+    OR public.logiran_request_uid() = ratee_id
     OR public.is_admin()
   );
 
 DROP POLICY IF EXISTS "ratings_insert_participant" ON public.ratings;
 CREATE POLICY "ratings_insert_participant" ON public.ratings FOR INSERT
-  TO authenticated WITH CHECK (auth.uid() = rater_id);
+  TO authenticated WITH CHECK (public.logiran_request_uid() = rater_id);
 
 -- ============================================================================
 -- NOTIFICATIONS
@@ -609,20 +609,20 @@ CREATE INDEX IF NOT EXISTS idx_notifications_is_read ON public.notifications(is_
 
 DROP POLICY IF EXISTS "notifications_select_own" ON public.notifications;
 CREATE POLICY "notifications_select_own" ON public.notifications FOR SELECT
-  TO authenticated USING (auth.uid() = user_id OR public.is_admin());
+  TO authenticated USING (public.logiran_request_uid() = user_id OR public.is_admin());
 
 DROP POLICY IF EXISTS "notifications_insert_own_or_admin" ON public.notifications;
 CREATE POLICY "notifications_insert_own_or_admin" ON public.notifications FOR INSERT
-  TO authenticated WITH CHECK (auth.uid() = user_id OR public.is_admin());
+  TO authenticated WITH CHECK (public.logiran_request_uid() = user_id OR public.is_admin());
 
 DROP POLICY IF EXISTS "notifications_update_own" ON public.notifications;
 CREATE POLICY "notifications_update_own" ON public.notifications FOR UPDATE
-  TO authenticated USING (auth.uid() = user_id OR public.is_admin())
-  WITH CHECK (auth.uid() = user_id OR public.is_admin());
+  TO authenticated USING (public.logiran_request_uid() = user_id OR public.is_admin())
+  WITH CHECK (public.logiran_request_uid() = user_id OR public.is_admin());
 
 DROP POLICY IF EXISTS "notifications_delete_own_or_admin" ON public.notifications;
 CREATE POLICY "notifications_delete_own_or_admin" ON public.notifications FOR DELETE
-  TO authenticated USING (auth.uid() = user_id OR public.is_admin());
+  TO authenticated USING (public.logiran_request_uid() = user_id OR public.is_admin());
 
 -- ============================================================================
 -- WALLET TRANSACTIONS
@@ -646,16 +646,16 @@ CREATE INDEX IF NOT EXISTS idx_wallet_transactions_created_at ON public.wallet_t
 
 DROP POLICY IF EXISTS "wallet_select_own_or_admin" ON public.wallet_transactions;
 CREATE POLICY "wallet_select_own_or_admin" ON public.wallet_transactions FOR SELECT
-  TO authenticated USING (auth.uid() = user_id OR public.is_admin());
+  TO authenticated USING (public.logiran_request_uid() = user_id OR public.is_admin());
 
 DROP POLICY IF EXISTS "wallet_insert_own_or_admin" ON public.wallet_transactions;
 CREATE POLICY "wallet_insert_own_or_admin" ON public.wallet_transactions FOR INSERT
-  TO authenticated WITH CHECK (auth.uid() = user_id OR public.is_admin());
+  TO authenticated WITH CHECK (public.logiran_request_uid() = user_id OR public.is_admin());
 
 DROP POLICY IF EXISTS "wallet_update_own_or_admin" ON public.wallet_transactions;
 CREATE POLICY "wallet_update_own_or_admin" ON public.wallet_transactions FOR UPDATE
-  TO authenticated USING (auth.uid() = user_id OR public.is_admin())
-  WITH CHECK (auth.uid() = user_id OR public.is_admin());
+  TO authenticated USING (public.logiran_request_uid() = user_id OR public.is_admin())
+  WITH CHECK (public.logiran_request_uid() = user_id OR public.is_admin());
 
 -- ============================================================================
 -- RETURN CARGO SUGGESTIONS
@@ -678,16 +678,16 @@ CREATE INDEX IF NOT EXISTS idx_return_cargo_driver_id ON public.return_cargo_sug
 
 DROP POLICY IF EXISTS "return_cargo_select_own_or_admin" ON public.return_cargo_suggestions;
 CREATE POLICY "return_cargo_select_own_or_admin" ON public.return_cargo_suggestions FOR SELECT
-  TO authenticated USING (auth.uid() = driver_id OR public.is_admin());
+  TO authenticated USING (public.logiran_request_uid() = driver_id OR public.is_admin());
 
 DROP POLICY IF EXISTS "return_cargo_insert_own_or_admin" ON public.return_cargo_suggestions;
 CREATE POLICY "return_cargo_insert_own_or_admin" ON public.return_cargo_suggestions FOR INSERT
-  TO authenticated WITH CHECK (auth.uid() = driver_id OR public.is_admin());
+  TO authenticated WITH CHECK (public.logiran_request_uid() = driver_id OR public.is_admin());
 
 DROP POLICY IF EXISTS "return_cargo_update_own_or_admin" ON public.return_cargo_suggestions;
 CREATE POLICY "return_cargo_update_own_or_admin" ON public.return_cargo_suggestions FOR UPDATE
-  TO authenticated USING (auth.uid() = driver_id OR public.is_admin())
-  WITH CHECK (auth.uid() = driver_id OR public.is_admin());
+  TO authenticated USING (public.logiran_request_uid() = driver_id OR public.is_admin())
+  WITH CHECK (public.logiran_request_uid() = driver_id OR public.is_admin());
 
 -- ============================================================================
 -- COMMISSION SETTINGS
@@ -785,7 +785,7 @@ ALTER TABLE public.vehicle_verification_events ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.vehicle_verification_events FROM anon, authenticated;
 GRANT SELECT ON public.vehicle_verification_events TO authenticated;
 CREATE POLICY vehicle_verification_events_read_own_or_admin ON public.vehicle_verification_events
-  FOR SELECT TO authenticated USING (driver_id=auth.uid() OR public.is_admin());
+  FOR SELECT TO authenticated USING (driver_id=public.logiran_request_uid() OR public.is_admin());
 
 CREATE OR REPLACE FUNCTION public.register_vehicle(
   p_plate_number text,
@@ -879,7 +879,7 @@ CREATE OR REPLACE FUNCTION public.create_offer(
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $function$
 DECLARE
-  v_actor uuid:=auth.uid();
+  v_actor uuid:=public.logiran_request_uid();
   v_cargo public.cargo%ROWTYPE;
   v_vehicle public.vehicles%ROWTYPE;
   v_offer_id uuid;
@@ -947,7 +947,7 @@ CREATE OR REPLACE FUNCTION public.accept_offer(
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $function$
 DECLARE
-  v_actor uuid:=auth.uid();
+  v_actor uuid:=public.logiran_request_uid();
   v_offer public.offers%ROWTYPE;
   v_cargo public.cargo%ROWTYPE;
   v_vehicle public.vehicles%ROWTYPE;
@@ -1042,7 +1042,7 @@ CREATE OR REPLACE FUNCTION public.transition_shipment(
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $function$
 DECLARE
-  v_actor uuid := auth.uid();
+  v_actor uuid := public.logiran_request_uid();
   v_shipment public.shipments%ROWTYPE;
   v_cargo_id uuid;
   v_offer_id uuid;
@@ -1187,7 +1187,7 @@ CREATE OR REPLACE FUNCTION public.publish_cargo(
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $function$
 DECLARE
-  v_actor uuid := auth.uid();
+  v_actor uuid := public.logiran_request_uid();
   v_cargo_id uuid;
   v_payload_hash text;
   v_saved_hash text;
@@ -1265,7 +1265,7 @@ CREATE OR REPLACE FUNCTION public.close_cargo(
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $function$
 DECLARE
-  v_actor uuid := auth.uid();
+  v_actor uuid := public.logiran_request_uid();
   v_payload_hash text;
   v_saved_hash text;
   v_response jsonb;
