@@ -92,11 +92,11 @@ BEGIN
   IF TG_OP = 'INSERT' THEN
     INSERT INTO public.identity_verification_events (
       submission_id, user_id, status_from, status_to, actor_id
-    ) VALUES (NEW.id, NEW.user_id, NULL, NEW.status, auth.uid());
+    ) VALUES (NEW.id, NEW.user_id, NULL, NEW.status, public.logiran_request_uid());
   ELSIF NEW.status IS DISTINCT FROM OLD.status THEN
     INSERT INTO public.identity_verification_events (
       submission_id, user_id, status_from, status_to, actor_id
-    ) VALUES (NEW.id, NEW.user_id, OLD.status, NEW.status, auth.uid());
+    ) VALUES (NEW.id, NEW.user_id, OLD.status, NEW.status, public.logiran_request_uid());
   END IF;
   RETURN NEW;
 END;
@@ -126,7 +126,7 @@ AS $function$
 DECLARE
   v_submission_id uuid;
 BEGIN
-  IF COALESCE(auth.jwt() ->> 'role', '') <> 'service_role' THEN
+  IF COALESCE(public.logiran_request_jwt() ->> 'role', '') <> 'service_role' THEN
     RAISE EXCEPTION 'SERVICE_ROLE_REQUIRED' USING ERRCODE = '42501';
   END IF;
 
@@ -198,7 +198,7 @@ SECURITY DEFINER
 SET search_path = ''
 AS $function$
 DECLARE
-  v_actor uuid := auth.uid();
+  v_actor uuid := public.logiran_request_uid();
   v_submission public.identity_verification_submissions%ROWTYPE;
 BEGIN
   IF v_actor IS NULL THEN
