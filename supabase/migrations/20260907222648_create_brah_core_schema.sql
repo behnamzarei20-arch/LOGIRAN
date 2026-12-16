@@ -877,6 +877,84 @@ BEGIN
 END;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.accept_offer(
+  p_offer_id uuid,
+  p_idempotency_key uuid
+) RETURNS uuid
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $function$
+DECLARE
+  v_actor uuid:=auth.uid();
+  v_offer public.offers%ROWTYPE;
+  v_cargo public.cargo%ROWTYPE;
+  v_vehicle public.vehicles%ROWTYPE;
+  v_shipment_id uuid;
+  v_payload_hash text;
+  v_saved_hash text;
+  v_response jsonb;
+BEGIN
+  IF v_actor IS NULL OR NOT public.has_active_role('shipper') THEN RAISE EXCEPTION 'ACTIVE_SHIPPER_ROLE_REQUIRED' USING ERRCODE='42501'; END IF;
+  IF p_idempotency_key IS NULL THEN RAISE EXCEPTION 'IDEMPOTENCY_KEY_REQUIRED' USING ERRCODE='22023'; END IF;
+
+  SELECT * INTO v_offer FROM public.offers WHERE id=p_offer_id;
+  IF NOT FOUND THEN RAISE EXCEPTION 'OFFER_NOT_FOUND' USING ERRCODE='P0002'; END IF;
+  v_payload_hash:=md5(concat_ws('|',p_offer_id::text));
+  INSERT INTO public.idempotency_records(actor_id,operation_name,idempotency_key,payload_hash)
+  VALUES(v_actor,'accept_offer',p_idempotency_key,v_payload_hash)
+  ON CONFLICT(actor_id,operation_name,idempotency_key) DO NOTHING;
+  IF NOT FOUND THEN
+    SELECT payload_hash,response INTO v_saved_hash,v_response FROM public.idempotency_records
+    WHERE actor_id=v_actor AND operation_name='accept_offer' AND idempotency_key=p_idempotency_key FOR UPDATE;
+    IF v_saved_hash<>v_payload_hash THEN RAISE EXCEPTION 'IDEMPOTENCY_KEY_REUSE' USING ERRCODE='22023'; END IF;
+    IF v_response IS NULL THEN RAISE EXCEPTION 'IDEMPOTENCY_IN_PROGRESS' USING ERRCODE='40001'; END IF;
+    RETURN (v_response->>'shipment_id')::uuid;
+  END IF;
+
+  PERFORM 1 FROM public.user_role_memberships
+  WHERE user_id IN (v_actor,v_offer.driver_id) AND status='active'
+  ORDER BY user_id,role FOR UPDATE;
+  PERFORM 1 FROM public.profiles
+  WHERE id IN (v_actor,v_offer.driver_id) AND status='active'
+  ORDER BY id FOR UPDATE;
+  PERFORM 1 FROM public.vehicles WHERE id=v_offer.vehicle_id FOR UPDATE;
+  SELECT * INTO v_cargo FROM public.cargo WHERE id=v_offer.cargo_id FOR UPDATE;
+  SELECT * INTO v_offer FROM public.offers WHERE id=p_offer_id FOR UPDATE;
+
+  IF v_cargo.shipper_id<>v_actor THEN RAISE EXCEPTION 'CARGO_OWNER_REQUIRED' USING ERRCODE='42501'; END IF;
+  IF v_cargo.status<>'open' OR v_offer.status<>'pending' THEN RAISE EXCEPTION 'OFFER_NOT_ACCEPTABLE' USING ERRCODE='22023'; END IF;
+  IF NOT public.has_active_role('shipper') THEN RAISE EXCEPTION 'ACTIVE_SHIPPER_ROLE_REQUIRED' USING ERRCODE='42501'; END IF;
+  IF NOT EXISTS(SELECT 1 FROM public.user_role_memberships WHERE user_id=v_offer.driver_id AND role='driver' AND status='active')
+     OR NOT EXISTS(SELECT 1 FROM public.driver_profiles WHERE user_id=v_offer.driver_id AND verification_status='verified') THEN
+    RAISE EXCEPTION 'DRIVER_NOT_ELIGIBLE' USING ERRCODE='42501';
+  END IF;
+  SELECT * INTO v_vehicle FROM public.vehicles
+  WHERE id=v_offer.vehicle_id AND driver_id=v_offer.driver_id AND status='active';
+  IF NOT FOUND THEN RAISE EXCEPTION 'VEHICLE_NOT_ELIGIBLE' USING ERRCODE='42501'; END IF;
+  IF v_cargo.required_vehicle_type IS NOT NULL AND v_cargo.required_vehicle_type<>'any'
+     AND v_vehicle.vehicle_type<>v_cargo.required_vehicle_type THEN RAISE EXCEPTION 'VEHICLE_TYPE_MISMATCH' USING ERRCODE='42501'; END IF;
+  IF v_cargo.weight_kg>0 AND v_vehicle.capacity_kg<v_cargo.weight_kg THEN RAISE EXCEPTION 'VEHICLE_CAPACITY_INSUFFICIENT' USING ERRCODE='42501'; END IF;
+
+  INSERT INTO public.shipments(cargo_id,shipper_id,driver_id,offer_id,vehicle_id,agreed_price_toman,commission_rate,commission_amount,status)
+  VALUES(v_cargo.id,v_actor,v_offer.driver_id,v_offer.id,v_offer.vehicle_id,v_offer.offered_price_toman,v_offer.commission_rate,v_offer.commission_amount,'accepted')
+  RETURNING id INTO v_shipment_id;
+  UPDATE public.cargo SET status='assigned' WHERE id=v_cargo.id;
+  UPDATE public.offers SET status=CASE WHEN id=p_offer_id THEN 'accepted' ELSE 'rejected' END
+  WHERE cargo_id=v_cargo.id AND status='pending';
+  INSERT INTO public.shipment_events(shipment_id,event_type,status_from,status_to,note,created_by)
+  VALUES(v_shipment_id,'accepted',NULL,'accepted','پیشنهاد توسط صاحب کالا پذیرفته شد.',v_actor);
+  INSERT INTO public.notifications(user_id,type,title,body,related_id)
+  VALUES(v_offer.driver_id,'offer_accepted','پیشنهاد شما پذیرفته شد.',NULL,v_shipment_id);
+
+  v_response:=jsonb_build_object('shipment_id',v_shipment_id);
+  UPDATE public.idempotency_records SET response=v_response
+  WHERE actor_id=v_actor AND operation_name='accept_offer' AND idempotency_key=p_idempotency_key;
+  RETURN v_shipment_id;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.accept_offer(uuid,uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.accept_offer(uuid,uuid) TO authenticated;
+
 REVOKE ALL ON FUNCTION public.register_vehicle(text,text,numeric,numeric,numeric,numeric,uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.register_vehicle(text,text,numeric,numeric,numeric,numeric,uuid) TO authenticated;
 REVOKE ALL ON FUNCTION public.review_vehicle(uuid,text,text) FROM PUBLIC, anon;
