@@ -4,7 +4,6 @@ import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { AuthPage } from '@/pages/auth/AuthPage';
 import { ProfilePage } from '@/pages/profile/ProfilePage';
 import './index.css';
-import { ShieldCheck, Eye, EyeOff } from 'lucide-react';
 import { ADMIN_DEMO_MODE } from '@/features/admin/demoMode';
 import { preloadOfflineIntercityDistanceMatrix } from '@/data/iranIntercityDistances';
 
