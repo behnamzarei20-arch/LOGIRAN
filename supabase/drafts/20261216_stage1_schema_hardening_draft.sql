@@ -218,6 +218,64 @@ grant update (plate_number, vehicle_type, capacity_kg, capacity_volume,
               length_m, width_m, height_m, insurance_number, insurance_expiry,
               registration_image_url) on public.vehicles to authenticated;
 
+-- 6b) Make Data API table privileges explicit for every baseline table.
+-- RLS alone is not a substitute for GRANT/REVOKE. Remove inherited/default
+-- client privileges (including TRUNCATE, REFERENCES and TRIGGER), then grant
+-- only the read and narrowly-scoped update/administrative operations required.
+revoke all on table
+  public.profiles,
+  public.driver_profiles,
+  public.shipper_profiles,
+  public.vehicles,
+  public.cargo,
+  public.offers,
+  public.shipments,
+  public.shipment_events,
+  public.ratings,
+  public.notifications,
+  public.wallet_transactions,
+  public.return_cargo_suggestions,
+  public.commission_settings
+from anon, authenticated;
+
+grant select on table
+  public.profiles,
+  public.driver_profiles,
+  public.shipper_profiles,
+  public.vehicles,
+  public.cargo,
+  public.offers,
+  public.shipments,
+  public.shipment_events,
+  public.ratings,
+  public.notifications,
+  public.wallet_transactions,
+  public.return_cargo_suggestions,
+  public.commission_settings
+to authenticated;
+
+-- Re-enable only the user-editable profile fields already defined above.
+grant update (phone, full_name, avatar_url, city)
+  on public.profiles to authenticated;
+grant update (national_id, license_number, license_expiry, license_image_url,
+              is_online, current_location)
+  on public.driver_profiles to authenticated;
+grant update (company_name, national_id, company_registration_number)
+  on public.shipper_profiles to authenticated;
+grant update (plate_number, vehicle_type, capacity_kg, capacity_volume,
+              length_m, width_m, height_m, insurance_number, insurance_expiry,
+              registration_image_url)
+  on public.vehicles to authenticated;
+
+-- A user may only mark their own notification as read; notification content
+-- and recipient are server-controlled. Existing UPDATE RLS policy still scopes
+-- the row to its owner (or admin).
+grant update (is_read) on public.notifications to authenticated;
+
+-- Commission settings remain writable only through the existing admin-only
+-- INSERT/UPDATE RLS policies. No client DELETE privilege is granted.
+grant insert, update on public.commission_settings to authenticated;
+
 -- 7) Harden helper functions used by policies. Explicit schema qualification
 -- and fixed search_path prevent object-shadowing attacks.
 create or replace function public.is_admin()
@@ -298,4 +356,8 @@ commit;
 -- D) Implement validated RPCs for cargo create/edit, offer create, profile
 --    onboarding, and vehicle registration before restoring those app workflows;
 --    direct client INSERT/UPDATE/DELETE was intentionally revoked in this draft.
--- E) Verify policies against real application queries and run Supabase advisors.
+-- E) Implement rating creation and return-suggestion lifecycle through narrow
+--    RPCs; those tables are intentionally read-only to direct client writes.
+-- F) Verify policies against real application queries and run Supabase advisors.
+-- G) Add pgTAP allow/deny tests for every table and operation (including
+--    TRUNCATE privilege checks) before considering this draft execution-ready.
