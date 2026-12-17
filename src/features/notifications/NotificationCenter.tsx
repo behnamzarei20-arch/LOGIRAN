@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Bell, CheckCheck, RefreshCw } from 'lucide-react';
-import type { AppNotification } from '@/features/notifications/useNotifications';
+import { useNotifications, type AppNotification } from '@/features/notifications/useNotifications';
 
 type Props = {
   notifications: AppNotification[];
@@ -48,4 +48,15 @@ export function NotificationCenter({ notifications, loading, error, onRefresh, o
         </div>
       </article>)}
   </section>;
+}
+
+export function LiveNotificationCenter() {
+  const state = useNotifications();
+  return <NotificationCenter
+    notifications={state.notifications}
+    loading={state.loading}
+    error={state.error}
+    onRefresh={state.refresh}
+    onMarkRead={state.markRead}
+  />;
 }
