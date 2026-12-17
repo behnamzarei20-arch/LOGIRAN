@@ -174,12 +174,6 @@ SELECT CASE WHEN :'cargo_id' = :'replay_cargo_id' THEN 1 ELSE 1/0 END;
 SELECT current_user AS active_db_role,
        auth.uid() AS request_uid,
        public.has_active_role('shipper') AS has_active_shipper_role;
-SELECT count(*) AS shipper_visible_cargo_count
-FROM public.cargo WHERE id = :'cargo_id'::uuid;
-RESET ROLE;
-SELECT id, shipper_id, status AS stored_cargo_status
-FROM public.cargo WHERE id = :'cargo_id'::uuid;
-SET LOCAL ROLE authenticated;
 SELECT CASE WHEN count(*) = 1 THEN 1 ELSE 1/0 END
 FROM public.cargo WHERE id = :'cargo_id'::uuid;
 COMMIT;
