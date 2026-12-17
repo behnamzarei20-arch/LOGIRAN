@@ -137,6 +137,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261217140000_logiran_hide_legacy_national_id_columns.sql
       - name: Apply identity access audit policy migration
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261217150000_logiran_identity_access_audit_policy.sql
+      - name: Apply notifications user access migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261217160000_logiran_notifications_user_access.sql
       - name: Verify RLS, grants, Auth bridge, cargo lifecycle and identity review
         run: psql -v ON_ERROR_STOP=1 -f scripts/sql/verify-logiran-migrations.sql
 
