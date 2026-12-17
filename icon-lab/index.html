@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#f8f6f0"><meta name="description" content="پیش‌نمایش مستقل آیکون‌های سه‌بعدی متحرک LOGIRAN">
+<meta name="theme-color" content="#f8f6f0"><meta name="description" content="پیش‌نمایش مستقل آیکون خطی متحرک LOGIRAN">
 <link rel="manifest" href="./manifest.webmanifest">
 <title>LOGIRAN | Icon Motion Lab</title>
 <style>
@@ -15,11 +15,11 @@ h1{font-size:clamp(22px,4vw,32px);margin:28px 0 8px}.intro{color:#817968;line-he
 .card{margin-top:22px;border:1px solid #e9e3d6;border-radius:24px;background:#ffffffc9;box-shadow:0 18px 60px #6d50100b;padding:18px}
 .stage{height:390px;border-radius:18px;background:radial-gradient(ellipse at 50% 72%,#d6a64b18,transparent 52%),linear-gradient(180deg,#fff,#fbfaf7);display:grid;place-items:center;overflow:hidden}
 .scene{width:340px;height:320px;position:relative;perspective:900px}
-.shadow{position:absolute;left:105px;top:254px;width:130px;height:20px;border-radius:50%;background:#a77b3030;filter:blur(9px);animation:shadow 4.5s ease-in-out infinite}
+.shadow{display:none}
 .orbit{position:absolute;left:92.75px;top:167.75px;width:154.5px;height:154.5px;transform-style:preserve-3d;transform:rotateX(68deg) rotateZ(-10deg)}
 .orbit svg{width:100%;height:100%;overflow:visible}
-.track{fill:none;stroke:url(#ringGold);stroke-width:2.6;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;filter:drop-shadow(0 1px 3px #d4a44966);animation:drawRing 3.2s ease-in-out infinite}
-.pin{position:absolute;width:72px;height:104px;left:134px;top:141px;transform-origin:50% 82%;transform-style:preserve-3d;animation:pin 6s cubic-bezier(.45,.05,.55,.95) infinite;filter:drop-shadow(0 8px 7px #79571f30)}
+.track{fill:none;stroke:#bd8c38;stroke-width:2.2;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:drawRing 3.2s ease-in-out infinite}
+.pin{position:absolute;width:72px;height:104px;left:134px;top:141px;transform-origin:50% 82%;transform-style:preserve-3d;animation:pin 6s cubic-bezier(.45,.05,.55,.95) infinite;filter:none}
 .pin svg{width:100%;height:100%;overflow:visible}
 .caption{text-align:center;margin:15px 0 0;font-weight:700;font-size:15px}.hint{text-align:center;color:#8d8577;font-size:12px;margin-top:7px}
 .controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:22px}
@@ -35,12 +35,12 @@ footer{font-size:12px;color:#928a7b;line-height:1.9;margin:15px 4px}
 </style></head>
 <body><main>
 <header><div class="brand">LOGIRAN</div><div class="tag">محیط آزمایش مستقل · خارج از اپ‌ها</div></header>
-<h1>آزمایشگاه حرکت آیکون‌ها</h1><p class="intro">نمونه تعاملی جستجوی اطراف با حلقه دایره‌ای روی سطح افقی، پین نزدیک به حلقه و چرخش مستقل پین. این محیط فقط برای بررسی ظاهر و حرکت است و به اپ راننده، صاحب کالا یا پنل مدیریت متصل نیست.</p>
+<h1>آزمایشگاه حرکت آیکون‌ها</h1><p class="intro">نمونه خطی و مینیمال جستجوی اطراف با همان فرم پین و حلقه و همان حرکت فعلی. این محیط فقط برای بررسی ظاهر و حرکت است و به اپ راننده، صاحب کالا یا پنل مدیریت متصل نیست.</p>
 <section class="card">
 <div class="stage"><div class="scene">
-<div class="shadow"></div>
-<div class="orbit"><svg viewBox="0 0 100 100" aria-label="حلقه دایره‌ای"><defs><linearGradient id="ringGold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8e6ba"/><stop offset=".45" stop-color="#c9943b"/><stop offset="1" stop-color="#f4d58f"/></linearGradient></defs><circle class="track" pathLength="1" cx="50" cy="50" r="46" transform="rotate(-90 50 50)"/></svg></div>
-<div class="pin"><svg viewBox="0 0 80 110" aria-label="پین مکان سه‌بعدی"><defs><linearGradient id="pinGold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0bd"/><stop offset=".32" stop-color="#e4b65d"/><stop offset=".72" stop-color="#bd852e"/><stop offset="1" stop-color="#f8dfa0"/></linearGradient></defs><path d="M40 3C18 3 5 19 5 40c0 26 35 65 35 65s35-39 35-65C75 19 62 3 40 3Z" fill="url(#pinGold)" stroke="#ae792b" stroke-width="1.7"/><path d="M40 8C22 8 10 22 10 40c0 21 24 52 30 59" fill="none" stroke="#fff7df" stroke-width="2" opacity=".9"/><ellipse cx="40" cy="39" rx="14" ry="15" fill="#b98230"/><ellipse cx="40" cy="38" rx="10.5" ry="11.5" fill="#fffdf7"/><path d="M27 17Q40 9 53 17" fill="none" stroke="#fff7df" stroke-width="2" stroke-linecap="round"/></svg></div>
+
+<div class="orbit"><svg viewBox="0 0 100 100" aria-label="حلقه خطی"><circle class="track" pathLength="1" cx="50" cy="50" r="46" transform="rotate(-90 50 50)"/></svg></div>
+<div class="pin"><svg viewBox="0 0 80 110" aria-label="پین مکان خطی"><path d="M40 4C20 4 7 19 7 40c0 25 33 63 33 63s33-38 33-63C73 19 60 4 40 4Z" fill="none" stroke="#bd8c38" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="39" r="12" fill="none" stroke="#bd8c38" stroke-width="2.4"/></svg></div>
 </div></div>
 <div class="caption">در حال جستجوی بارهای اطراف شما</div><div class="hint">ترسیم کامل حلقه از نقطه صفر و بازگشت تدریجی به صفر · چرخش پین</div>
 <div class="controls">
