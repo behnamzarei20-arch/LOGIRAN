@@ -14,6 +14,17 @@ export function NotificationCenter({ notifications, loading, error, onRefresh, o
   const [busyId, setBusyId] = useState('');
   const [message, setMessage] = useState('');
   const formatDate = (value: string) => new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
+  const titleFor = (item: AppNotification) => ({
+    accepted: 'پیشنهاد شما پذیرفته شد',
+    picked_up: 'بارگیری بار تأیید شد',
+    in_transit: 'حمل بار آغاز شد',
+    delivered: 'راننده تحویل بار را اعلام کرد',
+    completed: 'تحویل بار تأیید شد',
+    cancelled: 'حمل بار لغو شد',
+    offer_received: 'پیشنهاد جدید برای اعلام بار',
+    offer_accepted: 'پیشنهاد شما پذیرفته شد',
+    shipment_status_update: 'به‌روزرسانی وضعیت حمل',
+  }[item.title] || item.title || 'اعلان جدید');
 
   const mark = async (item: AppNotification) => {
     if (item.is_read) return;
@@ -40,7 +51,7 @@ export function NotificationCenter({ notifications, loading, error, onRefresh, o
         <div className="flex items-start gap-3">
           <Bell className={`mt-0.5 h-5 w-5 shrink-0 ${item.is_read ? 'text-gray-400' : 'text-orange-600'}`}/>
           <div className="min-w-0 flex-1">
-            <b className="block text-sm text-gray-900">{item.title || 'اعلان جدید'}</b>
+            <b className="block text-sm text-gray-900">{titleFor(item)}</b>
             {item.body && <p className="mt-1 text-xs leading-6 text-gray-600">{item.body}</p>}
             <span className="mt-2 block text-[11px] text-gray-400">{formatDate(item.created_at)}</span>
           </div>
