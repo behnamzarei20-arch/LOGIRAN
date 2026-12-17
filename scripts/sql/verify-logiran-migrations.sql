@@ -169,24 +169,25 @@ SELECT public.publish_cargo(
   'دربستی', 'سرویسی', true, false,
   '20000000-0000-0000-0000-000000000001'
 ) AS replay_cargo_id \gset
-SELECT CASE WHEN :'cargo_id' = :'replay_cargo_id' THEN 1 ELSE 1/0 END;
--- Diagnose the shipper-side visibility boundary without weakening any policy.
-SELECT current_user AS active_db_role,
-       auth.uid() AS request_uid,
-       auth.uid() = '10000000-0000-0000-0000-000000000001'::uuid AS uid_matches_shipper,
-       public.has_active_role('shipper') AS has_active_shipper_role;
--- Inspect the committed row and catalog policy as the fixture superuser,
--- then return to the authenticated role to isolate the RLS predicate.
-SELECT current_user AS role_after_reset,
-       auth.uid() AS uid_after_reset,
-       public.has_active_role('shipper') AS shipper_role_after_reset,
-       pg_catalog.has_table_privilege(current_user, 'public.cargo', 'SELECT') AS cargo_select_grant,
-       current_setting('request.jwt.claim.sub', true) AS raw_sub_after_reset,
-       current_setting('request.jwt.claims', true) AS raw_claims_after_reset;
-SELECT CASE WHEN auth.uid() = '10000000-0000-0000-0000-000000000001'::uuid
-  THEN 1 ELSE 1/0 END;
-SELECT CASE WHEN count(*) = 1 THEN 1 ELSE 1/0 END
-FROM public.cargo WHERE id = :'cargo_id'::uuid;
+SELECT set_config('logiran.test_cargo_id', :'cargo_id', true);
+SELECT set_config('logiran.test_replay_cargo_id', :'replay_cargo_id', true);
+DO $publish_assertions$
+BEGIN
+  IF current_setting('logiran.test_cargo_id') IS DISTINCT FROM current_setting('logiran.test_replay_cargo_id') THEN
+    RAISE EXCEPTION 'PUBLISH_IDEMPOTENCY_REPLAY_MISMATCH';
+  END IF;
+  IF auth.uid() IS DISTINCT FROM '10000000-0000-0000-0000-000000000001'::uuid THEN
+    RAISE EXCEPTION 'SHIPPER_AUTH_UID_MISMATCH';
+  END IF;
+  IF NOT public.has_active_role('shipper') THEN
+    RAISE EXCEPTION 'SHIPPER_ROLE_NOT_ACTIVE_AFTER_PUBLISH';
+  END IF;
+  IF (SELECT count(*) FROM public.cargo
+      WHERE id = current_setting('logiran.test_cargo_id')::uuid) <> 1 THEN
+    RAISE EXCEPTION 'SHIPPER_CANNOT_READ_PUBLISHED_CARGO';
+  END IF;
+END;
+$publish_assertions$;
 COMMIT;
 
 -- Driver can read the cargo and create one offer; same-key replay is idempotent.
@@ -194,11 +195,6 @@ BEGIN;
 SET LOCAL request.jwt.claim.sub = '10000000-0000-0000-0000-000000000002';
 SET LOCAL request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000002","role":"authenticated","phone":"+989222222222"}';
 SET LOCAL ROLE authenticated;
-SELECT CASE WHEN auth.uid() = '10000000-0000-0000-0000-000000000002'::uuid
-  THEN 1 ELSE 1/0 END;
-SELECT CASE WHEN public.has_active_role('driver') THEN 1 ELSE 1/0 END;
-SELECT CASE WHEN count(*) = 1 THEN 1 ELSE 1/0 END
-FROM public.cargo WHERE id = :'cargo_id'::uuid;
 SELECT public.create_offer(
   :'cargo_id'::uuid, 1100000, 'CI smoke offer',
   '20000000-0000-0000-0000-000000000002'
@@ -207,7 +203,25 @@ SELECT public.create_offer(
   :'cargo_id'::uuid, 1100000, 'CI smoke offer',
   '20000000-0000-0000-0000-000000000002'
 ) AS replay_offer_id \gset
-SELECT CASE WHEN :'offer_id' = :'replay_offer_id' THEN 1 ELSE 1/0 END;
+SELECT set_config('logiran.test_offer_id', :'offer_id', true);
+SELECT set_config('logiran.test_replay_offer_id', :'replay_offer_id', true);
+DO $driver_assertions$
+BEGIN
+  IF auth.uid() IS DISTINCT FROM '10000000-0000-0000-0000-000000000002'::uuid THEN
+    RAISE EXCEPTION 'DRIVER_AUTH_UID_MISMATCH';
+  END IF;
+  IF NOT public.has_active_role('driver') THEN
+    RAISE EXCEPTION 'DRIVER_ROLE_NOT_ACTIVE';
+  END IF;
+  IF (SELECT count(*) FROM public.cargo
+      WHERE id = current_setting('logiran.test_cargo_id')::uuid) <> 1 THEN
+    RAISE EXCEPTION 'DRIVER_CANNOT_READ_PUBLISHED_CARGO';
+  END IF;
+  IF current_setting('logiran.test_offer_id') IS DISTINCT FROM current_setting('logiran.test_replay_offer_id') THEN
+    RAISE EXCEPTION 'OFFER_IDEMPOTENCY_REPLAY_MISMATCH';
+  END IF;
+END;
+$driver_assertions$;
 COMMIT;
 
 -- Shipper can see the offer, accept it once, and replay the same idempotency key.
@@ -215,23 +229,41 @@ BEGIN;
 SET LOCAL request.jwt.claim.sub = '10000000-0000-0000-0000-000000000001';
 SET LOCAL request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000001","role":"authenticated","phone":"+989111111111"}';
 SET LOCAL ROLE authenticated;
-SELECT CASE WHEN count(*) = 1 THEN 1 ELSE 1/0 END
-FROM public.offers WHERE id = :'offer_id'::uuid;
 SELECT public.accept_offer(
   :'offer_id'::uuid, '20000000-0000-0000-0000-000000000003'
 ) AS shipment_id \gset
 SELECT public.accept_offer(
   :'offer_id'::uuid, '20000000-0000-0000-0000-000000000003'
 ) AS replay_shipment_id \gset
-SELECT CASE WHEN :'shipment_id' = :'replay_shipment_id' THEN 1 ELSE 1/0 END;
-SELECT CASE WHEN (SELECT status FROM public.cargo WHERE id = :'cargo_id'::uuid) = 'assigned'
-  THEN 1 ELSE 1/0 END;
-SELECT CASE WHEN (SELECT count(*) FROM public.shipments WHERE cargo_id = :'cargo_id'::uuid) = 1
-  THEN 1 ELSE 1/0 END;
-SELECT CASE WHEN (SELECT count(*) FROM public.shipment_events WHERE shipment_id = :'shipment_id'::uuid) >= 1
-  THEN 1 ELSE 1/0 END;
-SELECT CASE WHEN (SELECT count(*) FROM public.notifications WHERE user_id = '10000000-0000-0000-0000-000000000001') >= 1
-  THEN 1 ELSE 1/0 END;
+SELECT set_config('logiran.test_shipment_id', :'shipment_id', true);
+SELECT set_config('logiran.test_replay_shipment_id', :'replay_shipment_id', true);
+DO $shipper_assertions$
+BEGIN
+  IF (SELECT count(*) FROM public.offers
+      WHERE id = current_setting('logiran.test_offer_id')::uuid) <> 1 THEN
+    RAISE EXCEPTION 'SHIPPER_CANNOT_READ_OFFER';
+  END IF;
+  IF current_setting('logiran.test_shipment_id') IS DISTINCT FROM current_setting('logiran.test_replay_shipment_id') THEN
+    RAISE EXCEPTION 'ACCEPT_IDEMPOTENCY_REPLAY_MISMATCH';
+  END IF;
+  IF (SELECT status FROM public.cargo
+      WHERE id = current_setting('logiran.test_cargo_id')::uuid) IS DISTINCT FROM 'assigned' THEN
+    RAISE EXCEPTION 'CARGO_STATUS_NOT_ASSIGNED_AFTER_ACCEPT';
+  END IF;
+  IF (SELECT count(*) FROM public.shipments
+      WHERE cargo_id = current_setting('logiran.test_cargo_id')::uuid) <> 1 THEN
+    RAISE EXCEPTION 'CARGO_SHIPMENT_CARDINALITY_INVALID';
+  END IF;
+  IF (SELECT count(*) FROM public.shipment_events
+      WHERE shipment_id = current_setting('logiran.test_shipment_id')::uuid) < 1 THEN
+    RAISE EXCEPTION 'SHIPMENT_EVENT_NOT_CREATED';
+  END IF;
+  IF (SELECT count(*) FROM public.notifications
+      WHERE user_id = '10000000-0000-0000-0000-000000000001') < 1 THEN
+    RAISE EXCEPTION 'SHIPPER_NOTIFICATION_NOT_CREATED';
+  END IF;
+END;
+$shipper_assertions$;
 COMMIT;
 
 -- Service-role bootstrap and document submission, followed by admin review.
