@@ -188,7 +188,9 @@ SET LOCAL ROLE authenticated;
 SELECT current_user AS role_after_reset,
        auth.uid() AS uid_after_reset,
        public.has_active_role('shipper') AS shipper_role_after_reset,
-       pg_catalog.has_table_privilege(current_user, 'public.cargo', 'SELECT') AS cargo_select_grant;
+       pg_catalog.has_table_privilege(current_user, 'public.cargo', 'SELECT') AS cargo_select_grant,
+       current_setting('request.jwt.claim.sub', true) AS raw_sub_after_reset,
+       current_setting('request.jwt.claims', true) AS raw_claims_after_reset;
 SELECT CASE WHEN auth.uid() = '10000000-0000-0000-0000-000000000001'::uuid
   THEN 1 ELSE 1/0 END;
 SELECT CASE WHEN count(*) = 1 THEN 1 ELSE 1/0 END
