@@ -17,10 +17,9 @@ h1{font-size:clamp(22px,4vw,32px);margin:28px 0 8px}.intro{color:#817968;line-he
 .scene{width:340px;height:320px;position:relative;perspective:900px}
 .shadow{position:absolute;left:105px;top:254px;width:130px;height:20px;border-radius:50%;background:#a77b3030;filter:blur(9px);animation:shadow 4.5s ease-in-out infinite}
 .orbit{position:absolute;left:67px;top:142px;width:206px;height:206px;transform-style:preserve-3d;transform:rotateX(68deg) rotateZ(-10deg)}
-.orbit svg{width:100%;height:100%;overflow:visible;animation:orbit 14s linear infinite}
-.track{fill:none;stroke:url(#ringGold);stroke-width:2.6;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:0;filter:drop-shadow(0 1px 3px #d4a44966)}
-.highlight{fill:none;stroke:#fff1c8;stroke-width:3.8;stroke-linecap:round;stroke-dasharray:.07 .93;filter:drop-shadow(0 0 4px #d8a747);animation:light 4s linear infinite}
-.pin{position:absolute;width:72px;height:104px;left:134px;top:118px;transform-origin:50% 82%;transform-style:preserve-3d;animation:pin 6s cubic-bezier(.45,.05,.55,.95) infinite;filter:drop-shadow(0 8px 7px #79571f30)}
+.orbit svg{width:100%;height:100%;overflow:visible}
+.track{fill:none;stroke:url(#ringGold);stroke-width:2.6;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;filter:drop-shadow(0 1px 3px #d4a44966);animation:drawRing 3.2s ease-in-out infinite}
+.pin{position:absolute;width:72px;height:104px;left:134px;top:141px;transform-origin:50% 82%;transform-style:preserve-3d;animation:pin 6s cubic-bezier(.45,.05,.55,.95) infinite;filter:drop-shadow(0 8px 7px #79571f30)}
 .pin svg{width:100%;height:100%;overflow:visible}
 .caption{text-align:center;margin:15px 0 0;font-weight:700;font-size:15px}.hint{text-align:center;color:#8d8577;font-size:12px;margin-top:7px}
 .controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:22px}
@@ -28,7 +27,7 @@ label{display:grid;gap:9px;color:#766a55;font-size:13px}label strong{color:#4a3c
 .buttons{display:flex;gap:9px;flex-wrap:wrap;margin-top:20px}button{border:1px solid #e4d7bb;background:#fffaf0;color:#684c1c;border-radius:30px;padding:10px 16px;font:inherit;font-size:13px;cursor:pointer}button.primary{background:#b98734;color:#fff;border-color:#b98734}
 footer{font-size:12px;color:#928a7b;line-height:1.9;margin:15px 4px}
 .paused *{animation-play-state:paused!important}
-@keyframes orbit{to{transform:rotate(360deg)}}@keyframes light{to{stroke-dashoffset:-1}}
+@keyframes drawRing{0%{stroke-dashoffset:1}50%{stroke-dashoffset:0}100%{stroke-dashoffset:1}}
 @keyframes pin{0%,100%{transform:translateY(0) rotateY(-18deg) rotateZ(-1deg)}25%{transform:translateY(-2px) rotateY(65deg) rotateZ(1deg)}50%{transform:translateY(0) rotateY(180deg) rotateZ(0)}75%{transform:translateY(-2px) rotateY(295deg) rotateZ(-1deg)}}
 @keyframes shadow{50%{transform:scaleX(.82);opacity:.5}}
 @media(max-width:560px){main{padding:18px 12px}.stage{height:340px}.scene{transform:scale(.88)}.controls{grid-template-columns:1fr}}
@@ -43,19 +42,19 @@ footer{font-size:12px;color:#928a7b;line-height:1.9;margin:15px 4px}
 <div class="orbit"><svg viewBox="0 0 100 100" aria-label="حلقه دایره‌ای"><defs><linearGradient id="ringGold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8e6ba"/><stop offset=".45" stop-color="#c9943b"/><stop offset="1" stop-color="#f4d58f"/></linearGradient></defs><circle cx="50" cy="50" r="46" fill="none" stroke="#d4a64d" stroke-width="1.5" opacity=".22"/><circle class="track" pathLength="1" cx="50" cy="50" r="46"/><circle class="highlight" pathLength="1" cx="50" cy="50" r="46"/></svg></div>
 <div class="pin"><svg viewBox="0 0 80 110" aria-label="پین مکان سه‌بعدی"><defs><linearGradient id="pinGold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0bd"/><stop offset=".32" stop-color="#e4b65d"/><stop offset=".72" stop-color="#bd852e"/><stop offset="1" stop-color="#f8dfa0"/></linearGradient></defs><path d="M40 3C18 3 5 19 5 40c0 26 35 65 35 65s35-39 35-65C75 19 62 3 40 3Z" fill="url(#pinGold)" stroke="#ae792b" stroke-width="1.7"/><path d="M40 8C22 8 10 22 10 40c0 21 24 52 30 59" fill="none" stroke="#fff7df" stroke-width="2" opacity=".9"/><ellipse cx="40" cy="39" rx="14" ry="15" fill="#b98230"/><ellipse cx="40" cy="38" rx="10.5" ry="11.5" fill="#fffdf7"/><path d="M27 17Q40 9 53 17" fill="none" stroke="#fff7df" stroke-width="2" stroke-linecap="round"/></svg></div>
 </div></div>
-<div class="caption">در حال جستجوی بارهای اطراف شما</div><div class="hint">حرکت پیوسته · چرخش پین · حلقه دایره‌ای با پرسپکتیو</div>
+<div class="caption">در حال جستجوی بارهای اطراف شما</div><div class="hint">ترسیم کامل حلقه از نقطه صفر و بازگشت تدریجی به صفر · چرخش پین</div>
 <div class="controls">
-<label>فاصله پین از حلقه <strong id="distanceText">نزدیک</strong><input id="distance" type="range" min="0" max="35" value="8"></label>
-<label>سرعت چرخش پین <strong id="pinText">۶ ثانیه</strong><input id="pinSpeed" type="range" min="3" max="12" step=".5" value="6"></label>
+<label>فاصله پین از حلقه <strong id="distanceText">نزدیک</strong><input id="distance" type="range" min="0" max="35" value="0"></label>
+<label>سرعت چرخش پین <strong id="pinText">۶ ثانیه</strong><input id="pinSpeed" type="range" min="2.5" max="10" step=".5" value="5"></label>
 <label>زاویه دید حلقه <strong id="angleText">۶۸ درجه</strong><input id="angle" type="range" min="48" max="78" value="68"></label>
-<label>سرعت چرخش حلقه <strong id="ringText">۱۴ ثانیه</strong><input id="ringSpeed" type="range" min="6" max="24" value="14"></label>
+<label>سرعت ترسیم حلقه <strong id="ringText">۳٫۲ ثانیه</strong><input id="ringSpeed" type="range" min="2" max="5" step=".2" value="3.2"></label>
 </div><div class="buttons"><button class="primary" id="pause">توقف حرکت</button><button id="reset">تنظیمات اولیه</button></div>
 </section><footer>پیش‌نمایش مفهومی است؛ چرخش و پرسپکتیو با CSS شبیه‌سازی شده‌اند. نسخه نهایی سه‌بعدی پس از تأیید ظاهر، در مرحله طراحی اختصاصی ساخته خواهد شد.</footer>
 </main><script>
 const $=id=>document.getElementById(id),root=document.querySelector('.card'),pin=document.querySelector('.pin'),orbit=document.querySelector('.orbit'),ring=orbit.querySelector('svg');
-function update(){let d=+$('distance').value,p=+$('pinSpeed').value,a=+$('angle').value,r=+$('ringSpeed').value;pin.style.top=(118-d*.45)+'px';pin.style.animationDuration=p+'s';orbit.style.transform='rotateX('+a+'deg) rotateZ(-10deg)';ring.style.animationDuration=r+'s';$('distanceText').textContent=d<12?'نزدیک':d<25?'متوسط':'دورتر';$('pinText').textContent=p+' ثانیه';$('angleText').textContent=a+' درجه';$('ringText').textContent=r+' ثانیه'}
+function update(){let d=+$('distance').value,p=+$('pinSpeed').value,a=+$('angle').value,r=+$('ringSpeed').value;pin.style.top=(141-d*.45)+'px';pin.style.animationDuration=p+'s';orbit.style.transform='rotateX('+a+'deg) rotateZ(-10deg)';document.querySelector('.track').style.animationDuration=r+'s';$('distanceText').textContent=d<12?'نزدیک':d<25?'متوسط':'دورتر';$('pinText').textContent=p+' ثانیه';$('angleText').textContent=a+' درجه';$('ringText').textContent=r.toFixed(1)+' ثانیه'}
 ['distance','pinSpeed','angle','ringSpeed'].forEach(id=>$(id).addEventListener('input',update));
 let paused=false;$('pause').onclick=()=>{paused=!paused;root.classList.toggle('paused',paused);$('pause').textContent=paused?'ادامه حرکت':'توقف حرکت'};
-$('reset').onclick=()=>{[['distance',8],['pinSpeed',6],['angle',68],['ringSpeed',14]].forEach(([id,v])=>$(id).value=v);paused=false;root.classList.remove('paused');$('pause').textContent='توقف حرکت';update()};update();
+$('reset').onclick=()=>{[['distance',0],['pinSpeed',5],['angle',68],['ringSpeed',3.2]].forEach(([id,v])=>$(id).value=v);paused=false;root.classList.remove('paused');$('pause').textContent='توقف حرکت';update()};update();
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script></body></html>
