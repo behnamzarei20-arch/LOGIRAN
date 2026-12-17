@@ -170,6 +170,8 @@ SELECT public.publish_cargo(
   '20000000-0000-0000-0000-000000000001'
 ) AS replay_cargo_id \gset
 SELECT CASE WHEN :'cargo_id' = :'replay_cargo_id' THEN 1 ELSE 1/0 END;
+SELECT CASE WHEN count(*) = 1 THEN 1 ELSE 1/0 END
+FROM public.cargo WHERE id = :'cargo_id'::uuid;
 COMMIT;
 
 -- Driver can read the cargo and create one offer; same-key replay is idempotent.
@@ -177,6 +179,9 @@ BEGIN;
 SET LOCAL request.jwt.claim.sub = '10000000-0000-0000-0000-000000000002';
 SET LOCAL request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000002","role":"authenticated","phone":"+989222222222"}';
 SET LOCAL ROLE authenticated;
+SELECT CASE WHEN auth.uid() = '10000000-0000-0000-0000-000000000002'::uuid
+  THEN 1 ELSE 1/0 END;
+SELECT CASE WHEN public.has_active_role('driver') THEN 1 ELSE 1/0 END;
 SELECT CASE WHEN count(*) = 1 THEN 1 ELSE 1/0 END
 FROM public.cargo WHERE id = :'cargo_id'::uuid;
 SELECT public.create_offer(
