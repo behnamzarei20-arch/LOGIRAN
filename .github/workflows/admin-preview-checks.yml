@@ -117,10 +117,6 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261217110000_logiran_public_schema_privilege_hardening.sql
       - name: Apply trigger execute hardening migration
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261217111000_logiran_trigger_function_execute_hardening.sql
-      - name: Apply public schema privilege hardening migration
-        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261217110000_logiran_public_schema_privilege_hardening.sql
-      - name: Apply trigger execute hardening migration
-        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261217111000_logiran_trigger_function_execute_hardening.sql
       - name: Verify RLS, grants, Auth bridge, cargo lifecycle and identity review
         run: psql -v ON_ERROR_STOP=1 -f scripts/sql/verify-logiran-migrations.sql
 
