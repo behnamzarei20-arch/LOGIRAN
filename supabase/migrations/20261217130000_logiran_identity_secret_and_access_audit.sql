@@ -64,7 +64,3 @@ CREATE INDEX IF NOT EXISTS idx_identity_access_actor_created
 REVOKE ALL ON public.identity_verification_access_events
   FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT ON public.identity_verification_access_events TO service_role;
-REVOKE ALL ON SEQUENCE public.identity_verification_access_events_id_seq
-  FROM PUBLIC, anon, authenticated;
-GRANT USAGE, SELECT ON SEQUENCE public.identity_verification_access_events_id_seq
-  TO service_role;
