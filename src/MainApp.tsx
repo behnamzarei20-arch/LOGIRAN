@@ -265,6 +265,7 @@ function FacelessAvatar({ className = 'h-16 w-16' }: { className?: string }) {
 export function MainApp() {
   const { profile, session, signOut } = useAuth();
   const { notifications: notificationItems, unreadCount: unreadNotifications, loading: notificationsLoading, error: notificationsError, refresh: refreshNotifications, markRead: markNotificationRead } = useNotifications();
+  useEffect(() => { if (page === 'notifications') void refreshNotifications(); }, [page, refreshNotifications]);
   // A full browser refresh always starts at the home page, regardless of the current section or URL hash.
   const [page, setPage] = useState<Page>('home');
   // Keep the selected main tab independently from the leaf page. Nested pages
@@ -330,7 +331,6 @@ export function MainApp() {
   });
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [systemDark, setSystemDark] = useState<boolean>(() => window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false);
-  const [smsNotificationsEnabled, setSmsNotificationsEnabled] = useState<boolean>(() => window.localStorage.getItem('bbberah-sms-notifications-enabled') !== 'false');
   const themePressTimer = useRef<number | null>(null);
   const themeLongPressTriggered = useRef(false);
   const [offerPrice, setOfferPrice] = useState('');
@@ -584,8 +584,6 @@ useEffect(() => { window.localStorage.setItem('bbberah_contact_history_v2', JSON
     media.addEventListener?.('change', update);
     return () => media.removeEventListener?.('change', update);
   }, []);
-  useEffect(() => { window.localStorage.setItem('bbberah-sms-notifications-enabled', smsNotificationsEnabled ? 'true' : 'false'); }, [smsNotificationsEnabled]);
-  useEffect(() => { window.localStorage.setItem('bbberah-read-notification-ids-v1', JSON.stringify(readNotificationIds)); }, [readNotificationIds]);
   const startThemePress = () => {
     themeLongPressTriggered.current = false;
     if (themePressTimer.current !== null) window.clearTimeout(themePressTimer.current);
