@@ -92,6 +92,16 @@ BEGIN
      OR NOT pg_catalog.has_table_privilege('authenticated', 'public.notifications', 'SELECT') THEN
     RAISE EXCEPTION 'REQUIRED_DATA_API_READ_GRANT_MISSING';
   END IF;
+  IF pg_catalog.has_table_privilege('authenticated', 'public.driver_profiles', 'SELECT')
+     OR pg_catalog.has_table_privilege('authenticated', 'public.shipper_profiles', 'SELECT')
+     OR pg_catalog.has_column_privilege('authenticated', 'public.driver_profiles', 'national_id', 'SELECT')
+     OR pg_catalog.has_column_privilege('authenticated', 'public.shipper_profiles', 'national_id', 'SELECT') THEN
+    RAISE EXCEPTION 'RAW_NATIONAL_ID_COLUMN_READ_EXPOSED';
+  END IF;
+  IF NOT pg_catalog.has_column_privilege('authenticated', 'public.driver_profiles', 'verification_status', 'SELECT')
+     OR NOT pg_catalog.has_column_privilege('authenticated', 'public.shipper_profiles', 'verification_status', 'SELECT') THEN
+    RAISE EXCEPTION 'IDENTITY_STATUS_COLUMN_READ_GRANT_MISSING';
+  END IF;
 
   IF pg_catalog.has_table_privilege('authenticated', 'public.cargo', 'INSERT')
      OR pg_catalog.has_table_privilege('authenticated', 'public.offers', 'INSERT')
