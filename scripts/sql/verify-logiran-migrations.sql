@@ -177,14 +177,6 @@ SELECT current_user AS active_db_role,
        public.has_active_role('shipper') AS has_active_shipper_role;
 -- Inspect the committed row and catalog policy as the fixture superuser,
 -- then return to the authenticated role to isolate the RLS predicate.
-RESET ROLE;
-SELECT id, shipper_id, status,
-       shipper_id = '10000000-0000-0000-0000-000000000001'::uuid AS stored_owner_matches
-FROM public.cargo WHERE id = :'cargo_id'::uuid;
-SELECT policyname, permissive, roles, qual
-FROM pg_catalog.pg_policies
-WHERE schemaname = 'public' AND tablename = 'cargo';
-SET LOCAL ROLE authenticated;
 SELECT current_user AS role_after_reset,
        auth.uid() AS uid_after_reset,
        public.has_active_role('shipper') AS shipper_role_after_reset,
