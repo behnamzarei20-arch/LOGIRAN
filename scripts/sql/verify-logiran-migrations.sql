@@ -93,6 +93,28 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'IDENTITY_ACCESS_AUDIT_SERVICE_POLICY_MISSING';
   END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'notifications'
+      AND policyname = 'notifications_select_own'
+      AND 'authenticated' = ANY(roles)
+      AND cmd = 'SELECT'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'notifications'
+      AND policyname = 'notifications_logiran_owner_rpc'
+      AND 'logiran_owner' = ANY(roles)
+      AND cmd = 'ALL'
+  ) THEN
+    RAISE EXCEPTION 'NOTIFICATION_RLS_POLICIES_MISSING';
+  END IF;
+
+  IF pg_catalog.has_function_privilege('anon', 'public.mark_notification_read(uuid)', 'EXECUTE')
+     OR NOT pg_catalog.has_function_privilege('authenticated', 'public.mark_notification_read(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'MARK_NOTIFICATION_READ_GRANTS_INVALID';
+  END IF;
 
   IF NOT pg_catalog.has_table_privilege('authenticated', 'public.cargo', 'SELECT')
      OR NOT pg_catalog.has_table_privilege('authenticated', 'public.offers', 'SELECT')
