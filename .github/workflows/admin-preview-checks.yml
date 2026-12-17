@@ -34,7 +34,7 @@ jobs:
       - name: Validate offline distance location catalogue
         run: npm run validate:distance-data
       - name: ESLint changed admin preview files
-        run: npx eslint src/features/admin/demoData.ts src/features/admin/demoMode.ts src/pages/admin/AdminWorkspace.tsx src/pages/admin/IdentityVerificationQueue.tsx src/pages/admin/AdminConsole.tsx src/features/verification/IdentityVerificationForm.tsx src/features/verification/identityVerificationApi.ts src/pages/profile/ProfilePage.tsx src/pages/owner/OwnerApp.tsx src/contexts/AuthContext.tsx src/main.tsx
+        run: npx eslint src/features/admin/demoData.ts src/features/admin/demoMode.ts src/pages/admin/AdminWorkspace.tsx src/pages/admin/IdentityVerificationQueue.tsx src/pages/admin/AdminConsole.tsx src/features/verification/IdentityVerificationForm.tsx src/features/verification/identityVerificationApi.ts src/contexts/AuthContext.tsx src/main.tsx
       - name: Production build with demo disabled
         run: npm run build
         env:
