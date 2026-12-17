@@ -169,8 +169,8 @@ SELECT public.publish_cargo(
   'دربستی', 'سرویسی', true, false,
   '20000000-0000-0000-0000-000000000001'
 ) AS replay_cargo_id \gset
-SELECT set_config('logiran.test_cargo_id', :'cargo_id', true);
-SELECT set_config('logiran.test_replay_cargo_id', :'replay_cargo_id', true);
+SELECT set_config('logiran.test_cargo_id', :'cargo_id', false);
+SELECT set_config('logiran.test_replay_cargo_id', :'replay_cargo_id', false);
 DO $publish_assertions$
 BEGIN
   IF current_setting('logiran.test_cargo_id') IS DISTINCT FROM current_setting('logiran.test_replay_cargo_id') THEN
@@ -203,8 +203,8 @@ SELECT public.create_offer(
   :'cargo_id'::uuid, 1100000, 'CI smoke offer',
   '20000000-0000-0000-0000-000000000002'
 ) AS replay_offer_id \gset
-SELECT set_config('logiran.test_offer_id', :'offer_id', true);
-SELECT set_config('logiran.test_replay_offer_id', :'replay_offer_id', true);
+SELECT set_config('logiran.test_offer_id', :'offer_id', false);
+SELECT set_config('logiran.test_replay_offer_id', :'replay_offer_id', false);
 DO $driver_assertions$
 BEGIN
   IF auth.uid() IS DISTINCT FROM '10000000-0000-0000-0000-000000000002'::uuid THEN
@@ -235,8 +235,8 @@ SELECT public.accept_offer(
 SELECT public.accept_offer(
   :'offer_id'::uuid, '20000000-0000-0000-0000-000000000003'
 ) AS replay_shipment_id \gset
-SELECT set_config('logiran.test_shipment_id', :'shipment_id', true);
-SELECT set_config('logiran.test_replay_shipment_id', :'replay_shipment_id', true);
+SELECT set_config('logiran.test_shipment_id', :'shipment_id', false);
+SELECT set_config('logiran.test_replay_shipment_id', :'replay_shipment_id', false);
 DO $shipper_assertions$
 BEGIN
   IF (SELECT count(*) FROM public.offers
