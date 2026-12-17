@@ -21,14 +21,20 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Type-check identity verification Edge Function
+        run: deno check supabase/functions/identity-verification/index.ts
       - name: TypeScript typecheck
         run: npm run typecheck
       - name: Validate offline distance location catalogue
         run: npm run validate:distance-data
       - name: ESLint changed admin preview files
-        run: npx eslint src/features/admin/demoData.ts src/features/admin/demoMode.ts src/pages/admin/AdminWorkspace.tsx src/main.tsx
+        run: npx eslint src/features/admin/demoData.ts src/features/admin/demoMode.ts src/pages/admin/AdminWorkspace.tsx src/pages/admin/IdentityVerificationQueue.tsx src/pages/admin/AdminConsole.tsx src/features/verification/IdentityVerificationForm.tsx src/features/verification/identityVerificationApi.ts src/pages/profile/ProfilePage.tsx src/pages/owner/OwnerApp.tsx src/contexts/AuthContext.tsx src/main.tsx
       - name: Production build with demo disabled
         run: npm run build
         env:
