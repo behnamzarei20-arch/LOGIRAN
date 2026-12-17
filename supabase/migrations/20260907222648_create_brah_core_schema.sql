@@ -364,9 +364,9 @@ CREATE INDEX IF NOT EXISTS idx_cargo_pickup_date ON public.cargo(pickup_date);
 DROP POLICY IF EXISTS "cargo_select_all" ON public.cargo;
 CREATE POLICY "cargo_select_all" ON public.cargo FOR SELECT
   TO authenticated USING (
-    auth.uid() = shipper_id
-    OR public.is_admin()
-    OR public.has_active_role('driver')
+    (SELECT auth.uid()) = shipper_id
+    OR (SELECT public.is_admin())
+    OR (SELECT public.has_active_role('driver'))
   );
 
 DROP POLICY IF EXISTS "cargo_insert_shipper" ON public.cargo;
