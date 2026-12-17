@@ -21,10 +21,11 @@ BEGIN
       'shipments', 'shipment_events', 'ratings', 'notifications',
       'wallet_transactions', 'return_cargo_suggestions', 'commission_settings',
       'idempotency_records', 'vehicle_verification_events',
-      'identity_verification_submissions', 'identity_verification_events'
+      'identity_verification_submissions', 'identity_verification_events',
+      'identity_verification_access_events'
     );
-  IF v_tables <> 19 THEN
-    RAISE EXCEPTION 'EXPECTED_19_LOGIRAN_TABLES_GOT_%', v_tables;
+  IF v_tables <> 20 THEN
+    RAISE EXCEPTION 'EXPECTED_20_LOGIRAN_TABLES_GOT_%', v_tables;
   END IF;
 
   SELECT count(*) INTO v_unprotected
@@ -68,6 +69,20 @@ BEGIN
       AND proconfig @> ARRAY['search_path=""']
   ) THEN
     RAISE EXCEPTION 'HANDLE_UPDATED_AT_SEARCH_PATH_NOT_PINNED';
+  END IF;
+  IF pg_catalog.has_function_privilege('anon', 'public.logiran_identity_hmac_secret()', 'EXECUTE')
+     OR pg_catalog.has_function_privilege('authenticated', 'public.logiran_identity_hmac_secret()', 'EXECUTE')
+     OR NOT pg_catalog.has_function_privilege('service_role', 'public.logiran_identity_hmac_secret()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'IDENTITY_HMAC_SECRET_RPC_GRANTS_INVALID';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_class c
+    JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public' AND c.relname = 'identity_verification_access_events'
+      AND c.relrowsecurity AND c.relforcerowsecurity
+  ) THEN
+    RAISE EXCEPTION 'IDENTITY_ACCESS_AUDIT_RLS_NOT_FORCED';
   END IF;
 
   IF NOT pg_catalog.has_table_privilege('authenticated', 'public.cargo', 'SELECT')
@@ -117,6 +132,21 @@ BEGIN
   END IF;
 END;
 $preflight$;
+
+BEGIN;
+SET LOCAL request.jwt.claims = '{"role":"service_role"}';
+SET LOCAL ROLE service_role;
+DO $identity_hmac_secret$
+DECLARE
+  v_length integer;
+BEGIN
+  v_length := length(public.logiran_identity_hmac_secret());
+  IF v_length <> 64 THEN
+    RAISE EXCEPTION 'IDENTITY_HMAC_SECRET_LENGTH_INVALID';
+  END IF;
+END;
+$identity_hmac_secret$;
+COMMIT;
 
 INSERT INTO auth.users (id) VALUES
   ('10000000-0000-0000-0000-000000000001'),
