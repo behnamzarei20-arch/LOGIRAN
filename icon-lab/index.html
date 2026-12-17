@@ -18,7 +18,7 @@
 <div class="controls">
 <label class="control"><strong><span>۱. سرعت چرخش پین</span><output id="v1">۵ ثانیه</output></strong><input id="s1" type="range" min="2" max="12" step=".5" value="5"></label>
 <label class="control"><strong><span>۲. جهت چرخش</span><output id="v2">ساعت‌گرد</output></strong><input id="s2" type="range" min="0" max="1" step="1" value="1"></label>
-<label class="control"><strong><span>۳. زاویه دید حلقه</span><output id="v3">۱۰۰°</output></strong><input id="s3" type="range" min="45" max="100" value="68"></label>
+<label class="control"><strong><span>۳. زاویه دید حلقه</span><output id="v3">۱۰۰°</output></strong><input id="s3" type="range" min="45" max="100" value="100"></label>
 <label class="control"><strong><span>۴. ضخامت خطوط</span><output id="v4">۴</output></strong><input id="s4" type="range" min="1.5" max="7" step=".5" value="4"></label>
 <label class="control"><strong><span>۵. مقیاس آیکون</span><output id="v5">۱۰۰٪</output></strong><input id="s5" type="range" min="65" max="140" value="100"></label>
 <label class="control"><strong><span>۶. قطر حلقه</span><output id="v6">۱۵۶px</output></strong><input id="s6" type="range" min="100" max="210" value="156"></label>
@@ -31,13 +31,13 @@
 </section><footer>پس از تأیید طرح، آیکون منتخب در اپ اصلی LOGIRAN پیاده‌سازی می‌شود. هیچ تغییری در اپ اصلی با این آزمایشگاه اعمال نمی‌شود.</footer></main>
 <script>
 const lab=document.getElementById('lab'),pin=document.querySelector('.pin'),ring=document.querySelector('.ring'),circle=document.querySelector('.ring circle');
-const defaults=[5,1,68,4,100,156,2.4,1.2,.5,0],ids=defaults.map((_,i)=>'s'+(i+1));
+const defaults=[5,1,100,4,100,156,2.4,1.2,.5,0],ids=defaults.map((_,i)=>'s'+(i+1));
 const fmt=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[+d]);
 function apply(){const v=ids.map(id=>+document.getElementById(id).value);document.getElementById('v1').textContent=fmt(v[0])+' ثانیه';document.getElementById('v2').textContent=v[1]?'ساعت‌گرد':'پادساعت‌گرد';document.getElementById('v3').textContent=fmt(v[2])+'°';document.getElementById('v4').textContent=fmt(v[3]);document.getElementById('v5').textContent=fmt(v[4])+'٪';document.getElementById('v6').textContent=fmt(v[5])+'px';document.getElementById('v7').textContent=fmt(v[6])+' ثانیه';document.getElementById('v8').textContent=fmt(v[7])+' ثانیه';document.getElementById('v9').textContent=fmt(v[8])+' ثانیه';document.getElementById('v10').textContent=fmt(v[9])+'°';
 pin.style.setProperty('--pin-duration',v[0]+'s');pin.style.animationDirection=v[1]?'normal':'reverse';pin.style.width=(72*v[4]/100)+'px';pin.style.height=(104*v[4]/100)+'px';pin.style.left=(160-36*v[4]/100)+'px';pin.style.top=(164-52*v[4]/100)+'px';ring.style.width=v[5]+'px';ring.style.height=v[5]+'px';ring.style.left=(160-v[5]/2)+'px';ring.style.top=(223-v[5]/2)+'px';ring.style.transform='rotateX('+v[2]+'deg) rotateZ(-10deg)';circle.style.strokeWidth=v[3];ring.style.setProperty('--start-angle',v[9]+'deg');
 const total=v[6]+v[7]+v[8],drawPct=v[6]/total*100,erasePct=(v[6]+v[7])/total*100;let dyn=document.getElementById('dynamicMotion');if(!dyn){dyn=document.createElement('style');dyn.id='dynamicMotion';document.head.appendChild(dyn)}dyn.textContent='@keyframes userRing{0%{stroke-dasharray:0 1;stroke-dashoffset:0;opacity:1}'+drawPct+'%{stroke-dasharray:1 1;stroke-dashoffset:0;opacity:1}'+erasePct+'%{stroke-dasharray:0 1;stroke-dashoffset:-1;opacity:0}100%{stroke-dasharray:0 1;stroke-dashoffset:-1;opacity:0}}';circle.style.animation='none';void circle.offsetWidth;circle.style.animation='userRing '+total+'s linear infinite';circle.style.strokeDasharray='0 1';
 }
-ids.forEach(id=>document.getElementById(id).addEventListener('input',apply));
+circle.addEventListener('animationiteration',()=>{const base=+document.getElementById('s10').value;ring.style.setProperty('--start-angle',((base+Math.floor(Math.random()*360))%360)+'deg')});\nids.forEach(id=>document.getElementById(id).addEventListener('input',apply));
 document.querySelectorAll('[data-style]').forEach(b=>b.addEventListener('click',()=>{lab.className=b.dataset.style;document.querySelectorAll('[data-style]').forEach(x=>x.classList.toggle('active',x===b));}));
 let paused=false;document.getElementById('pause').onclick=()=>{paused=!paused;lab.classList.toggle('paused',paused);document.getElementById('pause').textContent=paused?'ادامه حرکت':'توقف حرکت'};
 document.getElementById('reset').onclick=()=>{ids.forEach((id,i)=>document.getElementById(id).value=defaults[i]);paused=false;lab.classList.remove('paused');document.getElementById('pause').textContent='توقف حرکت';apply()};
