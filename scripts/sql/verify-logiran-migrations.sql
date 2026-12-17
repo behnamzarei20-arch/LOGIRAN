@@ -51,7 +51,7 @@ BEGIN
 
   IF NOT pg_catalog.has_function_privilege('logiran_owner', 'public.logiran_request_uid()', 'EXECUTE')
      OR NOT pg_catalog.has_function_privilege('logiran_owner', 'public.logiran_request_jwt()', 'EXECUTE')
-     OR pg_catalog.has_function_privilege('logiran_owner', 'public.has_active_role(text)', 'EXECUTE') THEN
+     OR NOT pg_catalog.has_function_privilege('logiran_owner', 'public.has_active_role(text)', 'EXECUTE') THEN
     RAISE EXCEPTION 'FUNCTION_OWNER_EXECUTE_GRANT_MISSING';
   END IF;
 
