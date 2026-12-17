@@ -7,6 +7,8 @@ DO $preflight$
 DECLARE
   v_tables integer;
   v_unprotected integer;
+  v_anon_table_access integer;
+  v_unsafe_authenticated_privileges integer;
 BEGIN
   SELECT count(*) INTO v_tables
   FROM pg_catalog.pg_class c
@@ -33,6 +35,39 @@ BEGIN
     AND (NOT c.relrowsecurity OR NOT c.relforcerowsecurity);
   IF v_unprotected <> 0 THEN
     RAISE EXCEPTION 'PUBLIC_TABLES_WITHOUT_FORCED_RLS_%', v_unprotected;
+  END IF;
+
+  SELECT count(*) INTO v_anon_table_access
+  FROM pg_catalog.pg_class c
+  JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+  WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p')
+    AND pg_catalog.has_table_privilege('anon', c.oid,
+      'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER,MAINTAIN');
+  IF v_anon_table_access <> 0 THEN
+    RAISE EXCEPTION 'ANON_PUBLIC_TABLE_PRIVILEGE_PRESENT_%', v_anon_table_access;
+  END IF;
+
+  SELECT count(*) INTO v_unsafe_authenticated_privileges
+  FROM pg_catalog.pg_class c
+  JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+  WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p')
+    AND pg_catalog.has_table_privilege('authenticated', c.oid,
+      'DELETE,TRUNCATE,REFERENCES,TRIGGER,MAINTAIN');
+  IF v_unsafe_authenticated_privileges <> 0 THEN
+    RAISE EXCEPTION 'UNSAFE_AUTHENTICATED_TABLE_PRIVILEGE_PRESENT_%', v_unsafe_authenticated_privileges;
+  END IF;
+
+  IF pg_catalog.has_function_privilege('anon', 'public.audit_identity_verification_status()', 'EXECUTE')
+     OR pg_catalog.has_function_privilege('authenticated', 'public.audit_identity_verification_status()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'IDENTITY_AUDIT_TRIGGER_RPC_EXPOSED';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_proc
+    WHERE oid = 'public.handle_updated_at()'::regprocedure
+      AND proconfig @> ARRAY['search_path=""']
+  ) THEN
+    RAISE EXCEPTION 'HANDLE_UPDATED_AT_SEARCH_PATH_NOT_PINNED';
   END IF;
 
   IF NOT pg_catalog.has_table_privilege('authenticated', 'public.cargo', 'SELECT')
