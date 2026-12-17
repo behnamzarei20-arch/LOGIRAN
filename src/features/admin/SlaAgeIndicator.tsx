@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
 import { Clock3 } from 'lucide-react';
 import { getSlaMetrics, IDENTITY_REVIEW_SLA_MINUTES, type SlaBand } from '@/features/admin/workflowSla';
 
 type Props = {
   createdAt: string;
   targetMinutes?: number;
+  now?: number;
 };
 
 const bandStyles: Record<SlaBand, { container: string; dot: string; label: string }> = {
@@ -45,14 +45,7 @@ function formatDuration(minutes: number): string {
   return `${fa(hours)} ساعت و ${fa(rest)} دقیقه`;
 }
 
-export function SlaAgeIndicator({ createdAt, targetMinutes = IDENTITY_REVIEW_SLA_MINUTES }: Props) {
-  const [now, setNow] = useState(() => Date.now());
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
-    return () => window.clearInterval(timer);
-  }, []);
-
+export function SlaAgeIndicator({ createdAt, targetMinutes = IDENTITY_REVIEW_SLA_MINUTES, now = Date.now() }: Props) {
   const metrics = getSlaMetrics(createdAt, now, targetMinutes);
   const style = bandStyles[metrics.band];
   const elapsed = formatDuration(metrics.elapsedMinutes);
