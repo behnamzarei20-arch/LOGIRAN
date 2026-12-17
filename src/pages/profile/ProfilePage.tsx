@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { registerBackHandler } from '@/navigation/backManager';
 import { ArrowRight, CarFront, Moon, ShieldCheck, Sun, User, WalletCards, Settings2, CheckCircle2, Headphones, FileText, LogOut, Phone, MessageCircle, Instagram } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -18,6 +18,7 @@ export function ProfilePage({onBack}:Props){
  const handleProfileBack=useCallback(()=>{if(settingsOpen){setSettingsOpen(false);setDraftTheme(theme);return true}if(showLogoutConfirm){setShowLogoutConfirm(false);return true}if(plateEntryOpen){setPlateEntryOpen(false);return true}if(section==='vehicle'){if(vehicleStep==='type')setSection('home');else if(vehicleStep==='body')setVehicleStep('type');else if(vehicleStep==='feature')setVehicleStep('body');else setVehicleStep(vehicle.bodyType&&['روباز','مسقف'].includes(vehicle.bodyType)?'feature':'body');return true}if(section!=='home'){setSection('home');return true}onBack();return true},[settingsOpen,theme,showLogoutConfirm,plateEntryOpen,section,vehicleStep,vehicle.bodyType,onBack]);
  useEffect(()=>registerBackHandler(handleProfileBack,50),[handleProfileBack]);
  const [savingVehicle,setSavingVehicle]=useState(false);
+ const vehicleRequestRef=useRef<{payload:string;key:string}|null>(null);
  const saveVehicle=async()=>{
   if(vehicle.p1.length!==2||!PLATE_LETTERS.includes(vehicle.letter)||vehicle.p2.length!==3||vehicle.iran.length!==2){setSaved('لطفاً همه بخش‌های پلاک را کامل کنید.');return}
   const capacityTons=Number(en(vehicle.capacityTons));
@@ -27,12 +28,17 @@ export function ProfilePage({onBack}:Props){
   if(!vehicleType){setSaved('نوع خودرو معتبر نیست.');return}
   setSavingVehicle(true);setSaved('');
   const plateNumber=`${en(vehicle.p1)}${vehicle.letter}${en(vehicle.p2)}-IR${en(vehicle.iran)}`;
+  const payload={p_plate_number:plateNumber,p_vehicle_type:vehicleType,p_capacity_kg:Math.round(capacityTons*1000)};
+  const payloadFingerprint=JSON.stringify(payload);
+  if(vehicleRequestRef.current?.payload!==payloadFingerprint){
+   vehicleRequestRef.current={payload:payloadFingerprint,key:crypto.randomUUID()};
+  }
   const {error}=await supabase.rpc('register_vehicle',{
-   p_plate_number:plateNumber,p_vehicle_type:vehicleType,p_capacity_kg:Math.round(capacityTons*1000),
-   p_idempotency_key:crypto.randomUUID()
+   ...payload,p_idempotency_key:vehicleRequestRef.current.key
   });
   setSavingVehicle(false);
   if(error){setSaved(error.message==='VEHICLE_FIELDS_INVALID'?'اطلاعات خودرو معتبر نیست.':error.message||'ثبت خودرو انجام نشد.');return}
+  vehicleRequestRef.current=null;
   localStorage.setItem(`bbberah-fleet-${profile.id}`,JSON.stringify(vehicle));
   setSaved('خودرو در سامانه ثبت شد و در انتظار تأیید مدیر است.');
  };
