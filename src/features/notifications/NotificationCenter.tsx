@@ -14,7 +14,7 @@ export function NotificationCenter({ notifications, loading, error, onRefresh, o
   const [busyId, setBusyId] = useState('');
   const [message, setMessage] = useState('');
   const formatDate = (value: string) => new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
-  const titleFor = (item: AppNotification) => ({
+  const titleMap: Record<string, string> = {
     accepted: 'پیشنهاد شما پذیرفته شد',
     picked_up: 'بارگیری بار تأیید شد',
     in_transit: 'حمل بار آغاز شد',
@@ -24,7 +24,8 @@ export function NotificationCenter({ notifications, loading, error, onRefresh, o
     offer_received: 'پیشنهاد جدید برای اعلام بار',
     offer_accepted: 'پیشنهاد شما پذیرفته شد',
     shipment_status_update: 'به‌روزرسانی وضعیت حمل',
-  }[item.title] || item.title || 'اعلان جدید');
+  };
+  const titleFor = (item: AppNotification) => titleMap[item.title] || item.title || 'اعلان جدید';
 
   const mark = async (item: AppNotification) => {
     if (item.is_read) return;
