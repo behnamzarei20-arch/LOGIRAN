@@ -141,9 +141,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!data.session) return { error: 'نشست معتبر از سرویس احراز هویت دریافت نشد.' };
       const { error: profileError } = await supabase.rpc('ensure_profile', { p_full_name: '' });
       if (profileError) return { error: `ورود انجام شد اما ساخت پروفایل کامل نشد: ${profileError.message}` };
-      const requestedRole = window.location.pathname.replace(/\/$/, '').endsWith('/owner') ? 'shipper' : 'driver';
-      const { error: roleError } = await supabase.rpc('request_role_membership', { p_role: requestedRole });
-      if (roleError) return { error: `ورود انجام شد اما فعال‌سازی نقش کامل نشد: ${roleError.message}` };
+      const currentPath = window.location.pathname.replace(/\/$/, '');
+      const requestedRole = currentPath.endsWith('/owner') ? 'shipper' : currentPath.endsWith('/admin') ? null : 'driver';
+      if (requestedRole) {
+        const { error: roleError } = await supabase.rpc('request_role_membership', { p_role: requestedRole });
+        if (roleError) return { error: `ورود انجام شد اما فعال‌سازی نقش کامل نشد: ${roleError.message}` };
+      }
       setSession(data.session);
       await refreshProfile(data.session.user.id);
       return { error: null };
