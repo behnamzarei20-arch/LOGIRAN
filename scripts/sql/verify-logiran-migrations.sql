@@ -149,6 +149,38 @@ UPDATE public.driver_profiles
 SET verification_status = 'verified'
 WHERE user_id = '10000000-0000-0000-0000-000000000002';
 
+-- Driver vehicle registration is server-owned, pending admin review, and idempotent.
+BEGIN;
+SET LOCAL request.jwt.claim.sub = '10000000-0000-0000-0000-000000000002';
+SET LOCAL request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000002","role":"authenticated","phone":"+989222222222"}';
+SET LOCAL ROLE authenticated;
+SELECT public.register_vehicle(
+  'CI-LOGIRAN-REG-001', 'truck_light', 7500, NULL, NULL, NULL,
+  '20000000-0000-0000-0000-000000000004'
+) AS registered_vehicle_id \gset
+SELECT public.register_vehicle(
+  'CI-LOGIRAN-REG-001', 'truck_light', 7500, NULL, NULL, NULL,
+  '20000000-0000-0000-0000-000000000004'
+) AS replay_vehicle_id \gset
+SELECT set_config('logiran.test_registered_vehicle_id', :'registered_vehicle_id', false);
+SELECT set_config('logiran.test_replay_vehicle_id', :'replay_vehicle_id', false);
+DO $vehicle_registration_assertions$
+BEGIN
+  IF current_setting('logiran.test_registered_vehicle_id') IS DISTINCT FROM current_setting('logiran.test_replay_vehicle_id') THEN
+    RAISE EXCEPTION 'VEHICLE_IDEMPOTENCY_REPLAY_MISMATCH';
+  END IF;
+  IF (SELECT count(*) FROM public.vehicles
+      WHERE id = current_setting('logiran.test_registered_vehicle_id')::uuid
+        AND driver_id = '10000000-0000-0000-0000-000000000002'
+        AND plate_number = 'CI-LOGIRAN-REG-001'
+        AND capacity_kg = 7500
+        AND status = 'pending_verification') <> 1 THEN
+    RAISE EXCEPTION 'VEHICLE_REGISTRATION_STATE_INVALID';
+  END IF;
+END;
+$vehicle_registration_assertions$;
+COMMIT;
+
 INSERT INTO public.vehicles (driver_id, plate_number, vehicle_type, capacity_kg, status)
 VALUES ('10000000-0000-0000-0000-000000000002', 'CI-LOGIRAN-001', 'truck_light', 5000, 'active');
 
