@@ -108,6 +108,14 @@ jobs:
             TO anon, authenticated, service_role;
           GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
           GRANT USAGE, CREATE ON SCHEMA public TO logiran_owner;
+          CREATE SCHEMA vault AUTHORIZATION postgres;
+          CREATE TABLE vault.decrypted_secrets (
+            name text NOT NULL,
+            decrypted_secret text NOT NULL,
+            created_at timestamptz NOT NULL DEFAULT now()
+          );
+          INSERT INTO vault.decrypted_secrets(name, decrypted_secret)
+          VALUES ('logiran_identity_hmac_v1', repeat('a', 64));
           SQL
       - name: Apply core schema migration
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20260907222648_create_brah_core_schema.sql
@@ -117,6 +125,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261217110000_logiran_public_schema_privilege_hardening.sql
       - name: Apply trigger execute hardening migration
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261217111000_logiran_trigger_function_execute_hardening.sql
+      - name: Apply identity secret and access audit migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261217130000_logiran_identity_secret_and_access_audit.sql
       - name: Verify RLS, grants, Auth bridge, cargo lifecycle and identity review
         run: psql -v ON_ERROR_STOP=1 -f scripts/sql/verify-logiran-migrations.sql
 
