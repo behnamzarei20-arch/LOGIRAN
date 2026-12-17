@@ -175,6 +175,16 @@ SELECT current_user AS active_db_role,
        auth.uid() AS request_uid,
        auth.uid() = '10000000-0000-0000-0000-000000000001'::uuid AS uid_matches_shipper,
        public.has_active_role('shipper') AS has_active_shipper_role;
+-- Inspect the committed row and catalog policy as the fixture superuser,
+-- then return to the authenticated role to isolate the RLS predicate.
+RESET ROLE;
+SELECT id, shipper_id, status,
+       shipper_id = '10000000-0000-0000-0000-000000000001'::uuid AS stored_owner_matches
+FROM public.cargo WHERE id = :'cargo_id'::uuid;
+SELECT policyname, permissive, roles, qual
+FROM pg_catalog.pg_policies
+WHERE schemaname = 'public' AND tablename = 'cargo';
+SET LOCAL ROLE authenticated;
 SELECT CASE WHEN count(*) = 1 THEN 1 ELSE 1/0 END
 FROM public.cargo WHERE id = :'cargo_id'::uuid;
 COMMIT;
