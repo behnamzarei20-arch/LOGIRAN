@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+import { LogiranLoader } from '@/components/ui/LogiranLoader';
 
 interface EmptyStateProps {
   icon?: ReactNode;
@@ -30,12 +31,7 @@ interface LoadingStateProps {
 }
 
 export function LoadingState({ text = 'در حال بارگذاری...', className }: LoadingStateProps) {
-  return (
-    <div className={cn('flex flex-col items-center justify-center py-16', className)}>
-      <div className="w-8 h-8 border-3 border-primary-200 border-t-primary-600 rounded-full animate-spin mb-3" />
-      <p className="text-sm text-gray-400">{text}</p>
-    </div>
-  );
+  return <LogiranLoader text={text} className={className} size="sm" />;
 }
 
 interface ErrorStateProps {
