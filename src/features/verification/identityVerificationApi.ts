@@ -14,7 +14,7 @@ export interface IdentityVerificationQueueItem {
   profile: { id: string; full_name: string | null; city: string | null } | null;
 }
 
-async function invokeIdentityFunction<T>(body: unknown, isFormData = false): Promise<T> {
+async function invokeIdentityFunction<T>(body: unknown): Promise<T> {
   const { data, error } = await supabase.functions.invoke('identity-verification', { body });
   if (error) {
     const context = (error as { context?: unknown }).context;
