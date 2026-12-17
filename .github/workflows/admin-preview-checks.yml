@@ -28,7 +28,7 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Type-check identity verification Edge Function
-        run: deno check supabase/functions/identity-verification/index.ts
+        run: deno check --node-modules-dir=none supabase/functions/identity-verification/index.ts
       - name: TypeScript typecheck
         run: npm run typecheck
       - name: Validate offline distance location catalogue
