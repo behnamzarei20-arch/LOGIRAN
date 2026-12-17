@@ -18,7 +18,7 @@ h1{font-size:clamp(22px,4vw,32px);margin:28px 0 8px}.intro{color:#817968;line-he
 .shadow{display:none}
 .orbit{position:absolute;left:92.75px;top:167.75px;width:154.5px;height:154.5px;transform-style:preserve-3d;transform:rotateX(68deg) rotateZ(-10deg)}
 .orbit svg{width:100%;height:100%;overflow:visible;transform-origin:50% 50%;animation:startQuarter 12.8s steps(4,end) infinite}
-.track{fill:none;stroke:#bd8c38;stroke-width:2.8;stroke-linecap:round;stroke-dasharray:1 1;stroke-dashoffset:1;animation:drawRing 12.8s linear infinite}
+.track{fill:none;stroke:#bd8c38;stroke-width:2.8;stroke-linecap:round;stroke-dasharray:1 1;stroke-dashoffset:1;animation:drawRing 3.2s linear infinite}
 .pin{position:absolute;width:72px;height:104px;left:134px;top:141px;transform-origin:50% 82%;transform-style:preserve-3d;animation:pin 6s cubic-bezier(.45,.05,.55,.95) infinite;filter:none}
 .pin svg{width:100%;height:100%;overflow:visible}
 .caption{text-align:center;margin:15px 0 0;font-weight:700;font-size:15px}.hint{text-align:center;color:#8d8577;font-size:12px;margin-top:7px}
@@ -52,7 +52,7 @@ footer{font-size:12px;color:#928a7b;line-height:1.9;margin:15px 4px}
 </section><footer>پیش‌نمایش مفهومی است؛ چرخش و پرسپکتیو با CSS شبیه‌سازی شده‌اند. نسخه نهایی سه‌بعدی پس از تأیید ظاهر، در مرحله طراحی اختصاصی ساخته خواهد شد.</footer>
 </main><script>
 const $=id=>document.getElementById(id),root=document.querySelector('.card'),pin=document.querySelector('.pin'),orbit=document.querySelector('.orbit'),ring=orbit.querySelector('svg');
-function update(){let d=+$('distance').value,p=+$('pinSpeed').value,a=+$('angle').value,r=+$('ringSpeed').value;pin.style.top=(141-d*.45)+'px';pin.style.animationDuration=p+'s';orbit.style.transform='rotateX('+a+'deg) rotateZ(-10deg)';document.querySelector('.track').style.animationDuration=(r*4)+'s';orbit.querySelector('svg').style.animationDuration=(r*4)+'s';$('distanceText').textContent=d<12?'نزدیک':d<25?'متوسط':'دورتر';$('pinText').textContent=p+' ثانیه';$('angleText').textContent=a+' درجه';$('ringText').textContent=r.toFixed(1)+' ثانیه'}
+function update(){let d=+$('distance').value,p=+$('pinSpeed').value,a=+$('angle').value,r=+$('ringSpeed').value;pin.style.top=(141-d*.45)+'px';pin.style.animationDuration=p+'s';orbit.style.transform='rotateX('+a+'deg) rotateZ(-10deg)';document.querySelector('.track').style.animationDuration=r+'s';orbit.querySelector('svg').style.animationDuration=(r*4)+'s';$('distanceText').textContent=d<12?'نزدیک':d<25?'متوسط':'دورتر';$('pinText').textContent=p+' ثانیه';$('angleText').textContent=a+' درجه';$('ringText').textContent=r.toFixed(1)+' ثانیه'}
 ['distance','pinSpeed','angle','ringSpeed'].forEach(id=>$(id).addEventListener('input',update));
 let paused=false;$('pause').onclick=()=>{paused=!paused;root.classList.toggle('paused',paused);$('pause').textContent=paused?'ادامه حرکت':'توقف حرکت'};
 $('reset').onclick=()=>{[['distance',0],['pinSpeed',5],['angle',68],['ringSpeed',3.2]].forEach(([id,v])=>$(id).value=v);paused=false;root.classList.remove('paused');$('pause').textContent='توقف حرکت';update()};update();
