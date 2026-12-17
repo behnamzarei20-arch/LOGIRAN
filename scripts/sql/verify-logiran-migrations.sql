@@ -169,6 +169,7 @@ SELECT public.publish_cargo(
   'دربستی', 'سرویسی', true, false,
   '20000000-0000-0000-0000-000000000001'
 ) AS replay_cargo_id \gset
+-- Session-scoped test IDs must survive the COMMITs between actor transactions.
 SELECT set_config('logiran.test_cargo_id', :'cargo_id', false);
 SELECT set_config('logiran.test_replay_cargo_id', :'replay_cargo_id', false);
 DO $publish_assertions$
