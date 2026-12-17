@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import { SlaAgeIndicator } from '@/features/admin/SlaAgeIndicator';
+import { sortBySlaUrgency } from '@/features/admin/workflowSla';
 import { CheckCircle2, Eye, FileCheck2, Image, LoaderCircle, RefreshCw, XCircle } from 'lucide-react';
 import {
   createIdentityVerificationFileUrl,
@@ -22,7 +24,8 @@ export function IdentityVerificationQueue() {
     setLoading(true);
     setMessage('');
     try {
-      setItems(await fetchIdentityVerificationQueue());
+      const queue = await fetchIdentityVerificationQueue();
+      setItems(sortBySlaUrgency(queue, item => item.submitted_at));
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'دریافت صف احراز هویت انجام نشد.');
     } finally {
@@ -88,6 +91,7 @@ export function IdentityVerificationQueue() {
             <h3 className="font-black text-slate-900">{item.profile?.full_name || 'نام ثبت نشده'}</h3>
             <p className="mt-1 text-xs text-slate-500">{item.user_role === 'driver' ? 'راننده' : 'صاحب کالا'} · {item.profile?.city || 'شهر ثبت نشده'} · شناسه {item.user_id.slice(0, 8)}</p>
             <p className="mt-1 text-xs text-slate-500">چهار رقم پایانی کد ملی: {item.national_id_last4 ? fa(item.national_id_last4) : '—'} · {new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(item.submitted_at))}</p>
+            <div className="mt-3"><SlaAgeIndicator createdAt={item.submitted_at}/></div>
           </div>
           <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800">{statusLabel(item.status)}</span>
         </div>
