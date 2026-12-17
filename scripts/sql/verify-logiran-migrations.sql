@@ -185,6 +185,12 @@ SELECT policyname, permissive, roles, qual
 FROM pg_catalog.pg_policies
 WHERE schemaname = 'public' AND tablename = 'cargo';
 SET LOCAL ROLE authenticated;
+SELECT current_user AS role_after_reset,
+       auth.uid() AS uid_after_reset,
+       public.has_active_role('shipper') AS shipper_role_after_reset,
+       pg_catalog.has_table_privilege(current_user, 'public.cargo', 'SELECT') AS cargo_select_grant;
+SELECT CASE WHEN auth.uid() = '10000000-0000-0000-0000-000000000001'::uuid
+  THEN 1 ELSE 1/0 END;
 SELECT CASE WHEN count(*) = 1 THEN 1 ELSE 1/0 END
 FROM public.cargo WHERE id = :'cargo_id'::uuid;
 COMMIT;
