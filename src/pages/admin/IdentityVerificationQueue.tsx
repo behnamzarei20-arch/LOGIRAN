@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import { SlaAgeIndicator } from '@/features/admin/SlaAgeIndicator';
+import { sortBySlaUrgency } from '@/features/admin/workflowSla';
 import { CheckCircle2, Eye, FileCheck2, Image, LoaderCircle, RefreshCw, XCircle } from 'lucide-react';
 import {
   createIdentityVerificationFileUrl,
@@ -17,12 +19,14 @@ export function IdentityVerificationQueue() {
   const [busyId, setBusyId] = useState('');
   const [noteById, setNoteById] = useState<Record<string, string>>({});
   const [message, setMessage] = useState('');
+  const [now, setNow] = useState(() => Date.now());
 
   const refresh = useCallback(async () => {
     setLoading(true);
     setMessage('');
     try {
-      setItems(await fetchIdentityVerificationQueue());
+      const queue = await fetchIdentityVerificationQueue();
+      setItems(sortBySlaUrgency(queue, item => item.submitted_at));
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'دریافت صف احراز هویت انجام نشد.');
     } finally {
@@ -31,6 +35,10 @@ export function IdentityVerificationQueue() {
   }, []);
 
   useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const openFile = async (item: IdentityVerificationQueueItem, fileKind: 'identity_document' | 'face_photo') => {
     setBusyId(item.id);
@@ -82,12 +90,13 @@ export function IdentityVerificationQueue() {
     {message && <p role="status" className="rounded-xl border border-slate-200 bg-white p-3 text-sm font-bold text-slate-700">{message}</p>}
     {loading ? <div className="flex items-center justify-center gap-2 rounded-2xl bg-white p-10 text-slate-500"><LoaderCircle className="animate-spin"/>در حال دریافت پرونده‌ها...</div>
       : items.length === 0 ? <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center"><FileCheck2 className="mx-auto h-9 w-9 text-slate-400"/><p className="mt-3 font-bold text-slate-700">پرونده‌ای در صف بررسی نیست.</p></div>
-      : <div className="space-y-3">{items.map(item => <article key={item.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      : <div className="space-y-3">{sortBySlaUrgency(items, item => item.submitted_at, now).map(item => <article key={item.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <h3 className="font-black text-slate-900">{item.profile?.full_name || 'نام ثبت نشده'}</h3>
             <p className="mt-1 text-xs text-slate-500">{item.user_role === 'driver' ? 'راننده' : 'صاحب کالا'} · {item.profile?.city || 'شهر ثبت نشده'} · شناسه {item.user_id.slice(0, 8)}</p>
             <p className="mt-1 text-xs text-slate-500">چهار رقم پایانی کد ملی: {item.national_id_last4 ? fa(item.national_id_last4) : '—'} · {new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(item.submitted_at))}</p>
+            <div className="mt-3"><SlaAgeIndicator createdAt={item.submitted_at} now={now}/></div>
           </div>
           <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800">{statusLabel(item.status)}</span>
         </div>
