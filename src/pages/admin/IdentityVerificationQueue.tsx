@@ -35,10 +35,13 @@ export function IdentityVerificationQueue() {
   const openFile = async (item: IdentityVerificationQueueItem, fileKind: 'identity_document' | 'face_photo') => {
     setBusyId(item.id);
     setMessage('');
+    const previewWindow = window.open('about:blank', '_blank');
     try {
       const result = await createIdentityVerificationFileUrl(item.id, fileKind);
-      window.open(result.signed_url, '_blank', 'noopener,noreferrer');
+      if (previewWindow) previewWindow.location.href = result.signed_url;
+      else setMessage('مرورگر بازشدن پنجره جدید را مسدود کرد؛ دوباره روی مشاهده فایل بزنید.');
     } catch (error) {
+      previewWindow?.close();
       setMessage(error instanceof Error ? error.message : 'دریافت فایل انجام نشد.');
     } finally {
       setBusyId('');
