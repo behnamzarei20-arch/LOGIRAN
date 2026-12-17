@@ -142,7 +142,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { error: profileError } = await supabase.rpc('ensure_profile', { p_full_name: '' });
       if (profileError) return { error: `ورود انجام شد اما ساخت پروفایل کامل نشد: ${profileError.message}` };
       const currentPath = window.location.pathname.replace(/\/$/, '');
-      const requestedRole = currentPath.endsWith('/owner') ? 'shipper' : currentPath.endsWith('/admin') ? null : 'driver';
+      const adminRoute = currentPath.endsWith('/admin') || new URLSearchParams(window.location.search).has('admin');
+      const requestedRole = currentPath.endsWith('/owner') ? 'shipper' : adminRoute ? null : 'driver';
       if (requestedRole) {
         const { error: roleError } = await supabase.rpc('request_role_membership', { p_role: requestedRole });
         if (roleError) return { error: `ورود انجام شد اما فعال‌سازی نقش کامل نشد: ${roleError.message}` };
