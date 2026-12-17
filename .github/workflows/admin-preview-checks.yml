@@ -133,6 +133,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261217111000_logiran_trigger_function_execute_hardening.sql
       - name: Apply identity secret and access audit migration
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261217130000_logiran_identity_secret_and_access_audit.sql
+      - name: Apply legacy national ID column access hardening migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261217140000_logiran_hide_legacy_national_id_columns.sql
       - name: Verify RLS, grants, Auth bridge, cargo lifecycle and identity review
         run: psql -v ON_ERROR_STOP=1 -f scripts/sql/verify-logiran-migrations.sql
 
