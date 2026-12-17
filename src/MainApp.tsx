@@ -18,6 +18,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { iranLocations } from '@/data/iranLocations';
 import { iranDistanceLocations } from '@/data/iranDistanceLocations';
 import type { IdentityVerificationStatus } from '@/features/verification/verificationStatus';
+import { ShipmentList } from '@/features/shipments/ShipmentList';
 import { supabase } from '@/lib/supabase';
 
 // Web/PWA and iOS WebView use browser history; Android uses the native Back event.
@@ -26,7 +27,7 @@ const shouldUseBrowserHistory = () => !Capacitor.isNativePlatform() || Capacitor
 type Page =
   | 'home' | 'search' | 'nearby' | 'calls' | 'profile' | 'features' | 'account' | 'vehicle' | 'vehicle-dashboard' | 'vehicle-select'
   | 'wallet' | 'transactions' | 'support' | 'rules' | 'notifications' | 'display'
-  | 'cargo-detail' | 'publisher-loads' | 'destination-loads' | 'vehicle-loader' | 'trailer-select' | 'jooft-usage' | 'jooft-feature' | 'tak-usage' | 'tak-feature' | 'komionet-usage' | 'komionet-feature' | 'van-usage' | 'van-feature' | 'flatbed-size' | 'report' | 'offers' | 'verification' | 'verification-intro' | 'shipment' | 'origin-select' | 'destination-select' | 'nearby-destination-select' | 'nearby-results' | 'destination-all' | 'frequent-route' | 'contact-report' | 'offer-detail';
+  | 'cargo-detail' | 'publisher-loads' | 'destination-loads' | 'vehicle-loader' | 'trailer-select' | 'jooft-usage' | 'jooft-feature' | 'tak-usage' | 'tak-feature' | 'komionet-usage' | 'komionet-feature' | 'van-usage' | 'van-feature' | 'flatbed-size' | 'report' | 'offers' | 'verification' | 'verification-intro' | 'shipment' | 'origin-select' | 'destination-select' | 'nearby-destination-select' | 'nearby-results' | 'destination-all' | 'frequent-route' | 'contact-report' | 'offer-detail' | 'shipments';
 
 type LoadStatus = 'open' | 'reserved' | 'delivered';
 type Load = {
@@ -932,7 +933,7 @@ useEffect(() => { window.localStorage.setItem('bbberah_contact_history_v2', JSON
     home:'لوجیران', search:'جستجوی بار', nearby:'اطراف من', calls:'تماس‌های من', profile:'پروفایل', features:'امکانات',
     account:'اطلاعات حساب', verification:'احراز هویت', 'verification-intro':'چرا احراز هویت ضروری است؟', vehicle:'خودروی من', 'vehicle-dashboard':'خودروی من', 'vehicle-select':'نوع خودرو', wallet:'اشتراک', transactions:'تراکنش‌ها',
     support:'پشتیبانی', rules:'قوانین و مقررات', notifications:'اعلان‌ها', display:'تنظیمات ظاهری', 'cargo-detail':'جزئیات بار', 'publisher-loads':'بارهای دیگر این اعلام‌کننده', 'destination-loads':'بارهای مقصد',
-offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد', 'vehicle-loader':'ویژگی کاربری', 'trailer-select':'نوع کاربری را انتخاب کنید', 'jooft-usage':'نوع کاربری خودرو خود را انتخاب کنید', 'jooft-feature':'ویژگی کاربری', 'tak-usage':'نوع کاربری خودرو خود را انتخاب کنید', 'tak-feature':'ویژگی کاربری', 'komionet-usage':'نوع بارگیر خود را انتخاب کنید', 'komionet-feature':'ویژگی بارگیر خود را انتخاب کنید', 'van-usage':'نوع کاربری خود را انتخاب کنید', 'van-feature':'ویژگی بارگیر خود را انتخاب کنید', 'flatbed-size':'ویژگی کاربری', report:'گزارش تخلف', shipment:'سفر جاری', 'origin-select':'انتخاب مبدأ', 'destination-select':'انتخاب مقصد', 'destination-all':'انتخاب شهر مقصد', 'frequent-route':'بارهای مسیر', 'contact-report':'نتیجه تماس', 'nearby-destination-select':'انتخاب مقصد', 'nearby-results':'اطراف من'
+offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد', 'vehicle-loader':'ویژگی کاربری', 'trailer-select':'نوع کاربری را انتخاب کنید', 'jooft-usage':'نوع کاربری خودرو خود را انتخاب کنید', 'jooft-feature':'ویژگی کاربری', 'tak-usage':'نوع کاربری خودرو خود را انتخاب کنید', 'tak-feature':'ویژگی کاربری', 'komionet-usage':'نوع بارگیر خود را انتخاب کنید', 'komionet-feature':'ویژگی بارگیر خود را انتخاب کنید', 'van-usage':'نوع کاربری خود را انتخاب کنید', 'van-feature':'ویژگی بارگیر خود را انتخاب کنید', 'flatbed-size':'ویژگی کاربری', report:'گزارش تخلف', shipment:'سفر جاری', shipments:'سفرهای من', 'origin-select':'انتخاب مبدأ', 'destination-select':'انتخاب مقصد', 'destination-all':'انتخاب شهر مقصد', 'frequent-route':'بارهای مسیر', 'contact-report':'نتیجه تماس', 'nearby-destination-select':'انتخاب مقصد', 'nearby-results':'اطراف من'
   };
 
   const openOfferDetail = (loadId:string) => { setOfferDetailLoadId(loadId); go('offer-detail'); };
@@ -1041,6 +1042,7 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
     const wideItems = [
       { title:'احراز هویت', icon:ShieldCheck, action:()=>go('account'), tone:'text-[#176B55]' },
       { title:'خودروی من', icon:CarFront, action:()=>go('vehicle-dashboard'), tone:'text-[#D97706]' },
+      { title:'سفرهای من', icon:Truck, action:()=>go('shipments'), tone:'text-[#1769AA]' },
       { title:'اشتراک', icon:Award, action:()=>go('wallet'), tone:'text-[#D97706]' },
     ];
     const compactItems = [
@@ -1057,7 +1059,7 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
     const renderMenuCard = (item: typeof wideItems[number] | typeof compactItems[number], compact=false) => {
       const Icon=item.icon;
       const isWide = !compact;
-      const status = item.title === 'احراز هویت' ? identityLabel : item.title === 'خودروی من' ? (vehicleSaved ? 'ثبت شده' : 'ثبت نشده') : item.title === 'اشتراک' ? 'خرید بسته' : '';
+      const status = item.title === 'احراز هویت' ? identityLabel : item.title === 'خودروی من' ? (vehicleSaved ? 'ثبت شده' : 'ثبت نشده') : item.title === 'سفرهای من' ? 'پیگیری وضعیت حمل' : item.title === 'اشتراک' ? 'خرید بسته' : '';
       const statusTone = item.title === 'احراز هویت' ? identityTone : item.title === 'خودروی من' ? (vehicleSaved ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-gray-200 bg-gray-100 text-gray-600') : item.title === 'اشتراک' ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-blue-100 bg-blue-50 text-blue-700';
       return <button key={item.title} type="button" onClick={item.action} className={`flex h-[72px] min-h-[72px] w-full min-w-0 items-center rounded-xl border border-[#D9E2EC] bg-white px-3 text-[#032E5C] shadow-sm transition-colors hover:border-[#032E5C]/35 hover:bg-[#F7F9FC] active:scale-[0.99] ${isWide ? 'justify-between text-right' : 'justify-center gap-2 text-center'} text-[18px]`}>
         {isWide ? <>
@@ -2135,6 +2137,7 @@ const ProfilePage = () => <div className="space-y-3">
           </button>;
         })}
     </div>;
+    if (page==='shipments') return <ShipmentList role="driver"/>;
     if (page==='shipment') return <div className="space-y-4">
       {agreedFollowupLoadId ? (() => {
         const followupLoad = loads.find(l=>l.id===agreedFollowupLoadId);
