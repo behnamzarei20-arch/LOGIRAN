@@ -18,7 +18,7 @@ h1{font-size:clamp(22px,4vw,32px);margin:28px 0 8px}.intro{color:#817968;line-he
 .shadow{display:none}
 .orbit{position:absolute;left:92.75px;top:167.75px;width:154.5px;height:154.5px;transform-style:preserve-3d;transform:rotateX(68deg) rotateZ(-10deg)}
 .orbit svg{width:100%;height:100%;overflow:visible}
-.track{fill:none;stroke:#bd8c38;stroke-width:2.2;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:drawRing 3.2s ease-in-out infinite}
+.track{fill:none;stroke:#bd8c38;stroke-width:2.2;stroke-linecap:round;stroke-dasharray:1 1;stroke-dashoffset:1;animation:drawRing 3.2s linear infinite}
 .pin{position:absolute;width:72px;height:104px;left:134px;top:141px;transform-origin:50% 82%;transform-style:preserve-3d;animation:pin 6s cubic-bezier(.45,.05,.55,.95) infinite;filter:none}
 .pin svg{width:100%;height:100%;overflow:visible}
 .caption{text-align:center;margin:15px 0 0;font-weight:700;font-size:15px}.hint{text-align:center;color:#8d8577;font-size:12px;margin-top:7px}
@@ -27,7 +27,7 @@ label{display:grid;gap:9px;color:#766a55;font-size:13px}label strong{color:#4a3c
 .buttons{display:flex;gap:9px;flex-wrap:wrap;margin-top:20px}button{border:1px solid #e4d7bb;background:#fffaf0;color:#684c1c;border-radius:30px;padding:10px 16px;font:inherit;font-size:13px;cursor:pointer}button.primary{background:#b98734;color:#fff;border-color:#b98734}
 footer{font-size:12px;color:#928a7b;line-height:1.9;margin:15px 4px}
 .paused *{animation-play-state:paused!important}
-@keyframes drawRing{0%{stroke-dashoffset:1}50%{stroke-dashoffset:0}100%{stroke-dashoffset:1}}
+@keyframes drawRing{0%{stroke-dasharray:1 1;stroke-dashoffset:1}50%{stroke-dasharray:1 1;stroke-dashoffset:0}100%{stroke-dasharray:0 2;stroke-dashoffset:-1}}
 @keyframes pin{0%,100%{transform:translateY(0) rotateY(-18deg) rotateZ(-1deg)}25%{transform:translateY(-2px) rotateY(65deg) rotateZ(1deg)}50%{transform:translateY(0) rotateY(180deg) rotateZ(0)}75%{transform:translateY(-2px) rotateY(295deg) rotateZ(-1deg)}}
 @keyframes shadow{50%{transform:scaleX(.82);opacity:.5}}
 @media(max-width:560px){main{padding:18px 12px}.stage{height:340px}.scene{transform:scale(.88)}.controls{grid-template-columns:1fr}}
