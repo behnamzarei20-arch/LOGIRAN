@@ -177,9 +177,10 @@ export default function OwnerApp(){
   const [notice,setNotice]=useState('');
   const [phone,setPhone]=useState('');
   const [name,setName]=useState('');
-  useEffect(()=>setPhone(profile?.phone||''),[profile?.id,profile?.phone]);
+  useEffect(()=>{setPhone(profile?.phone||'');setName(profile?.full_name||'');},[profile?.id,profile?.phone,profile?.full_name]);
   useEffect(()=>{
     if(!profile?.id){setIdentityVerificationStatus('unverified');return;}
+    setIdentityVerificationStatus('unverified');
     let active=true;
     void supabase.from('identity_verification_submissions')
       .select('status')
