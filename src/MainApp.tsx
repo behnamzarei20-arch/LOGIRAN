@@ -19,6 +19,8 @@ import { iranLocations } from '@/data/iranLocations';
 import { iranDistanceLocations } from '@/data/iranDistanceLocations';
 import type { IdentityVerificationStatus } from '@/features/verification/verificationStatus';
 import { ShipmentList } from '@/features/shipments/ShipmentList';
+import { NotificationCenter } from '@/features/notifications/NotificationCenter';
+import { useNotifications } from '@/features/notifications/useNotifications';
 import { supabase } from '@/lib/supabase';
 
 // Web/PWA and iOS WebView use browser history; Android uses the native Back event.
@@ -41,10 +43,6 @@ type Load = {
 
 type GeoPoint = { lat:number; lon:number };
 type VehicleForm = { type:string; usage:string; feature:string; plate:string; model:string; year:string };
-
-const notificationItems: {id:string;message:string;date:string}[] = [];
-
-
 
 const money = (v:number) => new Intl.NumberFormat('fa-IR').format(v);
 const fa = (v:string|number) => String(v).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
@@ -266,6 +264,7 @@ function FacelessAvatar({ className = 'h-16 w-16' }: { className?: string }) {
 
 export function MainApp() {
   const { profile, session, signOut } = useAuth();
+  const { notifications: notificationItems, unreadCount: unreadNotifications, loading: notificationsLoading, error: notificationsError, refresh: refreshNotifications, markRead: markNotificationRead } = useNotifications();
   // A full browser refresh always starts at the home page, regardless of the current section or URL hash.
   const [page, setPage] = useState<Page>('home');
   // Keep the selected main tab independently from the leaf page. Nested pages
@@ -321,13 +320,6 @@ export function MainApp() {
   const [nearbyLocationStatus, setNearbyLocationStatus] = useState<'idle'|'locating'|'ready'|'denied'>('idle');
   const [toast, setToast] = useState('');
   const [showPageHelp, setShowPageHelp] = useState(false);
-  const [readNotificationIds, setReadNotificationIds] = useState<string[]>(() => {
-    try {
-      const saved = JSON.parse(window.localStorage.getItem('bbberah-read-notification-ids-v1') || '[]');
-      return Array.isArray(saved) ? saved.filter((id:any) => typeof id === 'string') : [];
-    } catch { return []; }
-  });
-  const unreadNotifications = notificationItems.filter(item => !readNotificationIds.includes(item.id)).length;
   const [displayMode, setDisplayMode] = useState<'day'|'night'|'auto'>(() => {
     const saved = window.localStorage.getItem('bbberah-display-mode');
     return saved === 'day' || saved === 'night' || saved === 'auto' ? saved : 'auto';
@@ -2106,23 +2098,13 @@ const ProfilePage = () => <div className="space-y-3">
           })}
       </section>
     </div>;
-    if (page==='notifications') return <div className="space-y-4">
-      <Card><CardBody className="px-3 py-2.5 flex items-center justify-between gap-3">
-        <b className="text-sm">دریافت پیامک</b>
-        <button type="button" role="switch" aria-checked={smsNotificationsEnabled} onClick={()=>setSmsNotificationsEnabled(v=>!v)} className={`relative w-11 h-6 shrink-0 rounded-full transition-colors ${smsNotificationsEnabled?'bg-emerald-600':'bg-gray-300'}`} aria-label="فعال یا غیرفعال‌کردن دریافت پیامک">
-          <span className={`absolute top-1 w-4 h-4 rounded-full bg-white shadow transition-transform ${smsNotificationsEnabled?'right-1':'right-6'}`}/>
-        </button>
-      </CardBody></Card>
-      <div className="space-y-3">{notificationItems.map(item=>{
-        const isRead = readNotificationIds.includes(item.id);
-        return <Card key={item.id}><CardBody className={`p-0 overflow-hidden border rounded-lg ${isRead?'border-gray-100 bg-white':'border-orange-200 bg-orange-50'}`}>
-          <button type="button" onClick={()=>setReadNotificationIds(current=>current.includes(item.id)?current:[...current,item.id])} className={`w-full p-4 flex gap-3 text-right transition-colors ${isRead?'bg-white':'bg-orange-50'}`}>
-            <Bell className={`w-5 h-5 shrink-0 mt-0.5 ${isRead?'text-gray-400':'text-orange-600'}`}/>
-            <span className="min-w-0 flex-1"><b className="block text-sm">{item.message}</b><span className="block text-[11px] text-gray-400 mt-1">{item.date}</span><span className={`block text-[10px] font-bold mt-1 ${isRead?'text-gray-500':'text-orange-700'}`}>{isRead?'خوانده‌شده':'خوانده‌نشده'}</span></span>
-          </button>
-        </CardBody></Card>;
-      })}</div>
-    </div>;
+    if (page==='notifications') return <NotificationCenter
+      notifications={notificationItems}
+      loading={notificationsLoading}
+      error={notificationsError}
+      onRefresh={refreshNotifications}
+      onMarkRead={markNotificationRead}
+    />;
     if (page==='offers') return <div className="space-y-3">
       {myOffers.length===0 ? <Card><CardBody className="p-4"><Empty title="هنوز پیشنهادی ارسال نشده" text="پیشنهادهای شما برای هر بار بعد از ارسال، جداگانه اینجا نمایش داده می‌شود."/></CardBody></Card> :
         [...myOffers].sort((a,b)=>b.at-a.at).map(offer=>{
