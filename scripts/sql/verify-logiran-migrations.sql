@@ -84,6 +84,15 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'IDENTITY_ACCESS_AUDIT_RLS_NOT_FORCED';
   END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'identity_verification_access_events'
+      AND policyname = 'identity_access_events_service_role_only'
+      AND 'service_role' = ANY(roles)
+  ) THEN
+    RAISE EXCEPTION 'IDENTITY_ACCESS_AUDIT_SERVICE_POLICY_MISSING';
+  END IF;
 
   IF NOT pg_catalog.has_table_privilege('authenticated', 'public.cargo', 'SELECT')
      OR NOT pg_catalog.has_table_privilege('authenticated', 'public.offers', 'SELECT')
