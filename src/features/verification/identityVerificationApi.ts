@@ -41,7 +41,7 @@ export async function submitIdentityVerification(input: {
   form.set('national_id', input.nationalId);
   form.set('identity_document', input.identityDocument);
   form.set('face_photo', input.facePhoto);
-  return invokeIdentityFunction<{ ok: true; submission_id: string; status: 'pending' }>(form, true);
+  return invokeIdentityFunction<{ ok: true; submission_id: string; status: 'pending' }>(form);
 }
 
 export async function fetchIdentityVerificationQueue() {
