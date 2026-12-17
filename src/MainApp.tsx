@@ -265,9 +265,9 @@ function FacelessAvatar({ className = 'h-16 w-16' }: { className?: string }) {
 export function MainApp() {
   const { profile, session, signOut } = useAuth();
   const { notifications: notificationItems, unreadCount: unreadNotifications, loading: notificationsLoading, error: notificationsError, refresh: refreshNotifications, markRead: markNotificationRead } = useNotifications();
-  useEffect(() => { if (page === 'notifications') void refreshNotifications(); }, [page, refreshNotifications]);
   // A full browser refresh always starts at the home page, regardless of the current section or URL hash.
   const [page, setPage] = useState<Page>('home');
+  useEffect(() => { if (page === 'notifications') void refreshNotifications(); }, [page, refreshNotifications]);
   // Keep the selected main tab independently from the leaf page. Nested pages
   // (for example cargo-detail opened from Calls) must not activate Home.
   const [activeMainSection, setActiveMainSection] = useState<Page>('home');
