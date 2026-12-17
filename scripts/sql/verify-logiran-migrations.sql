@@ -175,8 +175,6 @@ SELECT current_user AS active_db_role,
        auth.uid() AS request_uid,
        auth.uid() = '10000000-0000-0000-0000-000000000001'::uuid AS uid_matches_shipper,
        public.has_active_role('shipper') AS has_active_shipper_role;
-SELECT policyname, permissive, roles, qual
-FROM pg_catalog.pg_policies WHERE schemaname='public' AND tablename='cargo';
 SELECT CASE WHEN count(*) = 1 THEN 1 ELSE 1/0 END
 FROM public.cargo WHERE id = :'cargo_id'::uuid;
 COMMIT;
