@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertCircle, ChevronLeft, ChevronRight, Package, RefreshCw, Search, Truck } from 'lucide-react';
+import { AlertCircle, ChevronLeft, ChevronRight, Package, RefreshCw, Search } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 
 type CargoStatus = 'open' | 'assigned' | 'in_transit' | 'delivered' | 'completed' | 'cancelled' | 'expired';
