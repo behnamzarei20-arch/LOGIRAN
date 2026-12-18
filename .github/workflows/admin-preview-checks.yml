@@ -34,7 +34,7 @@ jobs:
       - name: Validate offline distance location catalogue
         run: npm run validate:distance-data
       - name: ESLint changed admin preview files
-        run: npx eslint src/features/admin/demoData.ts src/features/admin/demoMode.ts src/pages/admin/AdminWorkspace.tsx src/pages/admin/IdentityVerificationQueue.tsx src/pages/admin/AdminConsole.tsx src/features/verification/IdentityVerificationForm.tsx src/features/verification/identityVerificationApi.ts src/features/shipments/ShipmentList.tsx src/features/notifications/NotificationCenter.tsx src/features/notifications/useNotifications.ts src/contexts/AuthContext.tsx src/main.tsx
+        run: npx eslint src/features/admin/demoData.ts src/features/admin/demoMode.ts src/pages/admin/AdminWorkspace.tsx src/pages/admin/IdentityVerificationQueue.tsx src/pages/admin/AdminConsole.tsx src/pages/admin/AdminUserDirectory.tsx src/features/verification/IdentityVerificationForm.tsx src/features/verification/identityVerificationApi.ts src/features/shipments/ShipmentList.tsx src/features/notifications/NotificationCenter.tsx src/features/notifications/useNotifications.ts src/contexts/AuthContext.tsx src/main.tsx
       - name: Production build with demo disabled
         run: npm run build
         env:
@@ -145,6 +145,10 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261217162000_logiran_mark_notification_read_acl_owner.sql
       - name: Apply server-authoritative identity SLA migration
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261218100000_logiran_server_authoritative_identity_sla.sql
+      - name: Apply admin user directory migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261218120000_logiran_admin_user_directory.sql
+      - name: Verify admin user directory authorization and data minimization
+        run: psql -v ON_ERROR_STOP=1 -f scripts/sql/verify-logiran-admin-user-directory-ci.sql
       - name: Verify RLS, grants, Auth bridge, cargo lifecycle and identity review
         run: psql -v ON_ERROR_STOP=1 -f scripts/sql/verify-logiran-migrations.sql
       - name: Verify server-authoritative identity SLA lifecycle
