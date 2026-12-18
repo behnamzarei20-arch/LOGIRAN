@@ -104,7 +104,7 @@ $$;
 
 SELECT set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000003', true);
 
-DO $
+DO $$
 BEGIN
   IF (SELECT count(*) FROM public.support_tickets) <> 2 THEN
     RAISE EXCEPTION 'active admin cannot see the full support queue';
@@ -116,11 +116,11 @@ BEGIN
     RAISE EXCEPTION 'active admin cannot inspect the full audit timeline';
   END IF;
 END;
-$;
+$$;
 
 SELECT set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000004', true);
 
-DO $
+DO $$
 BEGIN
   IF (SELECT count(*) FROM public.support_tickets) <> 0
      OR (SELECT count(*) FROM public.support_ticket_messages) <> 0
@@ -128,7 +128,7 @@ BEGIN
     RAISE EXCEPTION 'suspended admin membership unexpectedly grants support access';
   END IF;
 END;
-$;
+$$;
 
 RESET ROLE;
 ROLLBACK;
