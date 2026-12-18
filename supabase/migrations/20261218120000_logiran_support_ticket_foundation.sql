@@ -93,10 +93,14 @@ CREATE POLICY support_ticket_events_select_requester_or_admin
   FOR SELECT TO authenticated
   USING (
     (SELECT public.is_admin())
-    OR EXISTS (
-      SELECT 1 FROM public.support_tickets t
-      WHERE t.id = support_ticket_events.ticket_id
-        AND t.requester_id = (SELECT auth.uid())
+    OR (
+      event_type IN ('created', 'message_added', 'status_changed',
+                     'first_response_recorded', 'resolved', 'reopened', 'closed')
+      AND EXISTS (
+        SELECT 1 FROM public.support_tickets t
+        WHERE t.id = support_ticket_events.ticket_id
+          AND t.requester_id = (SELECT auth.uid())
+      )
     )
   );
 
