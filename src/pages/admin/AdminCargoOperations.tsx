@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertCircle, ChevronLeft, ChevronRight, Package, RefreshCw, Search } from 'lucide-react';
+import { AlertCircle, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Package, RefreshCw, Search } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 
 type CargoStatus = 'open' | 'assigned' | 'in_transit' | 'delivered' | 'completed' | 'cancelled' | 'expired';
@@ -59,6 +59,7 @@ export function AdminCargoOperations() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [expandedCargoId, setExpandedCargoId] = useState<string | null>(null);
   const requestId = useRef(0);
 
   const load = useCallback(async () => {
@@ -222,6 +223,7 @@ export function AdminCargoOperations() {
                     <th className="px-5 py-4 font-bold">وضعیت بار</th>
                     <th className="px-5 py-4 font-bold">وضعیت حمل</th>
                     <th className="px-5 py-4 font-bold">ثبت</th>
+                    <th className="px-5 py-4 font-bold">جزئیات</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -239,7 +241,19 @@ export function AdminCargoOperations() {
                         <td className="px-5 py-4"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700">{cargoStatusLabels[item.status]}</span></td>
                         <td className="px-5 py-4 text-slate-600">{shipment ? shipmentStatusLabels[shipment.status] : 'بدون حمل'}</td>
                         <td className="px-5 py-4 text-xs text-slate-500">{dateLabel(item.created_at)}</td>
+                        <td className="px-5 py-4">
+                          <button type="button" onClick={() => setExpandedCargoId(expandedCargoId === item.id ? null : item.id)} aria-expanded={expandedCargoId === item.id} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700">
+                            جزئیات {expandedCargoId === item.id ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                          </button>
+                        </td>
                       </tr>
+                      {expandedCargoId === item.id && (
+                        <tr key={item.id + '-details'}>
+                          <td colSpan={7} className="bg-slate-50 px-5 py-4">
+                            <CargoOperationalDetails cargoId={item.id} />
+                          </td>
+                        </tr>
+                      )}
                     );
                   })}
                 </tbody>
@@ -265,6 +279,10 @@ export function AdminCargoOperations() {
                       <span>حمل: {shipment ? shipmentStatusLabels[shipment.status] : 'بدون حمل'}</span>
                     </div>
                     <p className="text-[11px] text-slate-400">{dateLabel(item.created_at)}</p>
+                    <button type="button" onClick={() => setExpandedCargoId(expandedCargoId === item.id ? null : item.id)} aria-expanded={expandedCargoId === item.id} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700">
+                      جزئیات پیشنهادها و تاریخچه {expandedCargoId === item.id ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                    </button>
+                    {expandedCargoId === item.id && <CargoOperationalDetails cargoId={item.id} />}
                   </article>
                 );
               })}
@@ -282,5 +300,164 @@ export function AdminCargoOperations() {
       </div>
       <p className="text-xs leading-6 text-slate-400">این بخش وضعیت بار و حمل را از جداول واقعی با RLS دریافت می‌کند. هیچ تغییری در وضعیت بار، پیشنهاد یا حمل از این صفحه انجام نمی‌شود.</p>
     </section>
+  );
+}
+
+
+type OfferDetailRow = {
+  id: string;
+  driver_id: string;
+  offered_price_toman: number;
+  status: 'pending' | 'accepted' | 'rejected' | 'withdrawn';
+  message: string | null;
+  created_at: string;
+};
+type ShipmentDetailRow = { id: string; status: ShipmentStatus };
+type ShipmentEventRow = {
+  id: string;
+  event_type: string;
+  status_from: string | null;
+  status_to: string;
+  note: string | null;
+  created_at: string;
+};
+const offerStatusLabels: Record<OfferDetailRow['status'], string> = {
+  pending: 'در انتظار بررسی',
+  accepted: 'پذیرفته‌شده',
+  rejected: 'ردشده',
+  withdrawn: 'پس‌گرفته‌شده',
+};
+const eventStatusLabel = (value: string) =>
+  shipmentStatusLabels[value as ShipmentStatus] || (value === 'note' ? 'یادداشت' : value);
+
+function CargoOperationalDetails({ cargoId }: { cargoId: string }) {
+  const [offers, setOffers] = useState<OfferDetailRow[]>([]);
+  const [shipment, setShipment] = useState<ShipmentDetailRow | null>(null);
+  const [events, setEvents] = useState<ShipmentEventRow[]>([]);
+  const [driverNames, setDriverNames] = useState<Record<string, string>>({});
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const requestId = useRef(0);
+
+  const loadDetails = useCallback(async () => {
+    const currentRequest = ++requestId.current;
+    setLoading(true);
+    setError('');
+    const [offerResult, shipmentResult] = await Promise.all([
+      supabase.from('offers')
+        .select('id,driver_id,offered_price_toman,status,message,created_at')
+        .eq('cargo_id', cargoId)
+        .order('created_at', { ascending: false }),
+      supabase.from('shipments')
+        .select('id,status')
+        .eq('cargo_id', cargoId)
+        .maybeSingle(),
+    ]);
+    if (currentRequest !== requestId.current) return;
+    if (offerResult.error || shipmentResult.error) {
+      setOffers([]);
+      setShipment(null);
+      setEvents([]);
+      setDriverNames({});
+      setError('جزئیات پیشنهادها یا حمل قابل دریافت نیست. دسترسی مدیر را بررسی کنید.');
+      setLoading(false);
+      return;
+    }
+    const offerRows = (offerResult.data ?? []) as OfferDetailRow[];
+    const shipmentRow = shipmentResult.data as ShipmentDetailRow | null;
+    let eventRows: ShipmentEventRow[] = [];
+    if (shipmentRow) {
+      const { data, error: eventError } = await supabase
+        .from('shipment_events')
+        .select('id,event_type,status_from,status_to,note,created_at')
+        .eq('shipment_id', shipmentRow.id)
+        .order('created_at', { ascending: false });
+      if (currentRequest !== requestId.current) return;
+      if (eventError) {
+        setOffers(offerRows);
+        setShipment(shipmentRow);
+        setEvents([]);
+        setError('پیشنهادها دریافت شدند، اما تاریخچه رویدادهای حمل در دسترس نیست.');
+        setLoading(false);
+        return;
+      }
+      eventRows = (data ?? []) as ShipmentEventRow[];
+    }
+    const driverIds = [...new Set(offerRows.map(row => row.driver_id))];
+    let names: Record<string, string> = {};
+    if (driverIds.length) {
+      const { data, error: profileError } = await supabase
+        .from('profiles')
+        .select('id,full_name')
+        .in('id', driverIds);
+      if (currentRequest !== requestId.current) return;
+      if (profileError) {
+        setOffers(offerRows);
+        setShipment(shipmentRow);
+        setEvents(eventRows);
+        setError('نام رانندگان پیشنهاددهنده قابل دریافت نیست.');
+        setLoading(false);
+        return;
+      }
+      names = Object.fromEntries((data ?? []).map(row => [row.id, row.full_name || 'نام ثبت نشده']));
+    }
+    if (currentRequest !== requestId.current) return;
+    setOffers(offerRows);
+    setShipment(shipmentRow);
+    setEvents(eventRows);
+    setDriverNames(names);
+    setLoading(false);
+  }, [cargoId]);
+
+  useEffect(() => {
+    void loadDetails();
+    return () => { requestId.current += 1; };
+  }, [loadDetails]);
+
+  if (loading) return <p className="py-4 text-sm text-slate-500">در حال دریافت پیشنهادها و تاریخچه حمل...</p>;
+  return (
+    <div className="space-y-5">
+      {error && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-xs leading-6 text-amber-800">{error}</p>}
+      <section>
+        <h4 className="mb-3 text-sm font-black text-slate-800">پیشنهادهای رانندگان ({fa(offers.length)})</h4>
+        {offers.length === 0 ? <p className="text-xs text-slate-500">برای این بار پیشنهادی ثبت نشده است.</p> : (
+          <div className="grid gap-3 md:grid-cols-2">
+            {offers.map(offer => (
+              <article key={offer.id} className="rounded-xl border border-slate-200 bg-white p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <b className="text-sm text-slate-800">{driverNames[offer.driver_id] || 'راننده'}</b>
+                  <span className="rounded-full bg-slate-100 px-2 py-1 text-[11px] font-bold text-slate-600">{offerStatusLabels[offer.status]}</span>
+                </div>
+                <p className="mt-2 text-sm font-bold text-slate-700">{fa(Number(offer.offered_price_toman) || 0)} تومان</p>
+                {offer.message && <p className="mt-2 whitespace-pre-wrap text-xs leading-6 text-slate-500">{offer.message}</p>}
+                <p className="mt-2 text-[11px] text-slate-400">{dateLabel(offer.created_at)}</p>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+      <section>
+        <h4 className="mb-3 text-sm font-black text-slate-800">تاریخچه حمل</h4>
+        {!shipment ? <p className="text-xs text-slate-500">هنوز حملی برای این بار ایجاد نشده است.</p> : events.length === 0 ? (
+          <p className="text-xs text-slate-500">حمل ایجاد شده، اما رویدادی در تاریخچه ثبت نشده است.</p>
+        ) : (
+          <ol className="space-y-3">
+            {events.map(event => (
+              <li key={event.id} className="relative rounded-xl border border-slate-200 bg-white p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <b className="text-xs text-slate-800">{event.event_type === 'note' ? 'یادداشت' : eventStatusLabel(event.status_to)}</b>
+                  <time className="text-[11px] text-slate-400">{new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(event.created_at))}</time>
+                </div>
+                {(event.status_from || event.status_to) && event.event_type !== 'note' && (
+                  <p className="mt-1 text-xs text-slate-500">{event.status_from ? eventStatusLabel(event.status_from) + ' ← ' : ''}{eventStatusLabel(event.status_to)}</p>
+                )}
+                {event.note && <p className="mt-2 whitespace-pre-wrap text-xs leading-6 text-slate-600">{event.note}</p>}
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+      <p className="text-[11px] text-slate-400">اطلاعات فقط‌خواندنی است؛ تصمیم‌گیری درباره پیشنهاد یا تغییر وضعیت حمل از این بخش انجام نمی‌شود.</p>
+    </div>
   );
 }
