@@ -158,6 +158,27 @@ CREATE TRIGGER identity_verification_action_item_sync
   AFTER INSERT OR UPDATE OF status ON public.identity_verification_submissions
   FOR EACH ROW EXECUTE FUNCTION public.sync_identity_verification_action_item();
 
+-- Backfill any open identity reviews already present when this migration is applied.
+WITH inserted AS (
+  INSERT INTO public.admin_action_items (
+    source_type, source_id, queued_at, sla_target_minutes
+  )
+  SELECT 'identity_verification', s.id, s.submitted_at, 120
+  FROM public.identity_verification_submissions s
+  WHERE s.status IN ('pending', 'needs_correction')
+  ON CONFLICT (source_id) DO NOTHING
+  RETURNING id, source_id
+)
+INSERT INTO public.admin_action_item_events (
+  action_item_id, event_type, actor_id, metadata
+)
+SELECT
+  i.id, 'created', NULL,
+  jsonb_build_object('source_type', 'identity_verification',
+                     'source_id', i.source_id,
+                     'backfilled', true)
+FROM inserted i;
+
 CREATE OR REPLACE FUNCTION public.admin_assign_action_item(
   p_action_item_id uuid,
   p_assignee_id uuid,
