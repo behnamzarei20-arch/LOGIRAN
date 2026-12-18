@@ -232,6 +232,16 @@ async function submitVerification(request: Request, auth: Awaited<ReturnType<typ
   }
 }
 
+async function reviewQueueSummary(userId: string) {
+  await assertAdmin(userId);
+  const { count, error } = await admin
+    .from("identity_verification_submissions")
+    .select("id", { count: "exact", head: true })
+    .in("status", ["pending", "needs_correction"]);
+  if (error) throw new Error("IDENTITY_QUEUE_SUMMARY_LOAD_FAILED");
+  return response(200, { ok: true, count: count ?? 0 });
+}
+
 async function reviewQueue(userId: string) {
   await assertAdmin(userId);
   const { data: submissions, error } = await admin
@@ -333,6 +343,8 @@ Deno.serve(async (request: Request) => {
 
     const body = await request.json() as Record<string, unknown>;
     switch (body.action) {
+      case "review_queue_summary":
+        return await reviewQueueSummary(auth.userId);
       case "review_queue":
         return await reviewQueue(auth.userId);
       case "signed_file":
