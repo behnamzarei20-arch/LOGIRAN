@@ -143,6 +143,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261217161000_logiran_mark_notification_read_acl.sql
       - name: Apply notification RPC owner ACL hardening migration
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261217162000_logiran_mark_notification_read_acl_owner.sql
+      - name: Apply server-authoritative identity SLA migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261218100000_logiran_server_authoritative_identity_sla.sql
       - name: Verify RLS, grants, Auth bridge, cargo lifecycle and identity review
         run: psql -v ON_ERROR_STOP=1 -f scripts/sql/verify-logiran-migrations.sql
 
