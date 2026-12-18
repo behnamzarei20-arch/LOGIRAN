@@ -21,6 +21,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { IdentityVerificationQueue } from '@/pages/admin/IdentityVerificationQueue';
 import { AdminUserDirectory } from '@/pages/admin/AdminUserDirectory';
 import { AdminCargoOperations } from '@/pages/admin/AdminCargoOperations';
+import { AdminSectionPreview } from '@/pages/admin/AdminSectionPreview';
 import { fetchIdentityVerificationQueueSummary } from '@/features/verification/identityVerificationApi';
 
 type AdminSection =
@@ -241,7 +242,9 @@ export function AdminConsole({ previewMode = false }: { previewMode?: boolean })
             <p className="mt-2 max-w-3xl text-sm leading-7 text-slate-500">{activeItem.description}</p>
           </div>
 
-          {activeSection === 'overview' ? (
+          {previewMode ? (
+            <AdminSectionPreview section={activeSection} title={activeItem.label} />
+          ) : activeSection === 'overview' ? (
             <div className="space-y-6">
               <section className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
                 {[
