@@ -9,6 +9,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { IdentityVerificationQueue } from '@/pages/admin/IdentityVerificationQueue';
 import { AdminUserDirectory } from '@/pages/admin/AdminUserDirectory';
 import { AdminCargoOperations } from '@/pages/admin/AdminCargoOperations';
+import { AdminSectionPreview } from '@/pages/admin/AdminSectionPreview';
 import { fetchIdentityVerificationQueueSummary } from '@/features/verification/identityVerificationApi';
 
 type AdminSection =
@@ -102,6 +103,8 @@ export function AdminConsole({ previewMode = false }: { previewMode?: boolean })
     setNotificationsOpen(false);
   };
   const number = (value: number) => new Intl.NumberFormat('fa-IR').format(value);
+  const previewSections = ['overview', 'drivers', 'shippers', 'cargos', 'verification', 'support', 'finance', 'analytics', 'admins', 'security'] as const;
+  const isStaticPreviewSection = previewSections.includes(activeSection as (typeof previewSections)[number]);
 
   const Metric = ({ title, value, note, icon: Icon, tone = 'blue' }: {
     title: string; value: string; note: string; icon: typeof Users; tone?: 'blue' | 'green' | 'orange' | 'violet';
@@ -174,7 +177,7 @@ export function AdminConsole({ previewMode = false }: { previewMode?: boolean })
 
         <main className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 xl:px-8 xl:py-7">
           {previewMode && <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-6 text-amber-900">نسخه پیش‌نمایش است؛ داده عملیاتی بارگذاری نمی‌شود و هیچ عملیات مدیریتی انجام نمی‌گیرد.</div>}
-          {activeSection === 'overview' ? <div className="space-y-5">
+          {previewMode && isStaticPreviewSection ? <AdminSectionPreview section={activeSection as (typeof previewSections)[number]} title={activeItem.label}/> : activeSection === 'overview' ? <div className="space-y-5">
             <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold text-slate-400">مرکز کنترل LOGIRAN</p><h2 className="mt-1 text-xl font-black text-[#173653]">وضعیت کلی سامانه</h2></div><span className="text-xs text-slate-400">نمای ادمین کل · همه حوزه‌ها</span></div>
             <section className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
               <Metric title="رانندگان فعال" value="—" note="منبع آمار هنوز متصل نشده" icon={Truck} tone="blue"/>
@@ -198,7 +201,7 @@ export function AdminConsole({ previewMode = false }: { previewMode?: boolean })
           </div> : activeSection === 'profile' ? <section className="max-w-4xl space-y-5">
             <div><p className="text-xs font-bold text-slate-400">مدیریت حساب</p><h2 className="mt-1 text-xl font-black text-[#173653]">پروفایل ادمین کل</h2><p className="mt-2 text-sm text-slate-500">مشخصات حسابی که با آن وارد پنل مدیریت شده‌اید.</p></div>
             <div className="rounded-2xl border border-slate-200 bg-white p-6"><div className="flex items-center gap-4 border-b border-slate-100 pb-5"><span className="grid h-16 w-16 place-items-center rounded-2xl bg-blue-50 text-blue-700"><UserCircle size={38}/></span><div><h3 className="text-lg font-black text-[#173653]">{profile?.full_name || 'نام ثبت‌شده در پروفایل'}</h3><p className="mt-1 text-xs text-slate-500">ادمین کل سامانه LOGIRAN</p></div></div><div className="mt-5 grid gap-4 sm:grid-cols-2"><div className="rounded-xl bg-slate-50 p-4"><p className="text-xs text-slate-400">نام نمایشی</p><p className="mt-2 text-sm font-bold text-slate-700">{profile?.full_name || 'ثبت نشده'}</p></div><div className="rounded-xl bg-slate-50 p-4"><p className="text-xs text-slate-400">نوع دسترسی</p><p className="mt-2 text-sm font-bold text-slate-700">مدیریت کل · بر اساس مجوز سرور</p></div></div><div className="mt-5 rounded-xl border border-blue-100 bg-blue-50/60 p-4 text-xs leading-6 text-blue-900">ویرایش اطلاعات هویتی، تغییر رمز و مدیریت نشست‌ها تا اتصال امن به سرویس حساب کاربری از این صفحه قابل تغییر نیست؛ اطلاعات ساختگی یا قابل‌ویرایشِ بدون پشتوانه نمایش داده نمی‌شود.</div></div>
-          </section> : activeSection === 'drivers' || activeSection === 'shippers' ? <AdminUserDirectory role={activeSection === 'drivers' ? 'driver' : 'shipper'}/> : activeSection === 'cargos' ? <AdminCargoOperations/> : activeSection === 'verification' ? <IdentityVerificationQueue/> : <section className="space-y-5">
+          </section> : !previewMode && (activeSection === 'drivers' || activeSection === 'shippers') ? <AdminUserDirectory role={activeSection === 'drivers' ? 'driver' : 'shipper'}/> : !previewMode && activeSection === 'cargos' ? <AdminCargoOperations/> : !previewMode && activeSection === 'verification' ? <IdentityVerificationQueue/> : <section className="space-y-5">
             <div><p className="text-xs font-bold text-slate-400">{activeItem.group}</p><h2 className="mt-1 text-xl font-black text-[#173653]">{activeItem.label}</h2><p className="mt-2 max-w-4xl text-sm leading-7 text-slate-500">{sectionDetails[activeSection]?.intro || activeItem.description}</p></div>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{(sectionDetails[activeSection]?.items || ['فهرست و جستجوی اطلاعات','جزئیات و تاریخچه','تنظیمات و عملیات مجاز','گزارش و ممیزی']).map((item,index)=><div key={item} className="rounded-xl border border-slate-200 bg-white p-4"><span className="text-xs font-black text-blue-600">۰{index+1}</span><p className="mt-3 text-sm font-bold text-slate-700">{item}</p></div>)}</div>
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 sm:p-8"><div className="flex items-start gap-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-slate-100 text-slate-500"><activeItem.icon size={20}/></span><div><h3 className="font-black text-[#173653]">اتصال عملیاتی این بخش هنوز تکمیل نشده است</h3><p className="mt-2 max-w-3xl text-sm leading-7 text-slate-500">{activeItem.status || 'برای فعال‌سازی، منبع داده، API سمت سرور و مجوزهای دسترسی باید پیاده‌سازی و آزمون شوند.'} این صفحه فعلاً ساختار و دامنه مسئولیت را مشخص می‌کند؛ هیچ منبع، مقدار یا عملیات غیرواقعی نمایش داده نمی‌شود.</p></div></div></div>
