@@ -20,6 +20,7 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { IdentityVerificationQueue } from '@/pages/admin/IdentityVerificationQueue';
 import { AdminUserDirectory } from '@/pages/admin/AdminUserDirectory';
+import { AdminCargoOperations } from '@/pages/admin/AdminCargoOperations';
 import { fetchIdentityVerificationQueueSummary } from '@/features/verification/identityVerificationApi';
 
 type AdminSection =
@@ -340,6 +341,18 @@ export function AdminConsole({ previewMode = false }: { previewMode?: boolean })
               </section>
             ) : (
               <AdminUserDirectory role={activeSection === 'drivers' ? 'driver' : 'shipper'} />
+            )
+          ) : activeSection === 'cargos' ? (
+            previewMode ? (
+              <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                <div className="flex items-center gap-3">
+                  <Package size={22} className="text-[#234B6D]" />
+                  <h3 className="font-black text-[#102E4B]">مدیریت بارها و حمل‌ها</h3>
+                </div>
+                <p className="mt-3 text-sm leading-7 text-slate-500">پیش‌نمایش به داده بارها و حمل‌ها متصل نیست. اطلاعات واقعی فقط پس از ورود مدیر مجاز دریافت می‌شود.</p>
+              </section>
+            ) : (
+              <AdminCargoOperations />
             )
           ) : activeSection === 'verification' ? (
             previewMode ? (
