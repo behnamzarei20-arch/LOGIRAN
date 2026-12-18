@@ -9,7 +9,7 @@ import {
   Pause,
   Play,
   RefreshCw,
-  UserRoundCheck,
+  UserCheck,
   XCircle,
 } from 'lucide-react';
 import {
@@ -182,7 +182,7 @@ export function IdentityVerificationQueue() {
         </div>
 
         <div className="mt-4 flex flex-wrap gap-2">
-          <button type="button" disabled={busyId === item.id || item.sla.state === 'completed'} onClick={() => void assignToMe(item)} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold text-slate-700 disabled:opacity-50"><UserRoundCheck size={16}/>ارجاع به من</button>
+          <button type="button" disabled={busyId === item.id || item.sla.state === 'completed'} onClick={() => void assignToMe(item)} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold text-slate-700 disabled:opacity-50"><UserCheck size={16}/>ارجاع به من</button>
           {item.sla.state === 'paused'
             ? <button type="button" disabled={busyId === item.id} onClick={() => void resume(item)} className="inline-flex items-center gap-2 rounded-xl bg-sky-100 px-3 py-2 text-sm font-bold text-sky-900 disabled:opacity-50"><Play size={16}/>ادامه SLA</button>
             : <button type="button" disabled={busyId === item.id || (pauseReasonById[item.id] ?? '').trim().length < 3} onClick={() => void pause(item)} className="inline-flex items-center gap-2 rounded-xl bg-amber-100 px-3 py-2 text-sm font-bold text-amber-900 disabled:opacity-50"><Pause size={16}/>توقف SLA</button>}
