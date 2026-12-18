@@ -134,6 +134,11 @@ BEGIN
     UPDATE public.admin_action_items
     SET state = 'completed',
         completed_at = clock_timestamp(),
+        paused_total_seconds = paused_total_seconds
+          + CASE WHEN state = 'paused'
+              THEN GREATEST(0, floor(extract(epoch FROM (clock_timestamp() - paused_at)))::bigint)
+              ELSE 0
+            END,
         paused_at = NULL,
         pause_reason = NULL,
         updated_at = clock_timestamp()
@@ -146,7 +151,13 @@ BEGIN
         action_item_id, event_type, actor_id, reason, metadata
       ) VALUES (
         v_item_id, 'completed', v_actor, NEW.reviewer_note,
-        jsonb_build_object('submission_status', NEW.status)
+        jsonb_build_object(
+          'submission_status', NEW.status,
+          'paused_seconds_at_completion', CASE WHEN OLD.status IS DISTINCT FROM NEW.status
+            THEN (SELECT paused_total_seconds FROM public.admin_action_items WHERE id = v_item_id)
+            ELSE 0
+          END
+        )
       );
     END IF;
   END IF;
