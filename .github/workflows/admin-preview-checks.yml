@@ -151,6 +151,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261218120000_logiran_support_ticket_foundation.sql
       - name: Verify support ticket authorization and read-only grants
         run: psql -v ON_ERROR_STOP=1 -f scripts/sql/verify-logiran-support-tickets-ci.sql
+      - name: Apply support ticket forced RLS migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261219100000_logiran_support_ticket_force_rls.sql
       - name: Verify admin user directory authorization and data minimization
         run: psql -v ON_ERROR_STOP=1 -f scripts/sql/verify-logiran-admin-user-directory-ci.sql
       - name: Verify RLS, grants, Auth bridge, cargo lifecycle and identity review
