@@ -6,6 +6,7 @@ export type IdentityVerificationDecision = 'verified' | 'needs_correction' | 're
 export interface IdentityVerificationSla {
   id: string;
   source_id: string;
+  queued_at: string;
   state: 'open' | 'paused' | 'completed';
   sla_target_minutes: number;
   assigned_to: string | null;
@@ -69,7 +70,7 @@ export async function fetchIdentityVerificationQueue(): Promise<IdentityVerifica
   // SLA deadlines and pause accounting are read separately from the server-owned view.
   const { data: slaRows, error: slaError } = await supabase
     .from('admin_action_item_sla')
-    .select('id,source_id,state,sla_target_minutes,assigned_to,paused_at,pause_reason,due_at,remaining_seconds')
+    .select('id,source_id,queued_at,state,sla_target_minutes,assigned_to,paused_at,pause_reason,due_at,remaining_seconds')
     .eq('source_type', 'identity_verification')
     .in('source_id', submissions.map(item => item.id));
 
