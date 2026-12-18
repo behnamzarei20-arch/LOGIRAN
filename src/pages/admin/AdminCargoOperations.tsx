@@ -230,6 +230,7 @@ export function AdminCargoOperations() {
                   {items.map(item => {
                     const shipment = shipments[item.id];
                     return (
+                      <>
                       <tr key={item.id} className="hover:bg-slate-50/70">
                         <td className="px-5 py-4">
                           <b className="block text-slate-800">{item.title || 'عنوان ثبت نشده'}</b>
@@ -254,6 +255,7 @@ export function AdminCargoOperations() {
                           </td>
                         </tr>
                       )}
+                      </>
                     );
                   })}
                 </tbody>
