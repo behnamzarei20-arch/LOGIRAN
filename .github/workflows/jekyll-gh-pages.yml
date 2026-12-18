@@ -246,10 +246,18 @@ jobs:
           assert 'scope: "/LOGIRAN/owner/"' in html
           print('Owner PWA manifest, scope, service worker and PNG icons validated.')
           PY
-      - name: Build isolated admin UI preview
+      - name: Checkout unmerged admin preview source
+        uses: actions/checkout@v4
+        with:
+          ref: f3427ff2be671d8802e25bc3055259188668a59c
+          path: admin-preview-source
+      - name: Build isolated admin UI preview from PR #218 chain
+        working-directory: admin-preview-source
         env:
           VITE_ENABLE_ADMIN_DEMO_DATA: 'true'
-        run: npm run build -- --base=/LOGIRAN/admin-preview/ --outDir dist/admin-preview
+        run: |
+          npm install
+          npm run build -- --base=/LOGIRAN/admin-preview/ --outDir "$GITHUB_WORKSPACE/dist/admin-preview"
       - name: Prepare isolated admin preview PWA
         shell: bash
         run: |
