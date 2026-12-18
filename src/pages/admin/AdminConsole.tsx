@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { IdentityVerificationQueue } from '@/pages/admin/IdentityVerificationQueue';
-import { fetchIdentityVerificationQueue } from '@/features/verification/identityVerificationApi';
+import { fetchIdentityVerificationQueueSummary } from '@/features/verification/identityVerificationApi';
 
 type AdminSection =
   | 'overview'
@@ -74,9 +74,9 @@ export function AdminConsole({ previewMode = false }: { previewMode?: boolean })
     setVerificationQueueLoading(true);
     setVerificationQueueError(false);
 
-    fetchIdentityVerificationQueue()
-      .then(items => {
-        if (active) setVerificationQueueCount(items.length);
+    fetchIdentityVerificationQueueSummary()
+      .then(count => {
+        if (active) setVerificationQueueCount(count);
       })
       .catch(() => {
         if (active) {
