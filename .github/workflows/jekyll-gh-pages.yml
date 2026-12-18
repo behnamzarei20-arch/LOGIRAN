@@ -216,7 +216,7 @@ jobs:
               }).catch(() => caches.match(OWNER_SCOPE+"index.html")));
               return;
             }
-            event.respondWith(fetch(request).then((response) => {
+            event.respondWith(fetch(new Request(request, { cache: "no-store" })).then((response) => {
               if (response.ok) caches.open(CACHE_NAME).then((cache) => cache.put(request, response.clone()));
               return response;
             }).catch(() => caches.match(request)));
@@ -319,7 +319,7 @@ jobs:
             ]
           }, null, 2));
 
-          await writeFile('dist/admin-preview/sw.js', `const CACHE_NAME = "logiran-admin-preview-v1";
+          await writeFile('dist/admin-preview/sw.js', `const CACHE_NAME = "logiran-admin-preview-v2";
           const ADMIN_SCOPE = "/LOGIRAN/admin-preview/";
           self.addEventListener("install", (event) => {
             // Do not fail installation if GitHub Pages temporarily rejects a precache request.
