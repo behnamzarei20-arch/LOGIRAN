@@ -9,7 +9,6 @@ import { useAuth } from '@/contexts/AuthContext';
 import { IdentityVerificationQueue } from '@/pages/admin/IdentityVerificationQueue';
 import { AdminUserDirectory } from '@/pages/admin/AdminUserDirectory';
 import { AdminCargoOperations } from '@/pages/admin/AdminCargoOperations';
-import { AdminSectionPreview } from '@/pages/admin/AdminSectionPreview';
 import { fetchIdentityVerificationQueueSummary } from '@/features/verification/identityVerificationApi';
 
 type AdminSection =
