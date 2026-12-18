@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   BarChart3,
   Bell,
@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { IdentityVerificationQueue } from '@/pages/admin/IdentityVerificationQueue';
+import { fetchIdentityVerificationQueue } from '@/features/verification/identityVerificationApi';
 
 type AdminSection =
   | 'overview'
@@ -62,6 +63,35 @@ export function AdminConsole({ previewMode = false }: { previewMode?: boolean })
   const [menuQuery, setMenuQuery] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [verificationQueueCount, setVerificationQueueCount] = useState<number | null>(null);
+  const [verificationQueueLoading, setVerificationQueueLoading] = useState(!previewMode);
+  const [verificationQueueError, setVerificationQueueError] = useState(false);
+
+  useEffect(() => {
+    if (previewMode) return;
+
+    let active = true;
+    setVerificationQueueLoading(true);
+    setVerificationQueueError(false);
+
+    fetchIdentityVerificationQueue()
+      .then(items => {
+        if (active) setVerificationQueueCount(items.length);
+      })
+      .catch(() => {
+        if (active) {
+          setVerificationQueueCount(null);
+          setVerificationQueueError(true);
+        }
+      })
+      .finally(() => {
+        if (active) setVerificationQueueLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [previewMode]);
 
   const filteredNavigation = useMemo(
     () => navigation.filter(item => item.label.includes(menuQuery.trim())),
@@ -182,7 +212,7 @@ export function AdminConsole({ previewMode = false }: { previewMode?: boolean })
               {notificationsOpen && (
                 <div className="absolute left-0 top-12 z-30 w-[min(300px,calc(100vw-32px))] rounded-2xl border border-slate-200 bg-white p-4 shadow-xl">
                   <b className="text-sm text-slate-800">مرکز اعلان‌ها</b>
-                  <p className="mt-2 text-xs leading-6 text-slate-500">مرکز اعلان مدیریتی هنوز به سرویس واقعی متصل نشده است. در این پیش‌نمایش اعلان ساختگی نمایش داده نمی‌شود.</p>
+                  <p className="mt-2 text-xs leading-6 text-slate-500">مرکز اعلان مدیریتی هنوز به سرویس واقعی متصل نشده است؛ اعلان ساختگی نمایش داده نمی‌شود.</p>
                 </div>
               )}
             </div>
@@ -199,7 +229,7 @@ export function AdminConsole({ previewMode = false }: { previewMode?: boolean })
           {previewMode && (
             <div className="mb-6 flex flex-col gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950 sm:flex-row sm:items-center">
               <span className="font-black">نسخه آزمایشی طراحی</span>
-              <span className="text-amber-900/80">اطلاعات این صفحه نمایشی نیست؛ داده واقعی فقط پس از ورود مدیر و اتصال مجوزها نمایش داده می‌شود.</span>
+              <span className="text-amber-900/80">این پیش‌نمایش به داده عملیاتی متصل نیست و هیچ پرونده واقعی را بارگذاری نمی‌کند.</span>
             </div>
           )}
 
@@ -215,8 +245,7 @@ export function AdminConsole({ previewMode = false }: { previewMode?: boolean })
                 {[
                   { label: 'رانندگان فعال', note: 'پس از اتصال داده کاربران' },
                   { label: 'صاحبان کالای فعال', note: 'پس از اتصال داده کاربران' },
-                  { label: 'بارهای باز', note: 'از وضعیت واقعی بارها' },
-                  { label: 'پرونده‌های نیازمند اقدام', note: 'از صف‌های عملیاتی' },
+                  { label: 'بارهای باز', note: 'پس از اتصال منبع معتبر بارها' },
                 ].map(item => (
                   <article key={item.label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                     <p className="text-sm font-bold text-slate-500">{item.label}</p>
@@ -224,6 +253,37 @@ export function AdminConsole({ previewMode = false }: { previewMode?: boolean })
                     <p className="mt-2 text-xs text-slate-400">{item.note}</p>
                   </article>
                 ))}
+                <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                  <p className="text-sm font-bold text-slate-500">پرونده‌های احراز هویت</p>
+                  <p
+                    className={`mt-4 text-3xl font-black tracking-tight ${verificationQueueCount === null ? 'text-slate-300' : 'text-[#102E4B]'}`}
+                    aria-live="polite"
+                  >
+                    {previewMode || verificationQueueLoading
+                      ? '—'
+                      : verificationQueueError
+                        ? '!'
+                        : new Intl.NumberFormat('fa-IR').format(verificationQueueCount ?? 0)}
+                  </p>
+                  <p className="mt-2 text-xs text-slate-400">
+                    {previewMode
+                      ? 'در پیش‌نمایش داده عملیاتی دریافت نمی‌شود'
+                      : verificationQueueLoading
+                        ? 'در حال دریافت از صف سرور...'
+                        : verificationQueueError
+                          ? 'دریافت آمار ناموفق بود؛ برای بررسی وارد صف شوید'
+                          : 'پرونده‌های باز در صف واقعی احراز هویت'}
+                  </p>
+                  {!previewMode && (
+                    <button
+                      type="button"
+                      onClick={() => selectSection('verification')}
+                      className="mt-3 text-xs font-bold text-[#234B6D] underline underline-offset-4"
+                    >
+                      مشاهده صف احراز هویت
+                    </button>
+                  )}
+                </article>
               </section>
 
               <section className="grid gap-5 xl:grid-cols-[1.4fr_1fr]">
