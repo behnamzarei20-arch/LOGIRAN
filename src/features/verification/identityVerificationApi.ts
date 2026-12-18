@@ -59,6 +59,16 @@ export async function submitIdentityVerification(input: {
   return invokeIdentityFunction<{ ok: true; submission_id: string; status: 'pending' }>(form);
 }
 
+export async function fetchIdentityVerificationQueueSummary(): Promise<number> {
+  const result = await invokeIdentityFunction<{ ok: true; count: number }>({
+    action: 'review_queue_summary',
+  });
+  if (!Number.isInteger(result.count) || result.count < 0) {
+    throw new Error('پاسخ شمارنده صف احراز هویت معتبر نیست.');
+  }
+  return result.count;
+}
+
 export async function fetchIdentityVerificationQueue(): Promise<IdentityVerificationQueueItem[]> {
   const result = await invokeIdentityFunction<{ ok: true; submissions: Omit<IdentityVerificationQueueItem, 'sla'>[] }>({
     action: 'review_queue',
