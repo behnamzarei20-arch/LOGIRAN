@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Package, RefreshCw, Search } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 
@@ -230,8 +230,8 @@ export function AdminCargoOperations() {
                   {items.map(item => {
                     const shipment = shipments[item.id];
                     return (
-                      <>
-                      <tr key={item.id} className="hover:bg-slate-50/70">
+                      <Fragment key={item.id}>
+                      <tr className="hover:bg-slate-50/70">
                         <td className="px-5 py-4">
                           <b className="block text-slate-800">{item.title || 'عنوان ثبت نشده'}</b>
                           <span className="mt-1 block text-xs text-slate-500">{item.origin_city} ← {item.destination_city}</span>
@@ -255,7 +255,7 @@ export function AdminCargoOperations() {
                           </td>
                         </tr>
                       )}
-                      </>
+                      </Fragment>
                     );
                   })}
                 </tbody>
