@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { IdentityVerificationQueue } from '@/pages/admin/IdentityVerificationQueue';
+import { AdminUserDirectory } from '@/pages/admin/AdminUserDirectory';
 import { fetchIdentityVerificationQueueSummary } from '@/features/verification/identityVerificationApi';
 
 type AdminSection =
@@ -328,6 +329,18 @@ export function AdminConsole({ previewMode = false }: { previewMode?: boolean })
                 </article>
               </section>
             </div>
+          ) : activeSection === 'drivers' || activeSection === 'shippers' ? (
+            previewMode ? (
+              <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                <div className="flex items-center gap-3">
+                  <Users size={22} className="text-[#234B6D]" />
+                  <h3 className="font-black text-[#102E4B]">{activeSection === 'drivers' ? 'مدیریت رانندگان' : 'مدیریت صاحبان کالا'}</h3>
+                </div>
+                <p className="mt-3 text-sm leading-7 text-slate-500">پیش‌نمایش به داده کاربران متصل نیست. فهرست واقعی فقط پس از ورود مدیر مجاز از RPC سمت سرور دریافت می‌شود.</p>
+              </section>
+            ) : (
+              <AdminUserDirectory role={activeSection === 'drivers' ? 'driver' : 'shipper'} />
+            )
           ) : activeSection === 'verification' ? (
             previewMode ? (
               <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
