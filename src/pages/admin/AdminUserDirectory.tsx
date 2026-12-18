@@ -59,7 +59,8 @@ export function AdminUserDirectory({ role }: { role: DirectoryRole }) {
     }
     const result = data as DirectoryResult | null;
     setItems(Array.isArray(result?.items) ? result.items : []);
-    setTotal(Number.isInteger(result?.total_count) ? result!.total_count : 0);
+    const totalCount = result && Number.isInteger(result.total_count) ? result.total_count : 0;
+    setTotal(totalCount);
     setLoading(false);
   }, [page, role, search, status]);
 
