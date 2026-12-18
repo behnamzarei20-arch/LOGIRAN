@@ -5,17 +5,20 @@ BEGIN;
 INSERT INTO auth.users (id) VALUES
   ('10000000-0000-4000-8000-000000000001'),
   ('10000000-0000-4000-8000-000000000002'),
-  ('10000000-0000-4000-8000-000000000003')
+  ('10000000-0000-4000-8000-000000000003'),
+  ('10000000-0000-4000-8000-000000000004')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.profiles (id, full_name, status) VALUES
   ('10000000-0000-4000-8000-000000000001', 'Ticket requester A', 'active'),
   ('10000000-0000-4000-8000-000000000002', 'Ticket requester B', 'active'),
-  ('10000000-0000-4000-8000-000000000003', 'Ticket admin', 'active')
+  ('10000000-0000-4000-8000-000000000003', 'Ticket admin', 'active'),
+  ('10000000-0000-4000-8000-000000000004', 'Suspended ticket admin', 'active')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.user_role_memberships (user_id, role, status)
-VALUES ('10000000-0000-4000-8000-000000000003', 'admin', 'active')
+VALUES ('10000000-0000-4000-8000-000000000003', 'admin', 'active'),
+       ('10000000-0000-4000-8000-000000000004', 'admin', 'suspended')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.support_tickets
@@ -101,7 +104,7 @@ $$;
 
 SELECT set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000003', true);
 
-DO $$
+DO $
 BEGIN
   IF (SELECT count(*) FROM public.support_tickets) <> 2 THEN
     RAISE EXCEPTION 'active admin cannot see the full support queue';
@@ -113,7 +116,19 @@ BEGIN
     RAISE EXCEPTION 'active admin cannot inspect the full audit timeline';
   END IF;
 END;
-$$;
+$;
+
+SELECT set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000004', true);
+
+DO $
+BEGIN
+  IF (SELECT count(*) FROM public.support_tickets) <> 0
+     OR (SELECT count(*) FROM public.support_ticket_messages) <> 0
+     OR (SELECT count(*) FROM public.support_ticket_events) <> 0 THEN
+    RAISE EXCEPTION 'suspended admin membership unexpectedly grants support access';
+  END IF;
+END;
+$;
 
 RESET ROLE;
 ROLLBACK;
