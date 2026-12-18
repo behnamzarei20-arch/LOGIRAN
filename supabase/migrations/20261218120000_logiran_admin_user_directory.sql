@@ -24,8 +24,7 @@ DECLARE
   v_total bigint;
   v_items jsonb;
 BEGIN
-  IF public.logiran_request_uid() IS NULL
-     OR NOT public.has_active_role('admin') THEN
+  IF NOT public.has_active_role('admin') THEN
     RAISE EXCEPTION 'ADMIN_REQUIRED' USING ERRCODE = '42501';
   END IF;
 
@@ -55,7 +54,7 @@ BEGIN
       )
     );
 
-  SELECT COALESCE(jsonb_agg(to_jsonb(page_row)), '[]'::jsonb)
+  SELECT COALESCE(jsonb_agg(to_jsonb(page_row) ORDER BY page_row.created_at DESC, page_row.id DESC), '[]'::jsonb)
   INTO v_items
   FROM (
     SELECT
