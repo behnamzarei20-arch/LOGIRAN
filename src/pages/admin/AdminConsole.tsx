@@ -160,7 +160,7 @@ export function AdminConsole({ previewMode = false }: { previewMode?: boolean })
         </div>
         <nav aria-label="منوی کامل مدیریت LOGIRAN" className="flex-1 space-y-2 overflow-y-auto px-3 py-3">
           {visibleGroups.map(group => {
-            const expanded = menuQuery.trim() ? true : expandedGroup === group;
+            const expanded = expandedGroup === group;
             const items = filteredNavigation.filter(item => item.group === group);
             return <section key={group} className="overflow-hidden rounded-xl">
               <button type="button" onClick={() => toggleGroup(group)} aria-expanded={expanded} className="flex w-full items-center gap-2 rounded-xl px-3 py-3 text-right text-xs font-black text-slate-600 transition hover:bg-slate-50">
