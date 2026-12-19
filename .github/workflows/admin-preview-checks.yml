@@ -147,6 +147,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261218100000_logiran_server_authoritative_identity_sla.sql
       - name: Apply admin user directory migration
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261218120000_logiran_admin_user_directory.sql
+      # Apply foundation before the dedicated owner FORCE RLS policy hardening.
       - name: Apply support ticket foundation migration
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261218121000_logiran_support_ticket_foundation.sql
       - name: Apply support ticket FORCE RLS hardening migration
