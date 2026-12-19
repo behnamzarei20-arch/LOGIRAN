@@ -16,12 +16,10 @@ const permissions = [
 
 export function AdminManagementPreview() {
   const [formOpen, setFormOpen] = useState(false);
-  const [query, setQuery] = useState('');
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [title, setTitle] = useState('ادمین پشتیبانی');
   const [selectedPermissions, setSelectedPermissions] = useState<string[]>(['support']);
-  const [notice, setNotice] = useState('');
 
   const togglePermission = (id: string) => {
     setSelectedPermissions(current => current.includes(id)
@@ -37,7 +35,7 @@ export function AdminManagementPreview() {
           <h2 className="mt-1 text-xl font-black text-[#173653]">مدیریت مدیران</h2>
           <p className="mt-2 text-sm text-slate-500">فهرست مدیران سامانه، عنوان سازمانی و محدوده مجوزهای هر مدیر.</p>
         </div>
-        <button type="button" onClick={() => { setNotice(''); setFormOpen(true); }} className="inline-flex items-center gap-2 rounded-xl bg-[#123B5D] px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#0D2E49]">
+        <button type="button" onClick={() => setFormOpen(true)} className="inline-flex items-center gap-2 rounded-xl bg-[#123B5D] px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#0D2E49]">
           <Plus size={17} /> افزودن مدیر
         </button>
       </div>
@@ -51,7 +49,7 @@ export function AdminManagementPreview() {
       <div className="rounded-2xl border border-slate-200 bg-white p-4">
         <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3">
           <Search size={17} className="text-slate-400" />
-          <input value={query} onChange={event => setQuery(event.target.value)} placeholder="جستجو بر اساس نام، شماره یا عنوان مدیر" className="h-11 min-w-0 flex-1 bg-transparent text-sm outline-none" />
+          <input disabled placeholder="جستجو پس از اتصال سرویس فهرست مدیران فعال می‌شود" className="h-11 min-w-0 flex-1 cursor-not-allowed bg-transparent text-sm outline-none placeholder:text-slate-400" />
         </label>
       </div>
 
@@ -90,7 +88,6 @@ export function AdminManagementPreview() {
             <AlertCircle size={17} className="mt-1 shrink-0" />
             <span>فرم و انتخاب مجوزها آماده شده، اما ایجاد حساب و اعطای نقش هنوز به سرویس امن سمت سرور متصل نیست. ثبت مدیر از سمت مرورگر انجام نمی‌شود تا امکان اعطای دسترسی غیرمجاز ایجاد نشود.</span>
           </div>
-          {notice && <p role="status" className="mt-3 text-xs text-slate-600">{notice}</p>}
           <div className="mt-5 flex flex-wrap justify-end gap-2">
             <button type="button" onClick={() => setFormOpen(false)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-600">بستن</button>
             <button type="button" disabled={!fullName.trim() || !phone.trim() || !title.trim() || selectedPermissions.length === 0} onClick={() => setNotice('اطلاعات فرم در این پیش‌نمایش ثبت یا ارسال نمی‌شود؛ اتصال سرویس امن در مرحله بعد انجام می‌شود.')} className="rounded-xl bg-slate-300 px-4 py-2.5 text-sm font-bold text-white disabled:cursor-not-allowed">ثبت مدیر پس از اتصال سرویس</button>
