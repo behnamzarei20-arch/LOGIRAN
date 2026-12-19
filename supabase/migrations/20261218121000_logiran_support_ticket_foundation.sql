@@ -71,6 +71,11 @@ ALTER TABLE public.support_tickets ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.support_ticket_messages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.support_ticket_events ENABLE ROW LEVEL SECURITY;
 
+-- Every public table must enforce RLS, including tables added after the core schema pass.
+ALTER TABLE public.support_tickets FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.support_ticket_messages FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.support_ticket_events FORCE ROW LEVEL SECURITY;
+
 CREATE POLICY support_tickets_select_requester_or_admin
   ON public.support_tickets
   FOR SELECT TO authenticated
