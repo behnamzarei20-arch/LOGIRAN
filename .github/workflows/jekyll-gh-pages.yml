@@ -249,7 +249,7 @@ jobs:
       - name: Checkout unmerged admin preview source
         uses: actions/checkout@v4
         with:
-          ref: 7185c218b2ae6ea4df5482943112265ffed2a558
+          ref: f17dd86540c780b3e165c8b099fb4d9290c004fa
           path: admin-preview-source
       - name: Build isolated admin UI preview from the latest validated admin source
         working-directory: admin-preview-source
