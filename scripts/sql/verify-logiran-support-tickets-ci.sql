@@ -82,6 +82,12 @@ BEGIN
      OR NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.support_ticket_events'::regclass) THEN
     RAISE EXCEPTION 'RLS must be enabled on every support ticket table';
   END IF;
+
+  IF NOT (SELECT relforcerowsecurity FROM pg_class WHERE oid = 'public.support_tickets'::regclass)
+     OR NOT (SELECT relforcerowsecurity FROM pg_class WHERE oid = 'public.support_ticket_messages'::regclass)
+     OR NOT (SELECT relforcerowsecurity FROM pg_class WHERE oid = 'public.support_ticket_events'::regclass) THEN
+    RAISE EXCEPTION 'FORCE RLS must be enabled on every support ticket table';
+  END IF;
 END;
 $$;
 
