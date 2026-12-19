@@ -15,6 +15,8 @@ jobs:
     name: Build isolated admin preview
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout workflow repository
+        uses: actions/checkout@v4
       - name: Read pinned admin preview source SHA
         id: source
         shell: bash
