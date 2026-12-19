@@ -379,6 +379,43 @@ jobs:
           assert 'serviceWorker.register' in html
           print('Admin PWA manifest, scope, service worker and PNG icons validated.')
           PY
+      - name: Publish isolated admin preview URL to bypass legacy browser and CDN caches
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          source = Path('dist/admin-preview')
+          target = Path('dist/admin-preview-v3')
+          if target.exists():
+              raise SystemExit('Isolated preview target already exists.')
+          import shutil
+          shutil.copytree(source, target)
+
+          old = b'/LOGIRAN/admin-preview'
+          new = b'/LOGIRAN/admin-preview-v3'
+          for path in target.rglob('*'):
+              if not path.is_file():
+                  continue
+              data = path.read_bytes()
+              if old in data:
+                  path.write_bytes(data.replace(old, new))
+          sw = target / 'sw.js'
+          sw_text = sw.read_text()
+          sw_text = sw_text.replace('logiran-admin-preview-v3', 'logiran-admin-preview-v3-url-v1')
+          sw.write_text(sw_text)
+
+          html = (target / 'index.html').read_text()
+          manifest = (target / 'manifest.webmanifest').read_text()
+          sw_text = sw.read_text()
+          assert '/LOGIRAN/admin-preview-v3/assets/' in html
+          assert '/LOGIRAN/admin-preview-v3/sw.js' in html
+          assert 'scope: "/LOGIRAN/admin-preview-v3/"' in html
+          assert '"/LOGIRAN/admin-preview-v3/"' in manifest
+          assert 'logiran-admin-preview-v3-url-v1' in sw_text
+          assert '/LOGIRAN/admin-preview/' not in html
+          print('Isolated admin preview URL and service-worker scope validated.')
+          PY
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload Pages artifact
