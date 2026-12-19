@@ -90,7 +90,7 @@ export function AdminManagementPreview() {
           </div>
           <div className="mt-5 flex flex-wrap justify-end gap-2">
             <button type="button" onClick={() => setFormOpen(false)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-600">بستن</button>
-            <button type="button" disabled={!fullName.trim() || !phone.trim() || !title.trim() || selectedPermissions.length === 0} onClick={() => setNotice('اطلاعات فرم در این پیش‌نمایش ثبت یا ارسال نمی‌شود؛ اتصال سرویس امن در مرحله بعد انجام می‌شود.')} className="rounded-xl bg-slate-300 px-4 py-2.5 text-sm font-bold text-white disabled:cursor-not-allowed">ثبت مدیر پس از اتصال سرویس</button>
+            <button type="button" disabled className="rounded-xl bg-slate-300 px-4 py-2.5 text-sm font-bold text-white disabled:cursor-not-allowed">ثبت مدیر · در انتظار اتصال سرویس امن</button>
           </div>
         </section>
       </div>}
