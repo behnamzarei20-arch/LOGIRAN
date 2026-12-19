@@ -73,6 +73,7 @@ export function AdminConsole({ previewMode = false }: { previewMode?: boolean })
   const { profile, signOut } = useAuth();
   const [activeSection, setActiveSection] = useState<AdminSection>('overview');
   const [menuQuery, setMenuQuery] = useState('');
+  const [expandedGroups, setExpandedGroups] = useState<string[]>(['مرکز مدیریت', 'کاربران و عملیات']);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [verificationQueueCount, setVerificationQueueCount] = useState<number | null>(null);
@@ -92,11 +93,20 @@ export function AdminConsole({ previewMode = false }: { previewMode?: boolean })
   }, [previewMode]);
 
   const filteredNavigation = useMemo(
-    () => navigation.filter(item => item.label.includes(menuQuery.trim())),
+    () => navigation.filter(item => item.label.includes(menuQuery.trim()) || item.description.includes(menuQuery.trim())),
     [menuQuery],
   );
   const activeItem = navigation.find(item => item.id === activeSection) ?? navigation[0];
-  const groups = [...new Set(filteredNavigation.map(item => item.group))];
+  const groups = [...new Set(navigation.map(item => item.group))];
+  const visibleGroups = menuQuery.trim() ? groups.filter(group => filteredNavigation.some(item => item.group === group)) : groups;
+
+  useEffect(() => {
+    setExpandedGroups(current => current.includes(activeItem.group) ? current : [...current, activeItem.group]);
+  }, [activeItem.group]);
+
+  const toggleGroup = (group: string) => {
+    setExpandedGroups(current => current.includes(group) ? current.filter(item => item !== group) : [...current, group]);
+  };
   const selectSection = (section: AdminSection) => {
     setActiveSection(section);
     setMobileMenuOpen(false);
@@ -147,10 +157,21 @@ export function AdminConsole({ previewMode = false }: { previewMode?: boolean })
           <label htmlFor="admin-menu-search" className="mb-2 block text-[11px] font-bold text-slate-500">جستجو در همه بخش‌ها</label>
           <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3"><Search size={16} className="shrink-0 text-slate-400"/><input id="admin-menu-search" value={menuQuery} onChange={event => setMenuQuery(event.target.value)} placeholder="نام بخش..." className="h-10 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-400"/></div>
         </div>
-        <nav aria-label="منوی کامل مدیریت LOGIRAN" className="flex-1 space-y-4 overflow-y-auto px-3 py-3">
-          {groups.map(group => <div key={group}><p className="mb-1.5 px-3 text-[10px] font-black text-slate-400">{group}</p><div className="space-y-0.5">
-            {filteredNavigation.filter(item => item.group === group).map(item => { const Icon = item.icon; const selected = activeSection === item.id; return <button key={item.id} type="button" onClick={() => selectSection(item.id)} aria-current={selected ? 'page' : undefined} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-right text-[13px] transition ${selected ? 'bg-[#EAF3FC] font-black text-[#1265A5]' : 'font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}><Icon size={17}/><span className="flex-1">{item.label}</span>{selected && <ChevronLeft size={15}/>}</button>; })}
-          </div></div>)}
+        <nav aria-label="منوی کامل مدیریت LOGIRAN" className="flex-1 space-y-2 overflow-y-auto px-3 py-3">
+          {visibleGroups.map(group => {
+            const expanded = menuQuery.trim() ? true : expandedGroups.includes(group);
+            const items = filteredNavigation.filter(item => item.group === group);
+            return <section key={group} className="overflow-hidden rounded-xl">
+              <button type="button" onClick={() => toggleGroup(group)} aria-expanded={expanded} className="flex w-full items-center gap-2 rounded-xl px-3 py-3 text-right text-xs font-black text-slate-600 transition hover:bg-slate-50">
+                <span className="flex-1">{group}</span>
+                <span className="text-[10px] font-semibold text-slate-400">{items.length}</span>
+                <ChevronDown size={15} className={`transition-transform ${expanded ? 'rotate-180' : ''}`}/>
+              </button>
+              {expanded && <div className="mb-2 mr-2 space-y-0.5 border-r border-slate-100 pr-2">
+                {items.map(item => { const Icon = item.icon; const selected = activeSection === item.id; return <button key={item.id} type="button" onClick={() => selectSection(item.id)} aria-current={selected ? 'page' : undefined} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-right text-[13px] transition ${selected ? 'bg-[#EAF3FC] font-black text-[#1265A5]' : 'font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}><Icon size={16}/><span className="flex-1">{item.label}</span>{selected && <ChevronLeft size={15}/>}</button>; })}
+              </div>}
+            </section>;
+          })}
           {filteredNavigation.length === 0 && <p className="px-3 py-5 text-sm text-slate-400">بخشی با این نام پیدا نشد.</p>}
         </nav>
         <button type="button" onClick={() => selectSection('profile')} className="flex items-center gap-3 border-t border-slate-100 p-4 text-right hover:bg-slate-50">
