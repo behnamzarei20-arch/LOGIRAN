@@ -1,0 +1,56 @@
+name: Validate isolated admin preview source
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/jekyll-gh-pages.yml"
+      - ".github/workflows/admin-preview-source-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-admin-preview:
+    name: Build isolated admin preview
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout workflow repository
+        uses: actions/checkout@v4
+      - name: Read pinned admin preview source SHA
+        id: source
+        shell: bash
+        run: |
+          SOURCE_SHA="$(sed -n 's/^[[:space:]]*ref: \([0-9a-f]\{40\}\)$/\1/p' .github/workflows/jekyll-gh-pages.yml | tail -n 1)"
+          if [ -z "$SOURCE_SHA" ]; then
+            echo "Could not resolve the pinned admin preview source SHA."
+            exit 1
+          fi
+          echo "sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
+      - name: Checkout pinned admin preview source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.source.outputs.sha }}
+          path: admin-preview-source
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        working-directory: admin-preview-source
+        run: npm install
+      - name: Build isolated admin preview
+        working-directory: admin-preview-source
+        env:
+          VITE_ENABLE_ADMIN_DEMO_DATA: 'true'
+        run: npm run build -- --base=/LOGIRAN/admin-preview/ --outDir "$GITHUB_WORKSPACE/dist/admin-preview"
+      - name: Validate built preview and zero-data source
+        shell: bash
+        run: |
+          test -s dist/admin-preview/index.html
+          grep -q 'assets/' dist/admin-preview/index.html
+          if grep -R -E 'BR-admin-1405|BR-support-1405|BR-review-1405' dist/admin-preview/assets; then
+            echo "Demo credentials must not be present in the isolated preview."
+            exit 1
+          fi
+          echo "Isolated admin preview build completed."
