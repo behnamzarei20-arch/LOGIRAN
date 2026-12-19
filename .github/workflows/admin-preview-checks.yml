@@ -34,7 +34,7 @@ jobs:
       - name: Validate offline distance location catalogue
         run: npm run validate:distance-data
       - name: ESLint changed admin preview files
-        run: npx eslint src/features/admin/demoData.ts src/features/admin/demoMode.ts src/pages/admin/AdminWorkspace.tsx src/pages/admin/IdentityVerificationQueue.tsx src/pages/admin/AdminConsole.tsx src/pages/admin/AdminUserDirectory.tsx src/pages/admin/AdminCargoOperations.tsx src/features/verification/IdentityVerificationForm.tsx src/features/verification/identityVerificationApi.ts src/features/shipments/ShipmentList.tsx src/features/notifications/NotificationCenter.tsx src/features/notifications/useNotifications.ts src/contexts/AuthContext.tsx src/main.tsx
+        run: npx eslint src/features/admin/demoData.ts src/features/admin/demoMode.ts src/pages/admin/AdminWorkspace.tsx src/pages/admin/IdentityVerificationQueue.tsx src/pages/admin/AdminConsole.tsx src/pages/admin/AdminUserDirectory.tsx src/pages/admin/AdminCargoOperations.tsx src/pages/admin/AdminSectionPreview.tsx src/features/verification/IdentityVerificationForm.tsx src/features/verification/identityVerificationApi.ts src/features/shipments/ShipmentList.tsx src/features/notifications/NotificationCenter.tsx src/features/notifications/useNotifications.ts src/contexts/AuthContext.tsx src/main.tsx
       - name: Production build with demo disabled
         run: npm run build
         env:
@@ -147,8 +147,11 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261218100000_logiran_server_authoritative_identity_sla.sql
       - name: Apply admin user directory migration
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261218120000_logiran_admin_user_directory.sql
+      # Apply foundation before the dedicated owner FORCE RLS policy hardening.
       - name: Apply support ticket foundation migration
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261218121000_logiran_support_ticket_foundation.sql
+      - name: Apply support ticket FORCE RLS hardening migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261219100000_logiran_support_ticket_force_rls.sql
       - name: Verify support ticket authorization and read-only grants
         run: psql -v ON_ERROR_STOP=1 -f scripts/sql/verify-logiran-support-tickets-ci.sql
       - name: Verify admin user directory authorization and data minimization

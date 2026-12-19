@@ -88,6 +88,48 @@ BEGIN
      OR NOT (SELECT relforcerowsecurity FROM pg_class WHERE oid = 'public.support_ticket_events'::regclass) THEN
     RAISE EXCEPTION 'FORCE RLS must be enabled on every support ticket table';
   END IF;
+
+  IF NOT has_table_privilege('logiran_owner', 'public.support_tickets', 'SELECT')
+     OR NOT has_table_privilege('logiran_owner', 'public.support_tickets', 'INSERT')
+     OR NOT has_table_privilege('logiran_owner', 'public.support_tickets', 'UPDATE')
+     OR NOT has_table_privilege('logiran_owner', 'public.support_tickets', 'DELETE')
+     OR NOT has_table_privilege('logiran_owner', 'public.support_ticket_messages', 'SELECT')
+     OR NOT has_table_privilege('logiran_owner', 'public.support_ticket_messages', 'INSERT')
+     OR NOT has_table_privilege('logiran_owner', 'public.support_ticket_messages', 'UPDATE')
+     OR NOT has_table_privilege('logiran_owner', 'public.support_ticket_messages', 'DELETE')
+     OR NOT has_table_privilege('logiran_owner', 'public.support_ticket_events', 'SELECT')
+     OR NOT has_table_privilege('logiran_owner', 'public.support_ticket_events', 'INSERT')
+     OR NOT has_table_privilege('logiran_owner', 'public.support_ticket_events', 'UPDATE')
+     OR NOT has_table_privilege('logiran_owner', 'public.support_ticket_events', 'DELETE') THEN
+    RAISE EXCEPTION 'logiran_owner must retain table privileges for audited SECURITY DEFINER operations';
+  END IF;
+
+  IF NOT EXISTS (
+       SELECT 1 FROM pg_catalog.pg_policies
+       WHERE schemaname = 'public'
+         AND tablename = 'support_tickets'
+         AND policyname = 'support_tickets_logiran_owner_access'
+         AND cmd = 'ALL'
+         AND 'logiran_owner' = ANY(roles)
+     )
+     OR NOT EXISTS (
+       SELECT 1 FROM pg_catalog.pg_policies
+       WHERE schemaname = 'public'
+         AND tablename = 'support_ticket_messages'
+         AND policyname = 'support_ticket_messages_logiran_owner_access'
+         AND cmd = 'ALL'
+         AND 'logiran_owner' = ANY(roles)
+     )
+     OR NOT EXISTS (
+       SELECT 1 FROM pg_catalog.pg_policies
+       WHERE schemaname = 'public'
+         AND tablename = 'support_ticket_events'
+         AND policyname = 'support_ticket_events_logiran_owner_access'
+         AND cmd = 'ALL'
+         AND 'logiran_owner' = ANY(roles)
+     ) THEN
+    RAISE EXCEPTION 'Dedicated logiran_owner RLS policies are missing on support ticket tables';
+  END IF;
 END;
 $$;
 
