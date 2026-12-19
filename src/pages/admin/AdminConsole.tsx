@@ -10,6 +10,7 @@ import { IdentityVerificationQueue } from '@/pages/admin/IdentityVerificationQue
 import { AdminUserDirectory } from '@/pages/admin/AdminUserDirectory';
 import { AdminCargoOperations } from '@/pages/admin/AdminCargoOperations';
 import { AdminSectionPreview } from '@/pages/admin/AdminSectionPreview';
+import { AdminManagementPreview } from '@/pages/admin/AdminManagementPreview';
 import { fetchIdentityVerificationQueueSummary } from '@/features/verification/identityVerificationApi';
 
 type AdminSection =
@@ -73,7 +74,7 @@ export function AdminConsole({ previewMode = false }: { previewMode?: boolean })
   const { profile, signOut } = useAuth();
   const [activeSection, setActiveSection] = useState<AdminSection>('overview');
   const [menuQuery, setMenuQuery] = useState('');
-  const [expandedGroups, setExpandedGroups] = useState<string[]>(['مرکز مدیریت', 'کاربران و عملیات']);
+  const [expandedGroup, setExpandedGroup] = useState<string | null>('مرکز مدیریت');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [verificationQueueCount, setVerificationQueueCount] = useState<number | null>(null);
@@ -101,11 +102,11 @@ export function AdminConsole({ previewMode = false }: { previewMode?: boolean })
   const visibleGroups = menuQuery.trim() ? groups.filter(group => filteredNavigation.some(item => item.group === group)) : groups;
 
   useEffect(() => {
-    setExpandedGroups(current => current.includes(activeItem.group) ? current : [...current, activeItem.group]);
+    setExpandedGroup(activeItem.group);
   }, [activeItem.group]);
 
   const toggleGroup = (group: string) => {
-    setExpandedGroups(current => current.includes(group) ? current.filter(item => item !== group) : [...current, group]);
+    setExpandedGroup(current => current === group ? null : group);
   };
   const selectSection = (section: AdminSection) => {
     setActiveSection(section);
@@ -159,7 +160,7 @@ export function AdminConsole({ previewMode = false }: { previewMode?: boolean })
         </div>
         <nav aria-label="منوی کامل مدیریت LOGIRAN" className="flex-1 space-y-2 overflow-y-auto px-3 py-3">
           {visibleGroups.map(group => {
-            const expanded = menuQuery.trim() ? true : expandedGroups.includes(group);
+            const expanded = menuQuery.trim() ? true : expandedGroup === group;
             const items = filteredNavigation.filter(item => item.group === group);
             return <section key={group} className="overflow-hidden rounded-xl">
               <button type="button" onClick={() => toggleGroup(group)} aria-expanded={expanded} className="flex w-full items-center gap-2 rounded-xl px-3 py-3 text-right text-xs font-black text-slate-600 transition hover:bg-slate-50">
@@ -198,7 +199,7 @@ export function AdminConsole({ previewMode = false }: { previewMode?: boolean })
 
         <main className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 xl:px-8 xl:py-7">
           {previewMode && <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-6 text-amber-900">نسخه پیش‌نمایش است؛ داده عملیاتی بارگذاری نمی‌شود و هیچ عملیات مدیریتی انجام نمی‌گیرد.</div>}
-          {previewMode && isStaticPreviewSection ? <AdminSectionPreview section={activeSection as (typeof previewSections)[number]} title={activeItem.label}/> : activeSection === 'overview' ? <div className="space-y-5">
+          {previewMode && activeSection === 'admins' ? <AdminManagementPreview /> : previewMode && isStaticPreviewSection ? <AdminSectionPreview section={activeSection as (typeof previewSections)[number]} title={activeItem.label}/> : activeSection === 'overview' ? <div className="space-y-5">
             <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold text-slate-400">مرکز کنترل LOGIRAN</p><h2 className="mt-1 text-xl font-black text-[#173653]">وضعیت کلی سامانه</h2></div><span className="text-xs text-slate-400">نمای ادمین کل · همه حوزه‌ها</span></div>
             <section className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
               <Metric title="رانندگان فعال" value="—" note="منبع آمار هنوز متصل نشده" icon={Truck} tone="blue"/>
