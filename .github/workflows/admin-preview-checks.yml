@@ -147,6 +147,10 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261218100000_logiran_server_authoritative_identity_sla.sql
       - name: Apply admin user directory migration
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261218120000_logiran_admin_user_directory.sql
+      - name: Apply support ticket foundation migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261218121000_logiran_support_ticket_foundation.sql
+      - name: Verify support ticket authorization and read-only grants
+        run: psql -v ON_ERROR_STOP=1 -f scripts/sql/verify-logiran-support-tickets-ci.sql
       - name: Verify admin user directory authorization and data minimization
         run: psql -v ON_ERROR_STOP=1 -f scripts/sql/verify-logiran-admin-user-directory-ci.sql
       - name: Verify RLS, grants, Auth bridge, cargo lifecycle and identity review
