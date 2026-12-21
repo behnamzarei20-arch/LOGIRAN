@@ -1,4 +1,4 @@
-import { createElement, useEffect, useMemo, useRef, useState } from 'react';
+import { createElement, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
@@ -17,7 +17,11 @@ import { Card, CardBody } from '@/components/ui/Card';
 import { useAuth } from '@/contexts/AuthContext';
 import { iranLocations } from '@/data/iranLocations';
 import { iranDistanceLocations } from '@/data/iranDistanceLocations';
-import { readDemoVerificationStatus, writeDemoVerificationStatus, type IdentityVerificationStatus } from '@/features/verification/verificationStatus';
+import type { IdentityVerificationStatus } from '@/features/verification/verificationStatus';
+import { ShipmentList } from '@/features/shipments/ShipmentList';
+import { NotificationCenter } from '@/features/notifications/NotificationCenter';
+import { useNotifications } from '@/features/notifications/useNotifications';
+import { supabase } from '@/lib/supabase';
 
 // Web/PWA and iOS WebView use browser history; Android uses the native Back event.
 const shouldUseBrowserHistory = () => !Capacitor.isNativePlatform() || Capacitor.getPlatform() === 'ios';
@@ -25,7 +29,7 @@ const shouldUseBrowserHistory = () => !Capacitor.isNativePlatform() || Capacitor
 type Page =
   | 'home' | 'search' | 'nearby' | 'calls' | 'profile' | 'features' | 'account' | 'vehicle' | 'vehicle-dashboard' | 'vehicle-select'
   | 'wallet' | 'transactions' | 'support' | 'rules' | 'notifications' | 'display'
-  | 'cargo-detail' | 'publisher-loads' | 'destination-loads' | 'vehicle-loader' | 'trailer-select' | 'jooft-usage' | 'jooft-feature' | 'tak-usage' | 'tak-feature' | 'komionet-usage' | 'komionet-feature' | 'van-usage' | 'van-feature' | 'flatbed-size' | 'report' | 'offers' | 'verification' | 'verification-intro' | 'shipment' | 'origin-select' | 'destination-select' | 'nearby-destination-select' | 'nearby-results' | 'destination-all' | 'frequent-route' | 'contact-report' | 'offer-detail';
+  | 'cargo-detail' | 'publisher-loads' | 'destination-loads' | 'vehicle-loader' | 'trailer-select' | 'jooft-usage' | 'jooft-feature' | 'tak-usage' | 'tak-feature' | 'komionet-usage' | 'komionet-feature' | 'van-usage' | 'van-feature' | 'flatbed-size' | 'report' | 'offers' | 'verification' | 'verification-intro' | 'shipment' | 'origin-select' | 'destination-select' | 'nearby-destination-select' | 'nearby-results' | 'destination-all' | 'frequent-route' | 'contact-report' | 'offer-detail' | 'shipments';
 
 type LoadStatus = 'open' | 'reserved' | 'delivered';
 type Load = {
@@ -40,37 +44,25 @@ type Load = {
 type GeoPoint = { lat:number; lon:number };
 type VehicleForm = { type:string; usage:string; feature:string; plate:string; model:string; year:string };
 
-const demoPublishedAt = Date.now();
-const seedLoads: Load[] = [
-  { id:'l1', title:'بار خشک تهران به مشهد', from:'تهران', to:'مشهد', type:'بار خشک', vehicle:'تریلی', weight:18000, price:24500000, pickup:'امروز، ۱۴:۳۰', delivery:'فردا، ۱۰:۰۰', status:'open', distance:18, routeDistance:900, description:'بار خشک بسته‌بندی‌شده؛ بارگیری در محل اعلام‌شده و تحویل طبق زمان‌بندی.', phone:'09120000001', publishedAt:demoPublishedAt - 8 * 60_000, isUrgent:true, publisherType:'باربری', publisherRating:4.8, rubari:true },
-  { id:'l2', title:'مواد غذایی کرج به اصفهان', from:'کرج', to:'اصفهان', type:'مواد غذایی', vehicle:'کامیون', weight:9000, price:12800000, pickup:'فردا، ۰۸:۰۰', delivery:'فردا، ۲۰:۰۰', status:'open', distance:42, routeDistance:445, description:'مواد غذایی بسته‌بندی‌شده؛ نیازمند حمل مناسب و تحویل در بازه تعیین‌شده.', phone:'09120000002', publishedAt:demoPublishedAt - 22 * 60_000, publisherType:'کاربر جدید', freeCall:true },
-  { id:'l3', title:'کالای تجاری تبریز به تهران', from:'تبریز', to:'تهران', type:'کالای تجاری', vehicle:'خاور', weight:4500, price:8600000, pickup:'فردا، ۱۱:۳۰', delivery:'پس‌فردا، ۰۹:۰۰', status:'open', distance:76, routeDistance:630, description:'کالای تجاری بسته‌بندی‌شده؛ جزئیات محموله هنگام هماهنگی حمل اعلام می‌شود.', phone:'09120000003', publishedAt:demoPublishedAt - 95 * 60_000, isUrgent:true, publisherType:'باربری', publisherRating:4.5 },
-  { id:'l4', title:'مصالح ساختمانی قم به تهران', from:'قم', to:'تهران', type:'ساختمانی', vehicle:'تریلی', weight:22000, price:16400000, pickup:'شنبه، ۰۷:۰۰', delivery:'شنبه، ۱۳:۰۰', status:'reserved', distance:96, routeDistance:148, description:'مصالح ساختمانی بسته‌بندی‌شده؛ هماهنگی بارگیری و تحویل طبق برنامه حمل.', phone:'09120000004', publishedAt:demoPublishedAt - 3 * 60 * 60_000, publisherType:'کاربر' },
-  { id:'l5', title:'بار کشاورزی رشت به قزوین', from:'رشت', to:'قزوین', type:'کشاورزی', vehicle:'کامیون', weight:7500, price:9700000, pickup:'شنبه، ۰۹:۰۰', delivery:'شنبه، ۱۶:۰۰', status:'open', distance:118, routeDistance:175, description:'بار کشاورزی بسته‌بندی‌شده؛ شرایط حمل و زمان تحویل هنگام هماهنگی اعلام می‌شود.', phone:'09120000005', publishedAt:demoPublishedAt - 18 * 60_000, isUrgent:true, rubari:true, freeCall:true },
-  { id:'l6', title:'تره بار شهر صنعتی البرز به قائمشهر', from:'شهر صنعتی البرز', to:'قائمشهر', type:'تره بار', vehicle:'کامیون', weight:2000, price:10000000, pickup:'امروز، ۱۰:۰۰', delivery:'امروز، ۱۸:۰۰', status:'open', distance:240, routeDistance:320, description:'نمونه بار برای نمایش ساختار کارت؛ مبدأ شهر صنعتی البرز از استان قزوین و مقصد قائمشهر از استان مازندران.', phone:'09120000006', publishedAt:demoPublishedAt - 2 * 60 * 60_000, publisherType:'باربری', publisherRating:4.7 },
-];
-const searchOnlyLoads: Load[] = [
-  { id:'s1', title:'بار خشک تهران به شیراز', from:'تهران', to:'شیراز', type:'بار خشک', vehicle:'تریلی', weight:17000, price:19800000, pickup:'امروز، ۱۵:۰۰', delivery:'فردا، ۱۱:۰۰', status:'open', distance:35, routeDistance:930, description:'بار خشک بسته‌بندی‌شده؛ بارگیری و تحویل طبق زمان‌بندی.', phone:'09121110001' },
-  { id:'s2', title:'مواد غذایی مشهد به تهران', from:'مشهد', to:'تهران', type:'مواد غذایی', vehicle:'کامیون', weight:10000, price:14200000, pickup:'فردا، ۰۷:۳۰', delivery:'فردا، ۲۱:۰۰', status:'open', distance:48, routeDistance:900, description:'مواد غذایی بسته‌بندی‌شده؛ نیازمند حمل مناسب.', phone:'09121110002' },
-  { id:'s3', title:'بار تجاری اصفهان به تبریز', from:'اصفهان', to:'تبریز', type:'کالای تجاری', vehicle:'خاور', weight:5200, price:9200000, pickup:'فردا، ۱۰:۰۰', delivery:'پس‌فردا، ۰۸:۳۰', status:'open', distance:62, routeDistance:1040, description:'کالای تجاری بسته‌بندی‌شده.', phone:'09121110003' },
-  { id:'s4', title:'مصالح ساختمانی کرج به قم', from:'کرج', to:'قم', type:'ساختمانی', vehicle:'تریلی', weight:21000, price:15100000, pickup:'شنبه، ۰۶:۳۰', delivery:'شنبه، ۱۳:۳۰', status:'open', distance:74, routeDistance:165, description:'مصالح ساختمانی بسته‌بندی‌شده.', phone:'09121110004' },
-  { id:'s5', title:'بار کشاورزی رشت به تهران', from:'رشت', to:'تهران', type:'کشاورزی', vehicle:'کامیون', weight:7800, price:10800000, pickup:'شنبه، ۰۹:۳۰', delivery:'شنبه، ۱۷:۰۰', status:'open', distance:88, routeDistance:330, description:'بار کشاورزی بسته‌بندی‌شده.', phone:'09121110005' },
-  { id:'s6', title:'تره بار اهواز به اصفهان', from:'اهواز', to:'اصفهان', type:'تره بار', vehicle:'کامیون', weight:12000, price:17600000, pickup:'یکشنبه، ۰۸:۰۰', delivery:'یکشنبه، ۲۰:۰۰', status:'open', distance:102, routeDistance:540, description:'تره بار با نیاز به حمل مناسب.', phone:'09121110006' },
-  { id:'s7', title:'بار صنعتی قزوین به مشهد', from:'قزوین', to:'مشهد', type:'بار صنعتی', vehicle:'تریلی', weight:19500, price:22400000, pickup:'یکشنبه، ۰۷:۰۰', delivery:'دوشنبه، ۱۰:۰۰', status:'open', distance:116, routeDistance:1070, description:'بار صنعتی بسته‌بندی‌شده.', phone:'09121110007' },
-  { id:'s8', title:'لوازم خانگی تهران به رشت', from:'تهران', to:'رشت', type:'لوازم خانگی', vehicle:'کامیون', weight:6800, price:11900000, pickup:'دوشنبه، ۰۹:۰۰', delivery:'دوشنبه، ۱۷:۳۰', status:'open', distance:128, routeDistance:330, description:'لوازم خانگی بسته‌بندی‌شده.', phone:'09121110008' },
-  { id:'s9', title:'بار بسته‌بندی شیراز به بندرعباس', from:'شیراز', to:'بندرعباس', type:'بار بسته‌بندی', vehicle:'تریلی', weight:16000, price:18700000, pickup:'دوشنبه، ۱۳:۰۰', delivery:'سه‌شنبه، ۰۹:۰۰', status:'open', distance:140, routeDistance:585, description:'بار بسته‌بندی‌شده برای حمل جاده‌ای.', phone:'09121110009' },
-  { id:'s10', title:'محصولات کشاورزی ساری به تهران', from:'ساری', to:'تهران', type:'کشاورزی', vehicle:'کامیون', weight:7300, price:10100000, pickup:'سه‌شنبه، ۰۸:۳۰', delivery:'سه‌شنبه، ۱۵:۳۰', status:'open', distance:155, routeDistance:270, description:'محصولات کشاورزی بسته‌بندی‌شده.', phone:'09121110010' },
-];
-
-const notificationItems = [
-  { id:'new-load-tehran-mashhad', message:'بار جدید در مسیر تهران به مشهد ثبت شد.', date:'امروز' },
-  { id:'offer-pending-review', message:'پیشنهاد آزمایشی شما در انتظار بررسی است.', date:'دیروز' },
-  { id:'account-saved', message:'اطلاعات حساب شما با موفقیت ذخیره شد.', date:'دیروز' },
-];
-
-
 const money = (v:number) => new Intl.NumberFormat('fa-IR').format(v);
 const fa = (v:string|number) => String(v).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+const cargoRowToLoad = (row:any):Load => {
+  const vehicleLabels:Record<string,string>={trailer:'تریلی',truck_heavy:'کامیون',truck_medium:'تک',truck_light:'خاور',pickup:'نیسان و وانت',van:'نیسان و وانت',any:'همه خودروهای مجاز'};
+  const typeLabels:Record<string,string>={general:'عمومی',construction:'ساختمانی',food:'مواد غذایی',industrial:'صنعتی',agricultural:'کشاورزی',hazardous:'خطرناک',refrigerated:'یخچالی',vehicles:'خودرو',other:'سایر'};
+  const priceMode=row.price_mode==='تنی'?'تنی':'سرویسی';
+  const status:LoadStatus=row.status==='open'?'open':row.status==='assigned'?'reserved':'delivered';
+  return {
+    id:String(row.id),title:String(row.title||''),from:String(row.origin_city||''),to:String(row.destination_city||''),
+    type:typeLabels[String(row.cargo_type)]||'سایر',vehicle:vehicleLabels[String(row.required_vehicle_type)]||'خودروی مجاز',
+    weight:Number(row.weight_kg||0),price:Number(priceMode==='تنی'?row.price_per_ton_toman:row.price_toman)||0,
+    pickup:String(row.pickup_note||row.pickup_date||'با هماهنگی'),delivery:String(row.delivery_date||'با هماهنگی'),
+    status,distance:0,routeDistance:Number(row.road_distance_km||0),description:String(row.description||''),phone:'',
+    publishedAt:Date.parse(String(row.created_at))||Date.now(),isUrgent:Boolean(row.is_urgent),isNew:false,
+    publisherType:'صاحب کالا',rubari:row.load_mode==='روباری',barbari:row.load_mode==='دربستی',
+    freeCall:false,priceIndex:0,priceMode,acceptOffers:Boolean(row.accept_offers)
+  };
+};
+
 const loadPublishedTimestamp = (load:Load) => {
   if (typeof load.publishedAt === 'number') return load.publishedAt;
   if (typeof load.publishedAt === 'string') {
@@ -272,40 +264,28 @@ function FacelessAvatar({ className = 'h-16 w-16' }: { className?: string }) {
 
 export function MainApp() {
   const { profile, session, signOut } = useAuth();
+  const { notifications: notificationItems, unreadCount: unreadNotifications, loading: notificationsLoading, error: notificationsError, refresh: refreshNotifications, markRead: markNotificationRead } = useNotifications();
   // A full browser refresh always starts at the home page, regardless of the current section or URL hash.
   const [page, setPage] = useState<Page>('home');
+  useEffect(() => { if (page === 'notifications') void refreshNotifications(); }, [page, refreshNotifications]);
   // Keep the selected main tab independently from the leaf page. Nested pages
   // (for example cargo-detail opened from Calls) must not activate Home.
   const [activeMainSection, setActiveMainSection] = useState<Page>('home');
   const pageRef = useRef<Page>('home');
   pageRef.current = page;
   const pageHistoryRef = useRef<Page[]>(['home']);
-  const refreshLoadCards = () => {
-    try {
-      const parsed = JSON.parse(window.localStorage.getItem('logiran-owner-loads-v1') || '[]');
-      if (!Array.isArray(parsed)) return false;
-      const ownerLoads = parsed.filter((load: any) => load && typeof load.id === 'string' && load.id.startsWith('owner-'));
-      setLoads(current => [...current.filter(load => !load.id.startsWith('owner-')), ...ownerLoads]);
-      return true;
-    } catch {
-      return false;
-    }
-  };
-  const demoPublicationAges = [3, 15, 30, 60, 120, 180, 240, 15, 30, 60, 120, 180, 240, 5, 45, 90];
-  const demoPriceIndexes = [72, 64, 83, 51, 76, 69, 58, 81, 62, 74, 68, 55, 77, 60, 88, 71];
-  const [loads, setLoads] = useState<Load[]>(() => {
-    const demo = [...seedLoads, ...searchOnlyLoads].map((load, index) => ({
-      ...load,
-      publishedAt: load.publishedAt ?? Date.now() - demoPublicationAges[index % demoPublicationAges.length] * 60_000,
-      priceIndex: load.priceIndex ?? demoPriceIndexes[index % demoPriceIndexes.length],
-      acceptOffers: load.acceptOffers ?? true,
-    }));
-    try {
-      const ownerLoads = JSON.parse(window.localStorage.getItem('logiran-owner-loads-v1') || '[]');
-      if (!Array.isArray(ownerLoads)) return demo;
-      return [...demo, ...ownerLoads.filter((load: any) => load && typeof load.id === 'string' && load.id.startsWith('owner-'))];
-    } catch { return demo; }
-  });
+  const refreshLoadCards = useCallback(async (): Promise<boolean> => {
+    const {data,error}=await supabase.from('cargo')
+      .select('id,title,description,origin_city,destination_city,cargo_type,weight_kg,required_vehicle_type,pickup_date,delivery_date,price_toman,price_per_ton_toman,price_mode,load_mode,accept_offers,is_urgent,road_distance_km,created_at')
+      .eq('status','open')
+      .order('created_at',{ascending:false})
+      .limit(500);
+    if(error){console.error('Cargo search refresh failed:',error);return false;}
+    setLoads((data||[]).map(cargoRowToLoad));
+    return true;
+  }, []);
+  // Results are intentionally empty until the user explicitly searches or refreshes them.
+  const [loads, setLoads] = useState<Load[]>([]);
 
   const isFirstNewUserAnnouncement = (load:Load) => {
     if (load.publisherType !== 'کاربر جدید') return false;
@@ -341,13 +321,6 @@ export function MainApp() {
   const [nearbyLocationStatus, setNearbyLocationStatus] = useState<'idle'|'locating'|'ready'|'denied'>('idle');
   const [toast, setToast] = useState('');
   const [showPageHelp, setShowPageHelp] = useState(false);
-  const [readNotificationIds, setReadNotificationIds] = useState<string[]>(() => {
-    try {
-      const saved = JSON.parse(window.localStorage.getItem('bbberah-read-notification-ids-v1') || '[]');
-      return Array.isArray(saved) ? saved.filter((id:any) => typeof id === 'string') : [];
-    } catch { return []; }
-  });
-  const unreadNotifications = notificationItems.filter(item => !readNotificationIds.includes(item.id)).length;
   const [displayMode, setDisplayMode] = useState<'day'|'night'|'auto'>(() => {
     const saved = window.localStorage.getItem('bbberah-display-mode');
     return saved === 'day' || saved === 'night' || saved === 'auto' ? saved : 'auto';
@@ -358,7 +331,6 @@ export function MainApp() {
   });
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [systemDark, setSystemDark] = useState<boolean>(() => window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false);
-  const [smsNotificationsEnabled, setSmsNotificationsEnabled] = useState<boolean>(() => window.localStorage.getItem('bbberah-sms-notifications-enabled') !== 'false');
   const themePressTimer = useRef<number | null>(null);
   const themeLongPressTriggered = useRef(false);
   const [offerPrice, setOfferPrice] = useState('');
@@ -408,12 +380,29 @@ const [walletTransactions] = useState<Array<{id:string; type:'increase'|'decreas
   } catch { return []; }
 });
 const [selectedSubscriptionPlan, setSelectedSubscriptionPlan] = useState<'monthly'|'two-month'|'three-month'>('monthly');
-const [identityStatus, setIdentityStatus] = useState<IdentityVerificationStatus>(() => readDemoVerificationStatus(profile?.id));
+const [identityStatus, setIdentityStatus] = useState<IdentityVerificationStatus>('unverified');
 const identityVerified = identityStatus === 'verified';
 const identityPending = identityStatus === 'pending';
 const identityRejected = identityStatus === 'needs_correction' || identityStatus === 'rejected';
 const [showIdentityGate, setShowIdentityGate] = useState(false);
-useEffect(() => { writeDemoVerificationStatus(profile?.id, identityStatus); }, [profile?.id, identityStatus]);
+useEffect(() => {
+  if (!profile?.id) { setIdentityStatus('unverified'); return; }
+  let active = true;
+  void supabase.from('identity_verification_submissions')
+    .select('status')
+    .eq('user_id', profile.id)
+    .eq('user_role', 'driver')
+    .order('submitted_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+    .then(({ data, error }) => {
+      if (!active) return;
+      if (error) { console.error('Identity verification status load failed:', error); setIdentityStatus('unverified'); return; }
+      const status = data?.status;
+      setIdentityStatus(status === 'pending' || status === 'needs_correction' || status === 'verified' || status === 'rejected' ? status : 'unverified');
+    });
+  return () => { active = false; };
+}, [profile?.id]);
 const [reportedLoadIds, setReportedLoadIds] = useState<string[]>(() => { try { const v=JSON.parse(window.localStorage.getItem('bbberah_reported_load_ids_v1') || '[]'); return Array.isArray(v) ? v.filter((x:any)=>typeof x==='string') : []; } catch { return []; } });
 const [shipmentHistory, setShipmentHistory] = useState<Array<{loadId:string; outcome:'carried'|'withdrawn'; commission:number; scoreChange:number; at:number}>>(() => {
   try {
@@ -438,13 +427,19 @@ const [contactHistory, setContactHistory] = useState<Array<{loadId:string; statu
   const [confirmAction, setConfirmAction] = useState<null | 'cancel-offer'>(null);
   const [termsAccepted, setTermsAccepted] = useState(() => window.localStorage.getItem('bbberah_terms_accepted_v1') === '1');
   const [offerSuccess, setOfferSuccess] = useState(false);
-  const [myOffers, setMyOffers] = useState<Array<{loadId:string; price:number; at:number; status:'pending'|'accepted'|'rejected'}>>(() => {
-    try {
-      const v=JSON.parse(window.localStorage.getItem('bbberah_my_offers_v1') || '[]');
-      return Array.isArray(v) ? v.map((x:any) => ({...x, status:x?.status==='accepted'||x?.status==='rejected' ? x.status : 'pending'})) : [];
-    } catch { return []; }
-  });
-  useEffect(() => { window.localStorage.setItem('bbberah_my_offers_v1', JSON.stringify(myOffers)); }, [myOffers]);
+  const [myOffers, setMyOffers] = useState<Array<{loadId:string; price:number; at:number; status:'pending'|'accepted'|'rejected'}>>([]);
+  useEffect(() => {
+    if(!profile?.id){setMyOffers([]);return;}
+    let active=true;
+    void supabase.from('offers').select('cargo_id,offered_price_toman,status,created_at')
+      .eq('driver_id',profile.id).order('created_at',{ascending:false})
+      .then(({data,error})=>{
+        if(!active)return;
+        if(error){console.error('Driver offers load failed:',error);return;}
+        setMyOffers((data||[]).map(row=>({loadId:String(row.cargo_id),price:Number(row.offered_price_toman)||0,at:Date.parse(String(row.created_at))||Date.now(),status:row.status==='accepted'?'accepted':row.status==='rejected'?'rejected':'pending'})));
+      });
+    return()=>{active=false;};
+  },[profile?.id]);
   useEffect(() => {
     window.localStorage.setItem('bbberah_terms_accepted_v1', termsAccepted ? '1' : '0');
   }, [termsAccepted]);
@@ -512,6 +507,7 @@ useEffect(() => { window.localStorage.setItem('bbberah_contact_history_v2', JSON
       document.documentElement.style.overscrollBehavior = prevHtmlOverscroll;
     };
   }, [offerOpen]);
+  const [vehicleCapacityTon,setVehicleCapacityTon] = useState('');
   const [vehicleForm, setVehicleForm] = useState<VehicleForm>(() => {
     try {
       const saved = window.localStorage.getItem('bbberah_vehicle_v1');
@@ -588,8 +584,6 @@ useEffect(() => { window.localStorage.setItem('bbberah_contact_history_v2', JSON
     media.addEventListener?.('change', update);
     return () => media.removeEventListener?.('change', update);
   }, []);
-  useEffect(() => { window.localStorage.setItem('bbberah-sms-notifications-enabled', smsNotificationsEnabled ? 'true' : 'false'); }, [smsNotificationsEnabled]);
-  useEffect(() => { window.localStorage.setItem('bbberah-read-notification-ids-v1', JSON.stringify(readNotificationIds)); }, [readNotificationIds]);
   const startThemePress = () => {
     themeLongPressTriggered.current = false;
     if (themePressTimer.current !== null) window.clearTimeout(themePressTimer.current);
@@ -929,7 +923,7 @@ useEffect(() => { window.localStorage.setItem('bbberah_contact_history_v2', JSON
     home:'لوجیران', search:'جستجوی بار', nearby:'اطراف من', calls:'تماس‌های من', profile:'پروفایل', features:'امکانات',
     account:'اطلاعات حساب', verification:'احراز هویت', 'verification-intro':'چرا احراز هویت ضروری است؟', vehicle:'خودروی من', 'vehicle-dashboard':'خودروی من', 'vehicle-select':'نوع خودرو', wallet:'اشتراک', transactions:'تراکنش‌ها',
     support:'پشتیبانی', rules:'قوانین و مقررات', notifications:'اعلان‌ها', display:'تنظیمات ظاهری', 'cargo-detail':'جزئیات بار', 'publisher-loads':'بارهای دیگر این اعلام‌کننده', 'destination-loads':'بارهای مقصد',
-offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد', 'vehicle-loader':'ویژگی کاربری', 'trailer-select':'نوع کاربری را انتخاب کنید', 'jooft-usage':'نوع کاربری خودرو خود را انتخاب کنید', 'jooft-feature':'ویژگی کاربری', 'tak-usage':'نوع کاربری خودرو خود را انتخاب کنید', 'tak-feature':'ویژگی کاربری', 'komionet-usage':'نوع بارگیر خود را انتخاب کنید', 'komionet-feature':'ویژگی بارگیر خود را انتخاب کنید', 'van-usage':'نوع کاربری خود را انتخاب کنید', 'van-feature':'ویژگی بارگیر خود را انتخاب کنید', 'flatbed-size':'ویژگی کاربری', report:'گزارش تخلف', shipment:'سفر جاری', 'origin-select':'انتخاب مبدأ', 'destination-select':'انتخاب مقصد', 'destination-all':'انتخاب شهر مقصد', 'frequent-route':'بارهای مسیر', 'contact-report':'نتیجه تماس', 'nearby-destination-select':'انتخاب مقصد', 'nearby-results':'اطراف من'
+offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد', 'vehicle-loader':'ویژگی کاربری', 'trailer-select':'نوع کاربری را انتخاب کنید', 'jooft-usage':'نوع کاربری خودرو خود را انتخاب کنید', 'jooft-feature':'ویژگی کاربری', 'tak-usage':'نوع کاربری خودرو خود را انتخاب کنید', 'tak-feature':'ویژگی کاربری', 'komionet-usage':'نوع بارگیر خود را انتخاب کنید', 'komionet-feature':'ویژگی بارگیر خود را انتخاب کنید', 'van-usage':'نوع کاربری خود را انتخاب کنید', 'van-feature':'ویژگی بارگیر خود را انتخاب کنید', 'flatbed-size':'ویژگی کاربری', report:'گزارش تخلف', shipment:'سفر جاری', shipments:'سفرهای من', 'origin-select':'انتخاب مبدأ', 'destination-select':'انتخاب مقصد', 'destination-all':'انتخاب شهر مقصد', 'frequent-route':'بارهای مسیر', 'contact-report':'نتیجه تماس', 'nearby-destination-select':'انتخاب مقصد', 'nearby-results':'اطراف من'
   };
 
   const openOfferDetail = (loadId:string) => { setOfferDetailLoadId(loadId); go('offer-detail'); };
@@ -969,20 +963,33 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
     setOfferPrice(String(nextPrice));
   };
 
-  const submitOffer = () => {
+  const submitOffer = async () => {
     if (actionBusy) return;
     const n = Number(offerPrice.replace(/,/g,''));
     if (!termsAccepted) return notify('ابتدا قوانین و مقررات لوجیران را مطالعه و تأیید کنید.');
-    if (!session) return notify('برای ثبت پیشنهاد ابتدا به لوجیران متصل شوید.');
-    if (!Number.isFinite(n) || n < 0) return notify('مبلغ پیشنهاد نامعتبر است.');
-    setActionBusy(true);
-    setTimeout(()=>setActionBusy(false),500);
-    if (selected && myOffers.some(o => o.loadId === selected.id)) {
+    if (!session || !profile?.id) return notify('برای ثبت پیشنهاد ابتدا وارد حساب شوید.');
+    if (!selected) return notify('بار انتخاب‌شده معتبر نیست.');
+    if (!Number.isFinite(n) || n <= 0) return notify('مبلغ پیشنهاد نامعتبر است.');
+    if (myOffers.some(o => o.loadId === selected.id)) {
       setOfferOpen(false); setOfferDragY(0);
       return notify('برای این بار قبلاً پیشنهاد ارسال شده است. امکان ارسال یا ویرایش دوباره وجود ندارد.');
     }
-    if (selected) setMyOffers(prev => [...prev, { loadId: selected.id, price: n, at: Date.now(), status:'pending' }]);
-    setOfferOpen(false); setOfferDragY(0); setOfferSuccess(true); notify('پیشنهاد شما با موفقیت ارسال شد.');
+    setActionBusy(true);
+    try {
+      const { error } = await supabase.rpc('create_offer', {
+        p_cargo_id: selected.id,
+        p_offered_price_toman: n,
+        p_message: null,
+        p_idempotency_key: crypto.randomUUID(),
+      });
+      if (error) { notify(error.message || 'ثبت پیشنهاد انجام نشد.'); return; }
+      setMyOffers(prev => [...prev, { loadId: selected.id, price: n, at: Date.now(), status:'pending' }]);
+      setOfferOpen(false); setOfferDragY(0); setOfferSuccess(true); notify('پیشنهاد شما در سامانه ثبت شد.');
+    } catch {
+      notify('ارتباط با سامانه برای ثبت پیشنهاد برقرار نشد.');
+    } finally {
+      setActionBusy(false);
+    }
   };
 
 
@@ -1025,6 +1032,7 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
     const wideItems = [
       { title:'احراز هویت', icon:ShieldCheck, action:()=>go('account'), tone:'text-[#176B55]' },
       { title:'خودروی من', icon:CarFront, action:()=>go('vehicle-dashboard'), tone:'text-[#D97706]' },
+      { title:'سفرهای من', icon:Truck, action:()=>go('shipments'), tone:'text-[#1769AA]' },
       { title:'اشتراک', icon:Award, action:()=>go('wallet'), tone:'text-[#D97706]' },
     ];
     const compactItems = [
@@ -1041,7 +1049,7 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
     const renderMenuCard = (item: typeof wideItems[number] | typeof compactItems[number], compact=false) => {
       const Icon=item.icon;
       const isWide = !compact;
-      const status = item.title === 'احراز هویت' ? identityLabel : item.title === 'خودروی من' ? (vehicleSaved ? 'ثبت شده' : 'ثبت نشده') : item.title === 'اشتراک' ? 'خرید بسته' : '';
+      const status = item.title === 'احراز هویت' ? identityLabel : item.title === 'خودروی من' ? (vehicleSaved ? 'ثبت شده' : 'ثبت نشده') : item.title === 'سفرهای من' ? 'پیگیری وضعیت حمل' : item.title === 'اشتراک' ? 'خرید بسته' : '';
       const statusTone = item.title === 'احراز هویت' ? identityTone : item.title === 'خودروی من' ? (vehicleSaved ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-gray-200 bg-gray-100 text-gray-600') : item.title === 'اشتراک' ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-blue-100 bg-blue-50 text-blue-700';
       return <button key={item.title} type="button" onClick={item.action} className={`flex h-[72px] min-h-[72px] w-full min-w-0 items-center rounded-xl border border-[#D9E2EC] bg-white px-3 text-[#032E5C] shadow-sm transition-colors hover:border-[#032E5C]/35 hover:bg-[#F7F9FC] active:scale-[0.99] ${isWide ? 'justify-between text-right' : 'justify-center gap-2 text-center'} text-[18px]`}>
         {isWide ? <>
@@ -1157,7 +1165,7 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
         notify('وضعیت تماس به «توافق نکردیم» تغییر کرد.');
       }
     };
-    const runHomeSearch = () => {
+    const runHomeSearch = async () => {
       const allDestinationsMode = destinationText === 'همه شهرها' || destination === '__all__';
       if (!originText || (!destinationText && !allDestinationsMode)) {
         notify('لطفاً مبدأ و مقصد را انتخاب کنید.');
@@ -1180,7 +1188,7 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
           '#search-results'
         );
       }
-      if (!refreshLoadCards()) return notify('به‌روزرسانی فهرست بارها انجام نشد. دوباره تلاش کنید.');
+      if (!(await refreshLoadCards())) return notify('به‌روزرسانی فهرست بارها انجام نشد. دوباره تلاش کنید.');
       setSearchSubmitted(true);
       window.scrollTo({top:0,behavior:'auto'});
     };
@@ -1322,7 +1330,7 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
   };
 
   const SearchPage = () => {
-    const runSearch = () => {
+    const runSearch = async () => {
       const allDestinationsMode = destinationText === 'همه شهرها';
       if (!originText || (!destinationText && !allDestinationsMode)) return notify('لطفاً مبدأ/مقصد را انتخاب کن.');
       if (!origin) setOrigin(originText);
@@ -1330,7 +1338,7 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
       // Mark this search entry as results without creating a duplicate Home-like step.
       // Back from results returns directly to the previous app page.
       if (shouldUseBrowserHistory()) window.history.replaceState({ bbberahPage: 'search', bbberahGuard: true, bbberahSearchResults: true }, '', '#search-results');
-      if (!refreshLoadCards()) return notify('به‌روزرسانی فهرست بارها انجام نشد. دوباره تلاش کنید.');
+      if (!(await refreshLoadCards())) return notify('به‌روزرسانی فهرست بارها انجام نشد. دوباره تلاش کنید.');
       setSearchSubmitted(true);
     };
     const clearAll = () => {
@@ -2088,23 +2096,13 @@ const ProfilePage = () => <div className="space-y-3">
           })}
       </section>
     </div>;
-    if (page==='notifications') return <div className="space-y-4">
-      <Card><CardBody className="px-3 py-2.5 flex items-center justify-between gap-3">
-        <b className="text-sm">دریافت پیامک</b>
-        <button type="button" role="switch" aria-checked={smsNotificationsEnabled} onClick={()=>setSmsNotificationsEnabled(v=>!v)} className={`relative w-11 h-6 shrink-0 rounded-full transition-colors ${smsNotificationsEnabled?'bg-emerald-600':'bg-gray-300'}`} aria-label="فعال یا غیرفعال‌کردن دریافت پیامک">
-          <span className={`absolute top-1 w-4 h-4 rounded-full bg-white shadow transition-transform ${smsNotificationsEnabled?'right-1':'right-6'}`}/>
-        </button>
-      </CardBody></Card>
-      <div className="space-y-3">{notificationItems.map(item=>{
-        const isRead = readNotificationIds.includes(item.id);
-        return <Card key={item.id}><CardBody className={`p-0 overflow-hidden border rounded-lg ${isRead?'border-gray-100 bg-white':'border-orange-200 bg-orange-50'}`}>
-          <button type="button" onClick={()=>setReadNotificationIds(current=>current.includes(item.id)?current:[...current,item.id])} className={`w-full p-4 flex gap-3 text-right transition-colors ${isRead?'bg-white':'bg-orange-50'}`}>
-            <Bell className={`w-5 h-5 shrink-0 mt-0.5 ${isRead?'text-gray-400':'text-orange-600'}`}/>
-            <span className="min-w-0 flex-1"><b className="block text-sm">{item.message}</b><span className="block text-[11px] text-gray-400 mt-1">{item.date}</span><span className={`block text-[10px] font-bold mt-1 ${isRead?'text-gray-500':'text-orange-700'}`}>{isRead?'خوانده‌شده':'خوانده‌نشده'}</span></span>
-          </button>
-        </CardBody></Card>;
-      })}</div>
-    </div>;
+    if (page==='notifications') return <NotificationCenter
+      notifications={notificationItems}
+      loading={notificationsLoading}
+      error={notificationsError}
+      onRefresh={refreshNotifications}
+      onMarkRead={markNotificationRead}
+    />;
     if (page==='offers') return <div className="space-y-3">
       {myOffers.length===0 ? <Card><CardBody className="p-4"><Empty title="هنوز پیشنهادی ارسال نشده" text="پیشنهادهای شما برای هر بار بعد از ارسال، جداگانه اینجا نمایش داده می‌شود."/></CardBody></Card> :
         [...myOffers].sort((a,b)=>b.at-a.at).map(offer=>{
@@ -2119,6 +2117,7 @@ const ProfilePage = () => <div className="space-y-3">
           </button>;
         })}
     </div>;
+    if (page==='shipments') return <ShipmentList role="driver"/>;
     if (page==='shipment') return <div className="space-y-4">
       {agreedFollowupLoadId ? (() => {
         const followupLoad = loads.find(l=>l.id===agreedFollowupLoadId);
@@ -2369,13 +2368,25 @@ const ProfilePage = () => <div className="space-y-3">
               <input ref={el=>{plateInputRefs.current.iran=el;}} type="tel" inputMode="numeric" enterKeyHint="done" autoComplete="off" aria-label="کد ایران" tabIndex={plateEntryOpen && plateField==='iran'?0:-1} value={plateParts[3] || ''} onFocus={()=>{setPlateField('iran');setPlateEntryOpen(true);}} onChange={e=>handlePlateNumericChange('iran',e.target.value)} onClick={e=>e.stopPropagation()} style={{display:plateEntryOpen && plateField==='iran'?'block':'none'}} className="absolute inset-0 h-full w-full cursor-text opacity-0" />
             </span>
           </div>
-          <Button size="full" className="mt-4 h-12 text-base font-black" onClick={()=>{
+          <div className="mt-4"><label className="mb-2 block text-sm font-bold text-gray-700">ظرفیت مجاز بارگیری (تن)</label><input type="number" min="0.1" step="0.1" inputMode="decimal" value={vehicleCapacityTon} onChange={e=>setVehicleCapacityTon(e.target.value)} placeholder="ظرفیت درج‌شده در مدارک خودرو" className="w-full rounded-xl border border-gray-200 bg-white p-3 text-left" dir="ltr"/></div>
+          <Button size="full" className="mt-4 h-12 text-base font-black" onClick={async()=>{
             const plateComplete = plateParts[0].length===2 && plateParts[2] && plateParts[1].length===3 && plateParts[3].length===2;
             if (!plateComplete) { notify('ابتدا تمام بخش‌های شماره پلاک را کامل کنید.'); openPlateEntry(); return; }
             if (!vehicleForm.type || !vehicleForm.feature) { notify('ابتدا نوع و ویژگی خودرو را تکمیل کنید.'); go('vehicle-select'); return; }
-            const savedVehicle = {...vehicleForm, plate:plateParts.join('-')};
+            if(!Number.isFinite(Number(vehicleCapacityTon))||Number(vehicleCapacityTon)<=0){notify('ظرفیت مجاز خودرو را بر اساس مدارک وارد کنید.');return;}
+            const savedVehicle = {...vehicleForm, plate:plateParts.join('-'), capacityKg:Number(vehicleCapacityTon)*1000};
+            const vehicleTypes:Record<string,string>={'تریلی':'trailer','جفت':'truck_heavy','تک':'truck_medium','کامیونت':'truck_light','نیسان و وانت':'pickup','خاور':'truck_light','کامیون':'truck_heavy'};
+            const vehicleType=vehicleTypes[vehicleForm.type]||'truck_heavy';
+            const {error}=await supabase.rpc('register_vehicle',{
+              p_plate_number:savedVehicle.plate,
+              p_vehicle_type:vehicleType,
+              p_capacity_kg:savedVehicle.capacityKg,
+              p_length_m:null,p_width_m:null,p_height_m:null,
+              p_idempotency_key:crypto.randomUUID()
+            });
+            if(error){notify(error.message||'ثبت خودرو انجام نشد.');return;}
             window.localStorage.setItem('bbberah_vehicle_v1', JSON.stringify(savedVehicle));
-            notify('خودرو با موفقیت ثبت و ذخیره شد.');
+            notify('خودرو ثبت شد و پس از بررسی مدارک فعال می‌شود.');
             goHome();
           }}>ثبت خودرو</Button>
         </div>

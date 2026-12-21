@@ -15,6 +15,8 @@ const fallbackSupabase = {
     onAuthStateChange: (_callback: unknown) => ({
       data: { subscription: { unsubscribe: () => undefined } },
     }),
+    signInWithOtp: async () => ({ data: { user: null, session: null }, error: { message: 'اتصال به سرویس حساب کاربری هنوز تنظیم نشده است.' } }),
+    verifyOtp: async () => ({ data: { user: null, session: null }, error: { message: 'اتصال به سرویس حساب کاربری هنوز تنظیم نشده است.' } }),
     signInWithPassword: async () => ({
       data: { session: null, user: null },
       error: { message: 'اتصال به سرویس حساب کاربری هنوز تنظیم نشده است.' },
