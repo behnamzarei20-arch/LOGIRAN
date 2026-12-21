@@ -13,6 +13,7 @@ interface WindowPullToRefreshProps {
   enabled?: boolean;
   /** فاصله از بالای صفحه تا زیر کادر بالایی صفحه، برحسب پیکسل */
   indicatorTopOffset?: number;
+  onRefreshDiagnostic?: (status: "cancelled_or_below_threshold" | "refresh_succeeded" | "refresh_failed_or_error", meta: Record<string, unknown>) => void;
 }
 
 type GestureDirection = "none" | "vertical" | "horizontal";
@@ -37,6 +38,7 @@ export const WindowPullToRefresh: React.FC<WindowPullToRefreshProps> = ({
   shiftListOnPull = false,
   enabled = true,
   indicatorTopOffset = 96,
+  onRefreshDiagnostic,
 }) => {
   const rootRef = useRef<HTMLDivElement>(null);
   const enabledRef = useRef(enabled);
@@ -47,6 +49,13 @@ export const WindowPullToRefresh: React.FC<WindowPullToRefreshProps> = ({
   onRefreshRejectedRef.current = onRefreshRejected;
   const onErrorRef = useRef(onError);
   onErrorRef.current = onError;
+  const diagnosticRef = useRef(onRefreshDiagnostic);
+  diagnosticRef.current = onRefreshDiagnostic;
+  const diagnose = (status: "cancelled_or_below_threshold" | "refresh_succeeded" | "refresh_failed_or_error", meta: Record<string, unknown>) => {
+    const entry = { status, timestamp: new Date().toISOString(), ...meta };
+    console.debug("[PTR-DIAG]", entry);
+    diagnosticRef.current?.(status, entry);
+  };
 
   const startXRef = useRef<number | null>(null);
   const startYRef = useRef<number | null>(null);
@@ -112,6 +121,7 @@ export const WindowPullToRefresh: React.FC<WindowPullToRefreshProps> = ({
     const onTouchStart = (event: TouchEvent) => {
       if (isRefreshingRef.current) return;
       if (!enabledRef.current || event.touches.length !== 1) {
+        diagnose("cancelled_or_below_threshold", { reason: !enabledRef.current ? "disabled" : "multi_touch", finalPull: 0, threshold: THRESHOLD });
         reset(true);
         return;
       }
@@ -120,6 +130,8 @@ export const WindowPullToRefresh: React.FC<WindowPullToRefreshProps> = ({
         hasScrolledScrollableAncestor(event.target) ||
         getScrollTop() > TOP_EDGE_TOLERANCE
       ) {
+        const reason = isBlockedTarget(event.target) ? "interactive_or_outside_root" : hasScrolledScrollableAncestor(event.target) ? "inner_scroll" : "not_at_top";
+        diagnose("cancelled_or_below_threshold", { reason, finalPull: 0, threshold: THRESHOLD });
         reset(true);
         return;
       }
@@ -150,6 +162,7 @@ export const WindowPullToRefresh: React.FC<WindowPullToRefreshProps> = ({
 
       if (directionRef.current === "none") {
         if (deltaX > 6 && deltaX > Math.abs(deltaY)) {
+          diagnose("cancelled_or_below_threshold", { reason: "horizontal_swipe", deltaX, deltaY, finalPull: pullDistanceRef.current, threshold: THRESHOLD });
           reset(true);
           directionRef.current = "horizontal";
           return;
@@ -160,6 +173,7 @@ export const WindowPullToRefresh: React.FC<WindowPullToRefreshProps> = ({
           snapToTop();
           setPulling(true);
         } else if (deltaY < -2) {
+          diagnose("cancelled_or_below_threshold", { reason: "upward_swipe", deltaX, deltaY, finalPull: pullDistanceRef.current, threshold: THRESHOLD });
           reset(true);
           return;
         }
@@ -188,6 +202,7 @@ export const WindowPullToRefresh: React.FC<WindowPullToRefreshProps> = ({
       setPulling(false);
 
       if (!shouldRefresh) {
+        diagnose("cancelled_or_below_threshold", { reason: "below_threshold", finalPull: pullDistanceRef.current, threshold: THRESHOLD });
         setDistance(0);
         return;
       }
@@ -199,13 +214,17 @@ export const WindowPullToRefresh: React.FC<WindowPullToRefreshProps> = ({
       try {
         const result = await onRefreshRef.current();
         if (result === false) {
+          diagnose("refresh_failed_or_error", { reason: "callback_returned_false", result, finalPull: THRESHOLD, threshold: THRESHOLD });
           try {
             onRefreshRejectedRef.current?.();
           } catch {
             // Callback failure must not interrupt indicator cleanup.
           }
+        } else {
+          diagnose("refresh_succeeded", { result: result ?? "void", finalPull: THRESHOLD, threshold: THRESHOLD });
         }
       } catch (error) {
+        diagnose("refresh_failed_or_error", { reason: "callback_threw", error: error instanceof Error ? error.message : String(error), finalPull: THRESHOLD, threshold: THRESHOLD });
         try {
           onErrorRef.current?.(error);
         } catch {
@@ -220,7 +239,10 @@ export const WindowPullToRefresh: React.FC<WindowPullToRefreshProps> = ({
     };
 
     const onTouchCancel = () => {
-      if (!isRefreshingRef.current) reset(true);
+      if (!isRefreshingRef.current) {
+        diagnose("cancelled_or_below_threshold", { reason: "touch_cancelled", finalPull: pullDistanceRef.current, threshold: THRESHOLD });
+        reset(true);
+      }
     };
 
     const passiveCapture: AddEventListenerOptions = { capture: true, passive: true };
