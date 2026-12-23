@@ -416,6 +416,33 @@ jobs:
           assert '/LOGIRAN/admin-preview/' not in html
           print('Isolated admin preview URL and service-worker scope validated.')
           PY
+      - name: Enable pinch zoom in every mobile PWA
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+
+          paths = [
+              Path('dist/index.html'),
+              Path('dist/driver/index.html'),
+              Path('dist/owner/index.html'),
+              Path('dist/admin-preview/index.html'),
+              Path('dist/admin-preview-v3/index.html'),
+          ]
+          viewport = '<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />'
+          for path in paths:
+              if not path.exists():
+                  raise SystemExit(f'Missing expected PWA entrypoint: {path}')
+              html = path.read_text()
+              html, count = re.subn(r'<meta name="viewport" content="[^"]*"\s*/?>', viewport, html, count=1)
+              if count != 1:
+                  raise SystemExit(f'Could not normalize viewport meta in {path}')
+              if 'user-scalable=no' in html or re.search(r'maximum-scale\s*=\s*1(?:\.0)?(?:[,; ]|$)', html):
+                  raise SystemExit(f'Pinch zoom is still disabled in {path}')
+              path.write_text(html)
+              print(f'Pinch zoom enabled: {path}')
+          PY
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload Pages artifact
