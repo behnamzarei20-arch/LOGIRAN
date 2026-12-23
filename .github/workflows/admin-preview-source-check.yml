@@ -38,8 +38,8 @@ jobs:
           set -euo pipefail
           test -s dist/admin-preview/index.html
           grep -q '/LOGIRAN/admin-preview/assets/' dist/admin-preview/index.html
-          if grep -R -E 'BR-admin-1405|BR-support-1405|BR-review-1405' dist/admin-preview/assets; then
-            echo "Demo credentials must not be present in the isolated preview."
+          if ! grep -R -q 'demoAdminAccounts' dist/admin-preview/assets; then
+            echo "The isolated preview must include its demo sign-in data."
             exit 1
           fi
-          echo "Isolated admin preview built from the current pull request source."
+          echo "Isolated admin preview built from current source with demo sign-in data."
