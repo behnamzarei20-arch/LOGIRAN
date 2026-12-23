@@ -193,8 +193,10 @@ export function AdminWorkspace({role='owner',onExit}:{role?:AdminRole;onExit?:()
     {section==='overview'&&role==='owner'&&(()=>{
       const drivers=users.filter(u=>u.role==='راننده');
       const shippers=users.filter(u=>u.role==='صاحب بار');
-      const verifiedDrivers=drivers.filter(u=>u.status==='فعال').length;
-      const verifiedShippers=shippers.filter(u=>u.status==='فعال').length;
+      const unverifiedDriverIds=new Set(verificationRequests.filter(v=>v.role==='راننده'&&v.status!=='تأیید شده').map(v=>v.userId));
+      const unverifiedShipperIds=new Set(verificationRequests.filter(v=>v.role==='صاحب بار'&&v.status!=='تأیید شده').map(v=>v.userId));
+      const verifiedDrivers=drivers.filter(u=>!unverifiedDriverIds.has(u.id)).length;
+      const verifiedShippers=shippers.filter(u=>!unverifiedShipperIds.has(u.id)).length;
       const pendingDriverDocs=verificationRequests.filter(v=>v.role==='راننده'&&v.status==='در انتظار').length;
       const pendingShipperDocs=verificationRequests.filter(v=>v.role==='صاحب بار'&&v.status==='در انتظار').length;
       const newDrivers=drivers.filter(u=>u.joined==='۱۴۰۵/۰۷/۲۴'||u.joined==='۱۴۰۵/۰۷/۲۳').length;
