@@ -11,7 +11,6 @@ type Section = 'overview' | 'admins' | 'sessions' | 'users' | 'accounts' | 'driv
 
 const nav: {id:Section;label:string;icon:typeof LayoutDashboard;disabled?:boolean}[] = [
  {id:'overview',label:'داشبورد',icon:LayoutDashboard},
- {id:'accounts',label:'کاربران',icon:Users},
  {id:'drivers',label:'رانندگان',icon:Truck},
  {id:'users',label:'صاحبان کالا',icon:Users},
  {id:'loads',label:'بار و حمل',icon:Package},
