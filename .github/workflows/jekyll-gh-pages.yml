@@ -435,10 +435,10 @@ jobs:
               if not path.exists():
                   raise SystemExit(f'Missing expected PWA entrypoint: {path}')
               html = path.read_text()
-              html, count = re.subn(r'<meta name="viewport" content="[^"]*"\\s*/?>', viewport, html, count=1)
+              html, count = re.subn(r'<meta name="viewport" content="[^"]*"\s*/?>', viewport, html, count=1)
               if count != 1:
                   raise SystemExit(f'Could not normalize viewport meta in {path}')
-              if 'user-scalable=no' in html or re.search(r'maximum-scale\\s*=\\s*1(?:\\.0)?(?:[,; ]|$)', html):
+              if 'user-scalable=no' in html or re.search(r'maximum-scale\s*=\s*1(?:\.0)?(?:[,; ]|$)', html):
                   raise SystemExit(f'Pinch zoom is still disabled in {path}')
               path.write_text(html)
               print(f'Pinch zoom enabled: {path}')
