@@ -234,8 +234,8 @@ export function AdminWorkspace({role='owner',onExit}:{role?:AdminRole;onExit?:()
        const t=tones[tone];
        return <button type="button" onClick={onClick} className="group relative min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 text-right shadow-[0_2px_12px_rgba(15,35,55,0.035)] transition hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md"><span className={"absolute inset-x-0 top-0 h-[3px] "+t.line}/><span className="flex items-start justify-between gap-2"><span className="min-w-0"><span className="block text-xs font-bold text-slate-500">{label}</span><b className="mt-2 block text-2xl font-black tracking-tight text-[#102B45] tabular-nums sm:text-[1.8rem]">{value}</b></span><span className={"flex h-10 w-10 shrink-0 items-center justify-center rounded-xl "+t.icon}><Icon size={19}/></span></span><span className="mt-3 flex items-center justify-between gap-2 text-[10px] text-slate-400"><span>{sub}</span><ArrowUpRight size={14} className="text-slate-300 transition group-hover:text-[#D97706]"/></span></button>;
       };
-      const MiniMetric=({label,value,tone='slate',onClick}:{label:string;value:string;tone?:'slate'|'green'|'amber'|'violet';onClick:()=>void})=>{
-       const color={slate:'text-slate-800',green:'text-emerald-700',amber:'text-amber-700',violet:'text-violet-700'}[tone];
+      const MiniMetric=({label,value,tone='slate',onClick}:{label:string;value:string;tone?:'slate'|'green'|'amber'|'violet'|'blue';onClick:()=>void})=>{
+       const color={slate:'text-slate-800',green:'text-emerald-700',amber:'text-amber-700',violet:'text-violet-700',blue:'text-blue-700'}[tone];
        return <button type="button" onClick={onClick} className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50/80 px-3 py-3 text-right transition hover:border-slate-200 hover:bg-white"><span className="min-w-0 text-[11px] font-semibold leading-5 text-slate-600">{label}</span><b className={"shrink-0 text-base font-black tabular-nums "+color}>{value}</b></button>;
       };
       const activityRows=[
