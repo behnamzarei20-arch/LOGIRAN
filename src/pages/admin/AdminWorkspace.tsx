@@ -227,7 +227,6 @@ export function AdminWorkspace({role='owner',onExit}:{role?:AdminRole;onExit?:()
       const newShippers=shippers.filter(u=>u.joined==='۱۴۰۵/۰۷/۲۴'||u.joined==='۱۴۰۵/۰۷/۲۳').length;
       const pendingTickets=tickets.filter(t=>t.status!=='بسته');
       const pendingDocs=verificationRequests.filter(v=>v.status==='در انتظار');
-      const pendingPayments=financialTransactions.filter(t=>t.status==='در انتظار');
       const SectionHeading=({title,subtitle,action}:{title:string;subtitle:string;action:()=>void})=><div className="mb-4 flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-lg font-black tracking-tight text-[#102B45] sm:text-xl">{title}</h2><p className="mt-1 text-xs text-slate-500">{subtitle}</p></div><button type="button" onClick={action} className="inline-flex items-center gap-1 text-xs font-extrabold text-[#9A6A1C] hover:text-[#102B45]">مشاهده همه <ChevronLeft size={15}/></button></div>;
       const Stat=({label,value,sub,icon:Icon,tone='blue',onClick}:{label:string;value:string;sub:string;icon:typeof Package;tone?:'blue'|'green'|'amber'|'violet';onClick:()=>void})=>{
        const tones={blue:{icon:'bg-blue-50 text-blue-700',line:'bg-blue-500'},green:{icon:'bg-emerald-50 text-emerald-700',line:'bg-emerald-500'},amber:{icon:'bg-amber-50 text-amber-700',line:'bg-amber-500'},violet:{icon:'bg-violet-50 text-violet-700',line:'bg-violet-500'}};
