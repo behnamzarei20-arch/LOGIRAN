@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ADMIN_DEMO_MODE } from '@/features/admin/demoMode';
 import { dispatchBack, registerBackHandler } from '@/navigation/backManager';
 import { admins, users, events, tickets, adminSessions, verificationRequests, financialTransactions } from '@/features/admin/demoData';
-import { Activity, BarChart3, Bell, Clock3, Download, Eye, FileText, LayoutDashboard, Menu, Package, Search, ShieldAlert, ShieldCheck, Ticket, Truck, Users, X, CircleDollarSign, FileCheck2, Check, XCircle, Wallet, Handshake, ArrowUpRight, CircleAlert, CheckCircle2, ChevronLeft } from 'lucide-react';
+import { Activity, BarChart3, Bell, Clock3, Download, Eye, FileText, LayoutDashboard, Menu, Package, Search, ShieldAlert, ShieldCheck, Ticket, Truck, Users, X, CircleDollarSign, FileCheck2, Check, XCircle, Wallet, Handshake, ArrowUpRight, CircleAlert, CheckCircle2, ChevronLeft, PhoneCall, Trash2, UserPlus, Wifi } from 'lucide-react';
 
 type Section = 'overview' | 'admins' | 'sessions' | 'users' | 'accounts' | 'drivers' | 'loads' | 'activity' | 'tickets' | 'reports' | 'security' | 'finance' | 'verification' | 'system' | 'settings' | 'profile';
 
