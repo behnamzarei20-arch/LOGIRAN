@@ -201,18 +201,18 @@ export function AdminWorkspace({role='owner',onExit}:{role?:AdminRole;onExit?:()
       const pendingShipperDocs=verificationRequests.filter(v=>v.role==='صاحب بار'&&v.status==='در انتظار').length;
       const newDrivers=drivers.filter(u=>u.joined==='۱۴۰۵/۰۷/۲۴'||u.joined==='۱۴۰۵/۰۷/۲۳').length;
       const newShippers=shippers.filter(u=>u.joined==='۱۴۰۵/۰۷/۲۴'||u.joined==='۱۴۰۵/۰۷/۲۳').length;
-      const Metric=({label,value,detail,onClick,icon:Icon,emphasis=false}:{label:string;value:string;detail?:string;onClick:()=>void;icon:typeof Package;emphasis?:boolean})=><article className={'flex min-w-0 flex-col items-center rounded-2xl border bg-white p-3 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md '+(emphasis?'border-[#E7A13A]/70':'border-slate-200')}><div className={'flex h-[108px] w-[108px] shrink-0 flex-col items-center justify-center rounded-full border-[5px] '+(emphasis?'border-[#E7A13A] bg-amber-50 text-[#102B45]':'border-slate-200 bg-slate-50 text-[#102B45]')}><Icon size={20} strokeWidth={2.2}/><b className="mt-1 block w-full px-1 text-center font-black leading-tight tabular-nums tracking-tight" style={{fontSize:value.length>=8?'0.82rem':value.length>=6?'1rem':value.length>=4?'1.25rem':'1.55rem'}}>{value}</b></div><button type="button" onClick={onClick} className="mt-3 flex min-h-[78px] w-full min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-right transition hover:border-[#E7A13A] hover:bg-white focus:outline-none focus:ring-2 focus:ring-[#E7A13A]"><span className="min-w-0 flex-1"><b className="block text-xs font-black leading-5 text-[#102B45]">{label}</b>{detail&&<span className="mt-1 block text-[10px] leading-4 text-slate-500">{detail}</span>}</span><span className="flex shrink-0 flex-col items-center gap-1 text-[10px] font-black text-[#9A6A1C]"><span>مشاهده بیشتر</span><span aria-hidden="true" className="text-sm">←</span></span></button></article>;
+      const Metric=({label,value,detail,onClick,icon:Icon,emphasis=false}:{label:string;value:string;detail?:string;onClick:()=>void;icon:typeof Package;emphasis?:boolean})=>{const digits=(value.match(/[0-9۰-۹٠-٩]+/)||['0'])[0].replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));const percentage=value.includes('%')||value.includes('٪');const percent=Math.max(0,Math.min(100,Number(digits)||0));return <article className={'flex min-w-0 flex-col items-center rounded-2xl border bg-white p-3 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md '+(emphasis?'border-[#E7A13A]/70':'border-slate-200')}><div className="h-[108px] w-[108px] shrink-0 rounded-full p-[5px]" style={{background:percentage?'conic-gradient(#16a34a '+percent+'%, #e2e8f0 '+percent+'% 100%)':emphasis?'#E7A13A':'#e2e8f0'}}><div className="flex h-full w-full flex-col items-center justify-center rounded-full bg-slate-50 text-[#102B45]"><Icon size={20} strokeWidth={2.2}/><b className="mt-1 block w-full px-1 text-center font-black leading-tight tabular-nums tracking-tight" style={{fontSize:value.length>=8?'0.82rem':value.length>=6?'1rem':value.length>=4?'1.25rem':'1.55rem'}}>{value}</b></div></div><button type="button" onClick={onClick} className="mt-3 flex min-h-[52px] w-full min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-right transition hover:border-[#E7A13A] hover:bg-white focus:outline-none focus:ring-2 focus:ring-[#E7A13A]"><b className="min-w-0 flex-1 whitespace-nowrap text-center text-sm font-black leading-5 text-[#102B45]">{label}</b><span aria-hidden="true" className="shrink-0 text-lg font-black text-[#9A6A1C]">&gt;</span></button></article>;};
       const SupportCounts=({kind}:{kind:'رانندگان'|'صاحبان کالا'})=>{
        const rows=kind==='رانندگان'?[
-        {label:'تیکت‌ها',value:tickets.filter(t=>users.find(u=>u.id===t.userId)?.role==='راننده').length,icon:Ticket,detail:'درخواست‌های پشتیبانی'},
-        {label:'گزارش‌ها',value:events.filter(e=>e.event.includes('گزارش')&&users.find(u=>u.id===e.userId)?.role==='راننده').length,icon:FileText,detail:'گزارش‌های ثبت‌شده'},
-        {label:'تماس‌ها',value:2,icon:PhoneCall,detail:'رویدادهای تماس نمونه'}
+        {label:'تیکت‌ها',value:tickets.filter(t=>users.find(u=>u.id===t.userId)?.role==='راننده').length,icon:Ticket},
+        {label:'گزارش‌ها',value:events.filter(e=>e.event.includes('گزارش')&&users.find(u=>u.id===e.userId)?.role==='راننده').length,icon:FileText},
+        {label:'تماس‌ها',value:2,icon:PhoneCall}
        ]:[
-        {label:'تیکت‌ها',value:tickets.filter(t=>users.find(u=>u.id===t.userId)?.role==='صاحب بار').length,icon:Ticket,detail:'درخواست‌های پشتیبانی'},
-        {label:'گزارش‌ها',value:events.filter(e=>e.event.includes('گزارش')&&users.find(u=>u.id===e.userId)?.role==='صاحب بار').length,icon:FileText,detail:'گزارش‌های ثبت‌شده'},
-        {label:'تماس‌ها',value:1,icon:PhoneCall,detail:'رویدادهای تماس نمونه'}
+        {label:'تیکت‌ها',value:tickets.filter(t=>users.find(u=>u.id===t.userId)?.role==='صاحب بار').length,icon:Ticket},
+        {label:'گزارش‌ها',value:events.filter(e=>e.event.includes('گزارش')&&users.find(u=>u.id===e.userId)?.role==='صاحب بار').length,icon:FileText},
+        {label:'تماس‌ها',value:1,icon:PhoneCall}
        ];
-       return <div className="mt-4 grid grid-cols-3 gap-2">{rows.map(item=>{const Icon=item.icon;return <button key={item.label} type="button" onClick={()=>navigate('tickets')} className="flex min-w-0 flex-col items-center rounded-xl border border-slate-200 bg-slate-50/70 px-2 py-3 text-center transition hover:border-[#E7A13A] hover:bg-white"><Icon size={19} className="text-[#9A6A1C]"/><span className="mt-2 block text-[11px] font-bold text-slate-600">{item.label}</span><b className="mt-1 block text-xl font-black tabular-nums text-[#102B45]">{num(item.value)}</b><span className="mt-1 text-[9px] leading-4 text-slate-400">{item.detail}</span></button>})}</div>;
+       return <div className="mt-4 grid grid-cols-3 gap-2">{rows.map(item=>{const Icon=item.icon;return <button key={item.label} type="button" onClick={()=>navigate('tickets')} className="flex min-w-0 flex-col items-center rounded-xl border border-slate-200 bg-slate-50/70 px-2 py-3 text-center transition hover:border-[#E7A13A] hover:bg-white"><Icon size={19} className="text-[#9A6A1C]"/><span className="mt-2 block text-[11px] font-bold text-slate-600">{item.label}</span><b className="mt-1 block text-xl font-black tabular-nums text-[#102B45]">{num(item.value)}</b></button>})}</div>;
       };
       return <div className="space-y-6">
        <section className="relative min-w-0 overflow-hidden rounded-2xl bg-[#102B45] p-4 text-white shadow-lg sm:p-7">
@@ -225,7 +225,7 @@ export function AdminWorkspace({role='owner',onExit}:{role?:AdminRole;onExit?:()
        <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5">
         <div className="flex flex-wrap items-end justify-between gap-2 border-b border-slate-200 pb-3"><div><p className="text-xs font-black tracking-wide text-[#B7791F]">01 · شاخص اصلی شبکه</p><h2 className="mt-1 text-2xl font-black text-[#102B45] sm:text-3xl">بارها و حمل</h2><p className="mt-1 text-xs text-slate-500">وضعیت فعلی بارها و نتیجه توافق‌های حمل</p></div><button type="button" onClick={()=>navigate('loads')} className="text-xs font-black text-[#102B45]">همه بارها ←</button></div>
         <div className="grid grid-cols-2 gap-3">
-         <Metric icon={Package} label="بارهای آنلاین و موجود" value="۳۸۶" detail="شاخص اصلی · نمونه نمایشی" onClick={()=>navigate('loads')} emphasis/>
+         <Metric icon={Package} label="بارهای آنلاین" value="۳۸۶" detail="شاخص اصلی · نمونه نمایشی" onClick={()=>navigate('loads')} emphasis/>
          <Metric icon={Handshake} label="بارهای توافق‌شده" value="۱۲۸" detail="توافق حمل ثبت‌شده · نمونه" onClick={()=>navigate('loads')}/>
          <Metric icon={Trash2} label="بارهای حذف‌شده" value="۲۱۸" detail="حذف‌شده توسط صاحبان کالا · نمونه" onClick={()=>navigate('loads')}/>
          <Metric icon={XCircle} label="بارهای لغوشده" value="۳۷" detail="پس از قبول حمل و اعلام بارگیری‌نشدن · نمونه" onClick={()=>navigate('loads')}/>
@@ -234,28 +234,28 @@ export function AdminWorkspace({role='owner',onExit}:{role?:AdminRole;onExit?:()
        <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5">
         <div className="flex flex-wrap items-end justify-between gap-2 border-b border-slate-200 pb-3"><div><p className="text-xs font-black tracking-wide text-[#B7791F]">02 · شبکه حمل</p><h2 className="mt-1 text-2xl font-black text-[#102B45] sm:text-3xl">رانندگان</h2><p className="mt-1 text-xs text-slate-500">وضعیت احراز، فعالیت و اشتراک رانندگان</p></div><button type="button" onClick={()=>navigate('drivers')} className="text-xs font-black text-[#102B45]">فهرست رانندگان ←</button></div>
         <div className="grid grid-cols-2 gap-3">
-         <Metric icon={ShieldCheck} label="تعداد کل رانندگان احراز‌شده" value={num(verifiedDrivers)} detail="حساب‌های تأییدشده در داده نمونه" onClick={()=>navigate('drivers')} emphasis/>
-         <Metric icon={Users} label="تعداد کل رانندگان احرازنشده" value={num(drivers.length-verifiedDrivers)} detail="نیازمند تکمیل یا بررسی احراز" onClick={()=>navigate('verification')}/>
+         <Metric icon={ShieldCheck} label="رانندگان احراز‌شده" value={num(verifiedDrivers)} detail="حساب‌های تأییدشده در داده نمونه" onClick={()=>navigate('drivers')} emphasis/>
+         <Metric icon={Users} label="رانندگان احرازنشده" value={num(drivers.length-verifiedDrivers)} detail="نیازمند تکمیل یا بررسی احراز" onClick={()=>navigate('verification')}/>
          <Metric icon={UserPlus} label="حساب‌های جدید" value={num(newDrivers)} detail="در بازه نمونه ثبت‌نام اخیر" onClick={()=>navigate('drivers')}/>
          <Metric icon={Wifi} label="رانندگان آنلاین" value="۱" detail="وضعیت آنلاین نمونه" onClick={()=>navigate('drivers')}/>
-         <Metric icon={Handshake} label="رانندگان دارای توافق حمل امروز" value="۲" detail="رانندگان یکتا · نمونه" onClick={()=>navigate('drivers')}/>
-         <Metric icon={FileCheck2} label="منتظر تأیید مدارک" value={num(pendingDriverDocs)} detail="درخواست‌های احراز در انتظار" onClick={()=>navigate('verification')}/>
-         <Metric icon={CircleDollarSign} label="دارای اشتراک فعال" value="۳۳٪" detail="درصد از کل رانندگان ثبت‌شده · نمونه" onClick={()=>navigate('drivers')}/>
-         <Metric icon={Activity} label="درصد توافق رانندگان" value="۳۳٪" detail="هفته · ماه ۶۷٪ · سال ۱۰۰٪ · داده نمونه" onClick={()=>navigate('drivers')}/>
+         <Metric icon={Handshake} label="توافق امروز" value="۲" detail="رانندگان یکتا · نمونه" onClick={()=>navigate('drivers')}/>
+         <Metric icon={FileCheck2} label="مدارک در انتظار" value={num(pendingDriverDocs)} detail="درخواست‌های احراز در انتظار" onClick={()=>navigate('verification')}/>
+         <Metric icon={CircleDollarSign} label="اشتراک فعال" value="۳۳٪" detail="درصد از کل رانندگان ثبت‌شده · نمونه" onClick={()=>navigate('drivers')}/>
+         <Metric icon={Activity} label="توافق حمل" value="۳۳٪" detail="هفته · ماه ۶۷٪ · سال ۱۰۰٪ · داده نمونه" onClick={()=>navigate('drivers')}/>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-black text-[#102B45]">پیگیری‌های مرتبط با رانندگان</h3><span className="text-[11px] text-slate-400">هر کادر جداگانه وارد مرکز رسیدگی می‌شود</span></div><SupportCounts kind="رانندگان"/></div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-black text-[#102B45]">پیگیری‌های مرتبط با رانندگان</h3></div><SupportCounts kind="رانندگان"/></div>
        </section>
        <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5">
         <div className="flex flex-wrap items-end justify-between gap-2 border-b border-slate-200 pb-3"><div><p className="text-xs font-black tracking-wide text-[#B7791F]">03 · شبکه صاحبان بار</p><h2 className="mt-1 text-2xl font-black text-[#102B45] sm:text-3xl">صاحبان کالا</h2><p className="mt-1 text-xs text-slate-500">وضعیت احراز، فعالیت و اشتراک صاحبان کالا</p></div><button type="button" onClick={()=>navigate('users')} className="text-xs font-black text-[#102B45]">فهرست صاحبان کالا ←</button></div>
         <div className="grid grid-cols-2 gap-3">
-         <Metric icon={ShieldCheck} label="تعداد کل صاحبان کالای احرازشده" value={num(verifiedShippers)} detail="حساب‌های تأییدشده در داده نمونه" onClick={()=>navigate('users')} emphasis/>
-         <Metric icon={Users} label="تعداد کل صاحبان کالای احرازنشده" value={num(shippers.length-verifiedShippers)} detail="نیازمند تکمیل یا بررسی احراز" onClick={()=>navigate('users')}/>
+         <Metric icon={ShieldCheck} label="صاحبان کالای احرازشده" value={num(verifiedShippers)} detail="حساب‌های تأییدشده در داده نمونه" onClick={()=>navigate('users')} emphasis/>
+         <Metric icon={Users} label="صاحبان کالای احرازنشده" value={num(shippers.length-verifiedShippers)} detail="نیازمند تکمیل یا بررسی احراز" onClick={()=>navigate('users')}/>
          <Metric icon={UserPlus} label="حساب‌های جدید" value={num(newShippers)} detail="در بازه نمونه ثبت‌نام اخیر" onClick={()=>navigate('users')}/>
-         <Metric icon={FileCheck2} label="منتظر تأیید مدارک احراز" value={num(pendingShipperDocs)} detail="درخواست‌های احراز در انتظار" onClick={()=>navigate('verification')}/>
-         <Metric icon={CircleDollarSign} label="دارای اشتراک فعال" value="۳۳٪" detail="درصد از کل صاحبان کالای ثبت‌شده · نمونه" onClick={()=>navigate('users')}/>
-         <Metric icon={Activity} label="درصد صاحبان کالای دارای اعلام بار" value="۳۳٪" detail="هفته · ماه ۶۷٪ · سال ۱۰۰٪ · داده نمونه" onClick={()=>navigate('users')}/>
+         <Metric icon={FileCheck2} label="مدارک در انتظار احراز" value={num(pendingShipperDocs)} detail="درخواست‌های احراز در انتظار" onClick={()=>navigate('verification')}/>
+         <Metric icon={CircleDollarSign} label="اشتراک فعال" value="۳۳٪" detail="درصد از کل صاحبان کالای ثبت‌شده · نمونه" onClick={()=>navigate('users')}/>
+         <Metric icon={Activity} label="اعلام بار" value="۳۳٪" detail="هفته · ماه ۶۷٪ · سال ۱۰۰٪ · داده نمونه" onClick={()=>navigate('users')}/>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-black text-[#102B45]">پیگیری‌های مرتبط با صاحبان کالا</h3><span className="text-[11px] text-slate-400">هر کادر جداگانه وارد مرکز رسیدگی می‌شود</span></div><SupportCounts kind="صاحبان کالا"/></div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-black text-[#102B45]">پیگیری‌های مرتبط با صاحبان کالا</h3></div><SupportCounts kind="صاحبان کالا"/></div>
        </section>
        <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5">
         <div className="border-b border-slate-200 pb-3"><p className="text-xs font-black tracking-wide text-[#B7791F]">04 · اعلان‌های شبکه</p><h2 className="mt-1 text-2xl font-black text-[#102B45] sm:text-3xl">رویدادهای اخیر</h2><p className="mt-1 text-xs text-slate-500">اعلان‌های دریافتی از کاربران و موارد نیازمند بررسی</p></div>
