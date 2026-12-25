@@ -404,7 +404,7 @@ jobs:
           assert '/LOGIRAN/admin-preview-v4/sw.js' in html
           assert 'scope: "/LOGIRAN/admin-preview-v4/"' in html
           assert '"/LOGIRAN/admin-preview-v4/"' in manifest
-          assert 'logiran-admin-preview-v3-url-v1' in sw_text
+          assert 'logiran-admin-preview-v4-url-v1' in sw_text
           assert '/LOGIRAN/admin-preview/' not in html
           print('Isolated admin preview URL and service-worker scope validated.')
           PY
