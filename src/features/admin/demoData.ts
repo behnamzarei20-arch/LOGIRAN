@@ -36,9 +36,29 @@ export const tickets = [
 
 /** Demo-only operational records. All mutations stay in page memory until a real API layer exists. */
 export const verificationRequests = [
- {id:'VR-201',name:'رضا محمدی',userId:'BR-1046',role:'راننده',city:'مشهد',document:'گواهینامه پایه یک',status:'در انتظار',submitted:'۱۴۰۵/۰۷/۲۵'},
- {id:'VR-202',name:'مهدی جعفری',userId:'BR-1044',role:'راننده',city:'شیراز',document:'کارت هوشمند راننده',status:'نیازمند اصلاح',submitted:'۱۴۰۵/۰۷/۲۴'},
- {id:'VR-203',name:'محمد کریمی',userId:'BR-1047',role:'صاحب بار',city:'اصفهان',document:'مدارک هویتی',status:'در انتظار',submitted:'۱۴۰۵/۰۷/۲۴'},
+ // Driver verification: both sides of the driving licence, vehicle card, and live face video with national card.
+ {id:'VR-301',name:'علی رضایی',userId:'BR-1048',role:'راننده',city:'تهران',document:'گواهینامه · روی کارت',status:'تأیید شده',submitted:'۱۴۰۵/۰۷/۲۴'},
+ {id:'VR-302',name:'علی رضایی',userId:'BR-1048',role:'راننده',city:'تهران',document:'گواهینامه · پشت کارت',status:'تأیید شده',submitted:'۱۴۰۵/۰۷/۲۴'},
+ {id:'VR-303',name:'علی رضایی',userId:'BR-1048',role:'راننده',city:'تهران',document:'کارت خودرو',status:'تأیید شده',submitted:'۱۴۰۵/۰۷/۲۴'},
+ {id:'VR-304',name:'علی رضایی',userId:'BR-1048',role:'راننده',city:'تهران',document:'ویدیوی زنده چهره همراه کارت ملی',status:'تأیید شده',submitted:'۱۴۰۵/۰۷/۲۴'},
+ {id:'VR-305',name:'رضا محمدی',userId:'BR-1046',role:'راننده',city:'مشهد',document:'گواهینامه · روی کارت',status:'در انتظار',submitted:'۱۴۰۵/۰۷/۲۵'},
+ {id:'VR-306',name:'رضا محمدی',userId:'BR-1046',role:'راننده',city:'مشهد',document:'گواهینامه · پشت کارت',status:'در انتظار',submitted:'۱۴۰۵/۰۷/۲۵'},
+ {id:'VR-307',name:'رضا محمدی',userId:'BR-1046',role:'راننده',city:'مشهد',document:'کارت خودرو',status:'در انتظار',submitted:'۱۴۰۵/۰۷/۲۵'},
+ {id:'VR-308',name:'رضا محمدی',userId:'BR-1046',role:'راننده',city:'مشهد',document:'ویدیوی زنده چهره همراه کارت ملی',status:'در انتظار',submitted:'۱۴۰۵/۰۷/۲۵'},
+ {id:'VR-309',name:'مهدی جعفری',userId:'BR-1044',role:'راننده',city:'شیراز',document:'گواهینامه · روی کارت',status:'تأیید شده',submitted:'۱۴۰۵/۰۷/۲۴'},
+ {id:'VR-310',name:'مهدی جعفری',userId:'BR-1044',role:'راننده',city:'شیراز',document:'گواهینامه · پشت کارت',status:'نیازمند اصلاح',submitted:'۱۴۰۵/۰۷/۲۴'},
+ {id:'VR-311',name:'مهدی جعفری',userId:'BR-1044',role:'راننده',city:'شیراز',document:'کارت خودرو',status:'در انتظار',submitted:'۱۴۰۵/۰۷/۲۴'},
+ {id:'VR-312',name:'مهدی جعفری',userId:'BR-1044',role:'راننده',city:'شیراز',document:'ویدیوی زنده چهره همراه کارت ملی',status:'در انتظار',submitted:'۱۴۰۵/۰۷/۲۴'},
+ // Shipper verification: front and back of the national card plus live face video with the card beside the face.
+ {id:'VR-401',name:'محمد کریمی',userId:'BR-1047',role:'صاحب بار',city:'اصفهان',document:'کارت ملی · روی کارت',status:'در انتظار',submitted:'۱۴۰۵/۰۷/۲۴'},
+ {id:'VR-402',name:'محمد کریمی',userId:'BR-1047',role:'صاحب بار',city:'اصفهان',document:'کارت ملی · پشت کارت',status:'در انتظار',submitted:'۱۴۰۵/۰۷/۲۴'},
+ {id:'VR-403',name:'محمد کریمی',userId:'BR-1047',role:'صاحب بار',city:'اصفهان',document:'ویدیوی زنده چهره همراه کارت ملی',status:'در انتظار',submitted:'۱۴۰۵/۰۷/۲۴'},
+ {id:'VR-404',name:'حسین احمدی',userId:'BR-1045',role:'صاحب بار',city:'رشت',document:'کارت ملی · روی کارت',status:'تأیید شده',submitted:'۱۴۰۵/۰۷/۲۲'},
+ {id:'VR-405',name:'حسین احمدی',userId:'BR-1045',role:'صاحب بار',city:'رشت',document:'کارت ملی · پشت کارت',status:'نیازمند اصلاح',submitted:'۱۴۰۵/۰۷/۲۲'},
+ {id:'VR-406',name:'حسین احمدی',userId:'BR-1045',role:'صاحب بار',city:'رشت',document:'ویدیوی زنده چهره همراه کارت ملی',status:'در انتظار',submitted:'۱۴۰۵/۰۷/۲۲'},
+ {id:'VR-407',name:'امیر حسینی',userId:'BR-1043',role:'صاحب بار',city:'کرج',document:'کارت ملی · روی کارت',status:'تأیید شده',submitted:'۱۴۰۵/۰۷/۲۰'},
+ {id:'VR-408',name:'امیر حسینی',userId:'BR-1043',role:'صاحب بار',city:'کرج',document:'کارت ملی · پشت کارت',status:'تأیید شده',submitted:'۱۴۰۵/۰۷/۲۰'},
+ {id:'VR-409',name:'امیر حسینی',userId:'BR-1043',role:'صاحب بار',city:'کرج',document:'ویدیوی زنده چهره همراه کارت ملی',status:'تأیید شده',submitted:'۱۴۰۵/۰۷/۲۰'},
 ];
 
 export const financialTransactions = [
