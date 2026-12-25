@@ -2033,10 +2033,8 @@ const ProfilePage = () => <div className="space-y-3">
       </div>;
     }
     if (page==='features') return <div className="space-y-4">
-      <section className="grid grid-cols-2 gap-3">
+      <section className="grid grid-cols-1 gap-3">
         <button type="button" onClick={()=>notify('خدمت فروشگاه هنوز به سامانه متصل نشده است.')} className="flex min-h-28 flex-col items-center justify-center gap-2 rounded-2xl border border-orange-200 bg-white p-4 text-center shadow-sm"><Store className="h-7 w-7 text-accent-500"/><b className="text-sm">فروشگاه</b><span className="text-[10px] font-bold text-gray-400">به‌زودی</span></button>
-        <button type="button" onClick={()=>notify('استعلام کارت هوشمند هنوز به سامانه متصل نشده است.')} className="flex min-h-28 flex-col items-center justify-center gap-2 rounded-2xl border border-orange-200 bg-white p-4 text-center shadow-sm"><CreditCard className="h-7 w-7 text-primary-600"/><b className="text-sm">استعلام کارت هوشمند</b><span className="text-[10px] font-bold text-gray-400">به‌زودی</span></button>
-        <button type="button" onClick={()=>notify('استعلام کارت سلامت هنوز به سامانه متصل نشده است.')} className="flex min-h-28 flex-col items-center justify-center gap-2 rounded-2xl border border-orange-200 bg-white p-4 text-center shadow-sm"><HeartPulse className="h-7 w-7 text-emerald-600"/><b className="text-sm">استعلام کارت سلامت</b><span className="text-[10px] font-bold text-gray-400">به‌زودی</span></button>
       </section>
     </div>;
     if (page==='verification-intro') return <VerificationIntroPage/>;
