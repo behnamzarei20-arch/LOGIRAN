@@ -307,7 +307,26 @@ export function AdminWorkspace({role='owner',onExit}:{role?:AdminRole;onExit?:()
       const pendingShipperDocs=verificationRequests.filter(v=>v.role==='صاحب بار'&&v.status==='در انتظار').length;
       const newDrivers=drivers.filter(u=>u.joined==='۱۴۰۵/۰۷/۲۴'||u.joined==='۱۴۰۵/۰۷/۲۳').length;
       const newShippers=shippers.filter(u=>u.joined==='۱۴۰۵/۰۷/۲۴'||u.joined==='۱۴۰۵/۰۷/۲۳').length;
-      const Metric=({label,value,onClick,icon:Icon,tone='loads'}:{label:string;value:string;detail?:string;onClick:()=>void;icon:typeof Package;emphasis?:boolean;tone?:'loads'|'drivers'|'shippers'})=>{const digits=(value.match(/[0-9۰-۹٠-٩]+/)||['0'])[0].replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));const percentage=value.includes('%')||value.includes('٪');const percent=Math.max(0,Math.min(100,Number(digits)||0));const palette={loads:{card:'#BFDBFE',surface:'#EFF6FF',border:'#60A5FA'},drivers:{card:'#BBF7D0',surface:'#F0FDF4',border:'#4ADE80'},shippers:{card:'#DDD6FE',surface:'#FAF5FF',border:'#A78BFA'}}[tone];return <article className="flex min-w-0 flex-col items-center rounded-2xl border p-3 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md" style={{background:palette.card,borderColor:palette.border}}><div className="h-[108px] w-[108px] shrink-0 rounded-full border border-slate-200 p-[5px]" style={{background:percentage?'conic-gradient(#16a34a '+percent+'%, #e2e8f0 '+percent+'% 100%)':'#E2E8F0'}}><div className="flex h-full w-full flex-col items-center justify-center rounded-full text-slate-700" style={{background:percentage?'#DCFCE7':palette.surface}}><Icon size={percentage?17:20} strokeWidth={2.2} className="text-[#D97706]"/><b className="mt-1 block w-full px-1 text-center font-black leading-tight tabular-nums tracking-tight" style={{color:percentage?'#166534':'#334155',fontSize:percentage?'1.45rem':value.length>=8?'0.82rem':value.length>=6?'1rem':value.length>=4?'1.25rem':'1.55rem'}}>{value}</b>{percentage&&<span className="text-[9px] font-black text-emerald-700">درصد</span>}</div></div><button type="button" onClick={onClick} className="mt-3 flex min-h-[52px] w-full min-w-0 items-center gap-2 rounded-xl border px-3 py-2.5 text-right transition hover:brightness-[0.98] focus:outline-none focus:ring-2 focus:ring-amber-400" style={{borderColor:palette.border,background:palette.surface}}><b className="min-w-0 flex-1 whitespace-nowrap text-center text-sm font-black leading-5 text-slate-700">{label}</b><span aria-hidden="true" className="shrink-0 text-lg font-black text-[#D97706]">&gt;</span></button></article>;};
+      const Metric=({label,value,detail,onClick,icon:Icon,tone='loads',emphasis=false}:{label:string;value:string;detail?:string;onClick:()=>void;icon:typeof Package;emphasis?:boolean;tone?:'loads'|'drivers'|'shippers'})=>{
+       const digits=(value.match(/[0-9۰-۹٠-٩]+/)||['0'])[0].replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+       const percentage=value.includes('%')||value.includes('٪');
+       const percent=Math.max(0,Math.min(100,Number(digits)||0));
+       const palette={
+        loads:{surface:'#F0F6FD',border:'#D8E6F5',accent:'#2866A5',iconBg:'#E2EEF9'},
+        drivers:{surface:'#F0F8F4',border:'#D9EADF',accent:'#25805B',iconBg:'#E1F1E8'},
+        shippers:{surface:'#F6F2FB',border:'#E6DCF2',accent:'#7655A5',iconBg:'#ECE4F5'}
+       }[tone];
+       return <button type="button" onClick={onClick} className="group flex min-h-[104px] min-w-0 items-center gap-2.5 rounded-2xl border bg-white px-2.5 py-3 text-right shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[#A9C6E3] sm:gap-3 sm:px-3" style={{borderColor:palette.border,background:emphasis?palette.surface:'#FFFFFF'}}>
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:h-10 sm:w-10" style={{background:palette.iconBg,color:palette.accent}}><Icon size={19} strokeWidth={2}/></span>
+        <span className="min-w-0 flex-1">
+         <span className="block text-[11px] font-bold leading-4 text-slate-500 sm:text-xs">{label}</span>
+         <b className="mt-1 block text-xl font-black leading-6 tabular-nums tracking-tight text-[#173653] sm:text-2xl">{value}</b>
+         {detail&&<span className="mt-1 block truncate text-[10px] font-medium leading-4 text-slate-400 sm:text-[11px]">{detail}</span>}
+         {percentage&&<span className="mt-2 block h-1 w-full overflow-hidden rounded-full bg-slate-100"><span className="block h-full rounded-full" style={{width:percent+'%',background:palette.accent}}/></span>}
+        </span>
+        <span aria-hidden="true" className="shrink-0 text-base font-black text-slate-300 transition group-hover:text-slate-500">‹</span>
+       </button>;
+      };
       const SupportCounts=({kind,tone}:{kind:'رانندگان'|'صاحبان کالا';tone:'drivers'|'shippers'})=>{
        const rows=kind==='رانندگان'?[
         {label:'تیکت‌ها',value:tickets.filter(t=>users.find(u=>u.id===t.userId)?.role==='راننده').length,icon:Ticket},
@@ -318,19 +337,32 @@ export function AdminWorkspace({role='owner',onExit}:{role?:AdminRole;onExit?:()
         {label:'گزارش‌ها',value:events.filter(e=>e.event.includes('گزارش')&&users.find(u=>u.id===e.userId)?.role==='صاحب بار').length,icon:FileText},
         {label:'تماس‌ها',value:1,icon:PhoneCall}
        ];
-       const palette=tone==='drivers'?{card:'#BBF7D0',surface:'#F0FDF4',border:'#4ADE80'}:{card:'#DDD6FE',surface:'#FAF5FF',border:'#A78BFA'};return <div className="mt-4 grid grid-cols-3 gap-2">{rows.map(item=>{const Icon=item.icon;return <button key={item.label} type="button" onClick={()=>navigate('tickets')} className="flex min-w-0 flex-col items-center rounded-xl border px-2 py-3 text-center transition hover:brightness-[0.98]" style={{background:palette.surface,borderColor:palette.border}}><Icon size={19} className="text-[#D97706]"/><span className="mt-2 block text-[11px] font-bold text-slate-700">{item.label}</span><b className="mt-1 block text-xl font-black tabular-nums text-slate-800">{num(item.value)}</b></button>})}</div>;
+       const accent=tone==='drivers'?'#25805B':'#7655A5';
+       return <div className="mt-3 flex flex-wrap gap-2">{rows.map(item=>{const Icon=item.icon;return <button key={item.label} type="button" onClick={()=>navigate('tickets')} className="inline-flex min-h-9 items-center gap-2 rounded-xl border border-slate-200 bg-[#FAFBFD] px-3 py-2 text-right transition hover:border-slate-300 hover:bg-white"><Icon size={15} style={{color:accent}}/><span className="text-[11px] font-bold text-slate-500">{item.label}</span><b className="text-sm font-black tabular-nums text-[#233E56]">{num(item.value)}</b></button>})}</div>;
       };
       return <div className="grid min-w-0 gap-x-5 gap-y-6 xl:grid-cols-2 2xl:grid-cols-3 xl:gap-y-5 2xl:gap-6">
-       <section className="relative min-w-0 overflow-hidden rounded-2xl bg-[#102B45] p-4 text-white shadow-lg sm:p-7 xl:col-span-2 2xl:col-span-3">
-        <div className="absolute -left-8 -top-12 h-48 w-48 rounded-full border-[28px] border-white/5"/>
+       <section className="relative min-w-0 overflow-hidden rounded-2xl border border-[#DDE8F4] bg-gradient-to-l from-[#EDF5FD] via-white to-white p-4 shadow-sm sm:p-6 xl:col-span-2 2xl:col-span-3">
+        <div className="absolute -left-10 -top-14 h-44 w-44 rounded-full border-[24px] border-[#E1ECF8]/70"/>
+        <div className="absolute bottom-0 left-0 h-1 w-28 rounded-r-full bg-[#2F6EA6]"/>
         <div className="relative flex flex-wrap items-end justify-between gap-4">
-         <div><span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[11px] font-bold text-white/80"><span className="h-2 w-2 rounded-full bg-[#E7A13A]"/> مرکز عملیات لوجیران</span><h2 className="mt-3 text-3xl font-black sm:text-4xl">نمای کلی عملیات</h2><p className="mt-2 max-w-2xl text-sm leading-7 text-white/75">آمار بارها، وضعیت رانندگان و صاحبان کالا و رویدادهای نیازمند رسیدگی.</p><p className="mt-3 text-[11px] text-white/50">تمام اعداد این صفحه نمونه نمایشی هستند و به داده زنده متصل نیستند.</p></div>
-         <div className="flex flex-wrap gap-2"><button type="button" onClick={()=>navigate('loads')} className="rounded-xl bg-[#E7A13A] px-4 py-2.5 text-sm font-black text-[#102B45] hover:bg-[#F0B85D]">بار و حمل ←</button><button type="button" onClick={()=>navigate('tickets')} className="rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-bold text-white hover:bg-white/15">مرکز رسیدگی</button></div>
+         <div className="flex min-w-0 items-start gap-3">
+          <span className="mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#D7E5F4] bg-white text-[#2866A5] shadow-sm"><Activity size={21}/></span>
+          <div className="min-w-0">
+           <span className="inline-flex items-center gap-2 rounded-full bg-[#E8F1FB] px-3 py-1 text-[11px] font-black text-[#285A8B]">مرکز عملیات لوجیران</span>
+           <h2 className="mt-2 text-2xl font-black text-[#173653] sm:text-3xl">نمای کلی عملیات</h2>
+           <p className="mt-1 max-w-2xl text-xs leading-6 text-slate-600 sm:text-sm">وضعیت بارها، کاربران شبکه و مواردی که به رسیدگی نیاز دارند؛ همه در یک نمای مدیریتی.</p>
+           <p className="mt-2 text-[10px] font-medium text-slate-400 sm:text-[11px]">اطلاعات و اعداد این صفحه در حال حاضر نمونه نمایشی هستند و به داده زنده متصل نیستند.</p>
+          </div>
+         </div>
+         <div className="relative flex flex-wrap gap-2">
+          <button type="button" onClick={()=>navigate('loads')} className="rounded-xl bg-[#17466E] px-4 py-2.5 text-xs font-black text-white shadow-sm transition hover:bg-[#205985] sm:text-sm">بار و حمل ←</button>
+          <button type="button" onClick={()=>navigate('tickets')} className="rounded-xl border border-[#D5E2EF] bg-white px-4 py-2.5 text-xs font-bold text-[#264967] transition hover:bg-[#F6FAFE] sm:text-sm">مرکز رسیدگی</button>
+         </div>
         </div>
        </section>
        <section className="min-w-0 space-y-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5">
         <div className="flex flex-wrap items-end justify-between gap-2 border-b border-slate-200 pb-3"><div><h2 className="text-3xl font-black text-[#102B45] sm:text-4xl">بارها و حمل</h2></div><button type="button" onClick={()=>navigate('loads')} className="inline-flex items-center gap-2 text-sm font-black text-slate-800">فهرست بارها <span className="text-lg font-black text-[#D97706]">&gt;</span></button></div>
-        <div className="grid grid-cols-2 content-start justify-start gap-3 sm:grid-cols-[repeat(auto-fit,minmax(180px,220px))] 2xl:grid-cols-[repeat(auto-fit,minmax(170px,200px))]">
+        <div className="grid grid-cols-2 content-start gap-2 sm:grid-cols-3 2xl:grid-cols-2 2xl:gap-3">
          <Metric tone="loads" icon={Package} label="بارهای آنلاین" value="۳۸۶" detail="شاخص اصلی · نمونه نمایشی" onClick={()=>navigate('loads')} emphasis/>
          <Metric tone="loads" icon={Handshake} label="بارهای توافق‌شده" value="۱۲۸" detail="توافق حمل ثبت‌شده · نمونه" onClick={()=>navigate('loads')}/>
          <Metric tone="loads" icon={Trash2} label="بارهای حذف‌شده" value="۲۱۸" detail="حذف‌شده توسط صاحبان کالا · نمونه" onClick={()=>navigate('loads')}/>
@@ -339,7 +371,7 @@ export function AdminWorkspace({role='owner',onExit}:{role?:AdminRole;onExit?:()
        </section>
        <section className="min-w-0 space-y-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5">
         <div className="flex flex-wrap items-end justify-between gap-2 border-b border-slate-200 pb-3"><div><h2 className="text-3xl font-black text-[#102B45] sm:text-4xl">رانندگان</h2></div><button type="button" onClick={()=>navigate('drivers')} className="inline-flex items-center gap-2 text-sm font-black text-slate-800">فهرست رانندگان <span className="text-lg font-black text-[#D97706]">&gt;</span></button></div>
-        <div className="grid grid-cols-2 content-start justify-start gap-3 sm:grid-cols-[repeat(auto-fit,minmax(180px,220px))] 2xl:grid-cols-[repeat(auto-fit,minmax(170px,200px))]">
+        <div className="grid grid-cols-2 content-start gap-2 sm:grid-cols-3 2xl:grid-cols-2 2xl:gap-3">
          <Metric tone="drivers" icon={ShieldCheck} label="رانندگان احراز‌شده" value={num(verifiedDrivers)} detail="حساب‌های تأییدشده در داده نمونه" onClick={()=>navigate('drivers')} emphasis/>
          <Metric tone="drivers" icon={Users} label="رانندگان احرازنشده" value={num(drivers.length-verifiedDrivers)} detail="نیازمند تکمیل یا بررسی احراز" onClick={()=>navigate('verification')}/>
          <Metric tone="drivers" icon={UserPlus} label="حساب‌های جدید" value={num(newDrivers)} detail="در بازه نمونه ثبت‌نام اخیر" onClick={()=>navigate('drivers')}/>
@@ -353,7 +385,7 @@ export function AdminWorkspace({role='owner',onExit}:{role?:AdminRole;onExit?:()
        </section>
        <section className="min-w-0 space-y-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5">
         <div className="flex flex-wrap items-end justify-between gap-2 border-b border-slate-200 pb-3"><div><h2 className="text-3xl font-black text-[#102B45] sm:text-4xl">صاحبان کالا</h2></div><button type="button" onClick={()=>navigate('users')} className="inline-flex items-center gap-2 text-sm font-black text-slate-800">فهرست صاحبان کالا <span className="text-lg font-black text-[#D97706]">&gt;</span></button></div>
-        <div className="grid grid-cols-2 content-start justify-start gap-3 sm:grid-cols-[repeat(auto-fit,minmax(180px,220px))] 2xl:grid-cols-[repeat(auto-fit,minmax(170px,200px))]">
+        <div className="grid grid-cols-2 content-start gap-2 sm:grid-cols-3 2xl:grid-cols-2 2xl:gap-3">
          <Metric tone="shippers" icon={ShieldCheck} label="صاحبان کالای احرازشده" value={num(verifiedShippers)} detail="حساب‌های تأییدشده در داده نمونه" onClick={()=>navigate('users')} emphasis/>
          <Metric tone="shippers" icon={Users} label="صاحبان کالای احرازنشده" value={num(shippers.length-verifiedShippers)} detail="نیازمند تکمیل یا بررسی احراز" onClick={()=>navigate('users')}/>
          <Metric tone="shippers" icon={UserPlus} label="حساب‌های جدید" value={num(newShippers)} detail="در بازه نمونه ثبت‌نام اخیر" onClick={()=>navigate('users')}/>
@@ -363,14 +395,14 @@ export function AdminWorkspace({role='owner',onExit}:{role?:AdminRole;onExit?:()
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-black text-[#102B45]">پیگیری‌های مرتبط با صاحبان کالا</h3></div><SupportCounts kind="صاحبان کالا" tone="shippers"/></div>
        </section>
-       <section className="min-w-0 space-y-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5">
+       <section className="min-w-0 space-y-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5 xl:col-span-2 2xl:col-span-3">
         <div className="border-b border-slate-200 pb-3"><p className="text-xs font-black tracking-wide text-slate-500">04 · اعلان‌های شبکه</p><h2 className="mt-1 text-2xl font-black text-[#102B45] sm:text-3xl">رویدادهای اخیر</h2><p className="mt-1 text-xs text-slate-500">اعلان‌های دریافتی از کاربران و موارد نیازمند بررسی</p></div>
         <Card title="آخرین اعلان‌ها و فعالیت‌ها" sub="گزارش‌ها، تیکت‌ها و درخواست‌های احراز هویت · داده نمونه" action={<button type="button" onClick={()=>navigate('activity')} className="text-xs font-black text-[#102B45]">همه رویدادها ←</button>}>
-         <div className="divide-y divide-slate-100">{[
+         <div className="grid grid-cols-1 gap-x-6 lg:grid-cols-2">{[
           ...tickets.filter(t=>t.status!=='بسته').slice(0,3).map(t=>({id:t.id,title:'تیکت نیازمند رسیدگی',detail:t.subject+' · '+t.from,status:t.status,go:'tickets' as Section})),
           ...verificationRequests.filter(v=>v.status==='در انتظار').map(v=>({id:v.id,title:'مدرک در انتظار بررسی',detail:v.name+' · '+v.document,status:'در انتظار',go:'verification' as Section})),
           ...events.slice(0,3).map(e=>({id:e.id,title:e.event,detail:e.user+' · '+e.detail,status:e.result,go:'activity' as Section}))
-         ].slice(0,8).map(item=><button key={item.id} type="button" onClick={()=>navigate(item.go)} className="flex w-full flex-wrap items-center gap-3 py-3 text-right transition hover:bg-slate-50"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-[#102B45]"><Activity size={17}/></span><span className="min-w-0 flex-1"><b className="block text-xs font-black text-slate-800">{item.title}</b><span className="mt-1 block text-xs text-slate-500">{item.detail} · {item.id}</span></span><Pill value={item.status}/><span className="text-xs font-black text-[#9A6A1C]">←</span></button>)}</div>
+         ].slice(0,8).map(item=><button key={item.id} type="button" onClick={()=>navigate(item.go)} className="flex w-full flex-wrap items-center gap-3 border-b border-slate-100 py-3 text-right transition hover:bg-slate-50"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-[#102B45]"><Activity size={17}/></span><span className="min-w-0 flex-1"><b className="block text-xs font-black text-slate-800">{item.title}</b><span className="mt-1 block text-xs text-slate-500">{item.detail} · {item.id}</span></span><Pill value={item.status}/><span className="text-xs font-black text-[#9A6A1C]">←</span></button>)}</div>
         </Card>
        </section>
       </div>;
