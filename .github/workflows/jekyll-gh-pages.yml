@@ -378,14 +378,14 @@ jobs:
           from pathlib import Path
 
           source = Path('dist/admin-preview')
-          target = Path('dist/admin-preview-v3')
+          target = Path('dist/admin-preview-v4')
           if target.exists():
               raise SystemExit('Isolated preview target already exists.')
           import shutil
           shutil.copytree(source, target)
 
           old = b'/LOGIRAN/admin-preview'
-          new = b'/LOGIRAN/admin-preview-v3'
+          new = b'/LOGIRAN/admin-preview-v4'
           for path in target.rglob('*'):
               if not path.is_file():
                   continue
@@ -394,16 +394,16 @@ jobs:
                   path.write_bytes(data.replace(old, new))
           sw = target / 'sw.js'
           sw_text = sw.read_text()
-          sw_text = sw_text.replace('logiran-admin-preview-v3', 'logiran-admin-preview-v3-url-v1')
+          sw_text = sw_text.replace('logiran-admin-preview-v3', 'logiran-admin-preview-v4-url-v1')
           sw.write_text(sw_text)
 
           html = (target / 'index.html').read_text()
           manifest = (target / 'manifest.webmanifest').read_text()
           sw_text = sw.read_text()
-          assert '/LOGIRAN/admin-preview-v3/assets/' in html
-          assert '/LOGIRAN/admin-preview-v3/sw.js' in html
-          assert 'scope: "/LOGIRAN/admin-preview-v3/"' in html
-          assert '"/LOGIRAN/admin-preview-v3/"' in manifest
+          assert '/LOGIRAN/admin-preview-v4/assets/' in html
+          assert '/LOGIRAN/admin-preview-v4/sw.js' in html
+          assert 'scope: "/LOGIRAN/admin-preview-v4/"' in html
+          assert '"/LOGIRAN/admin-preview-v4/"' in manifest
           assert 'logiran-admin-preview-v3-url-v1' in sw_text
           assert '/LOGIRAN/admin-preview/' not in html
           print('Isolated admin preview URL and service-worker scope validated.')
@@ -420,7 +420,7 @@ jobs:
               Path('dist/driver/index.html'),
               Path('dist/owner/index.html'),
               Path('dist/admin-preview/index.html'),
-              Path('dist/admin-preview-v3/index.html'),
+              Path('dist/admin-preview-v4/index.html'),
           ]
           viewport = '<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />'
           for path in paths:
