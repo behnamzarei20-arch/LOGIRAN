@@ -732,7 +732,7 @@ function FullPage({title,close,children,inline=false}:{title:string;close:()=>vo
    <h2 className="min-w-0 truncate text-base font-black text-slate-900 sm:text-lg">{title}</h2>
    <button type="button" onClick={close} className="shrink-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">بازگشت</button>
   </div>
-  <main className={inline?"mx-auto w-full max-w-none p-4 pb-10 sm:p-5":"mx-auto w-full max-w-5xl p-4 pb-10 sm:p-6">{children}</main>
+  <main className={inline?"mx-auto w-full max-w-none p-4 pb-10 sm:p-5":"mx-auto w-full max-w-5xl p-4 pb-10 sm:p-6"}>{children}</main>
  </div>;
 }
 
