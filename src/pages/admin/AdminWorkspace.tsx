@@ -248,7 +248,7 @@ export function AdminWorkspace({role='owner',onExit}:{role?:AdminRole;onExit?:()
        </section>
        <section className="min-w-0 space-y-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5">
         <div className="flex flex-wrap items-end justify-between gap-2 border-b border-slate-200 pb-3"><div><h2 className="text-3xl font-black text-[#102B45] sm:text-4xl">بارها و حمل</h2></div><button type="button" onClick={()=>navigate('loads')} className="inline-flex items-center gap-2 text-sm font-black text-slate-800">فهرست بارها <span className="text-lg font-black text-[#D97706]">&gt;</span></button></div>
-        <div className="grid grid-cols-2 content-start justify-start gap-3 sm:grid-cols-[repeat(auto-fit,minmax(180px,220px))] 2xl:grid-cols-[repeat(auto-fit,minmax(170px,200px)]">
+        <div className="grid grid-cols-2 content-start justify-start gap-3 sm:grid-cols-[repeat(auto-fit,minmax(180px,220px))] 2xl:grid-cols-[repeat(auto-fit,minmax(170px,200px))]">
          <Metric tone="loads" icon={Package} label="بارهای آنلاین" value="۳۸۶" detail="شاخص اصلی · نمونه نمایشی" onClick={()=>navigate('loads')} emphasis/>
          <Metric tone="loads" icon={Handshake} label="بارهای توافق‌شده" value="۱۲۸" detail="توافق حمل ثبت‌شده · نمونه" onClick={()=>navigate('loads')}/>
          <Metric tone="loads" icon={Trash2} label="بارهای حذف‌شده" value="۲۱۸" detail="حذف‌شده توسط صاحبان کالا · نمونه" onClick={()=>navigate('loads')}/>
@@ -257,7 +257,7 @@ export function AdminWorkspace({role='owner',onExit}:{role?:AdminRole;onExit?:()
        </section>
        <section className="min-w-0 space-y-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5">
         <div className="flex flex-wrap items-end justify-between gap-2 border-b border-slate-200 pb-3"><div><h2 className="text-3xl font-black text-[#102B45] sm:text-4xl">رانندگان</h2></div><button type="button" onClick={()=>navigate('drivers')} className="inline-flex items-center gap-2 text-sm font-black text-slate-800">فهرست رانندگان <span className="text-lg font-black text-[#D97706]">&gt;</span></button></div>
-        <div className="grid grid-cols-2 content-start justify-start gap-3 sm:grid-cols-[repeat(auto-fit,minmax(180px,220px))] 2xl:grid-cols-[repeat(auto-fit,minmax(170px,200px)]">
+        <div className="grid grid-cols-2 content-start justify-start gap-3 sm:grid-cols-[repeat(auto-fit,minmax(180px,220px))] 2xl:grid-cols-[repeat(auto-fit,minmax(170px,200px))]">
          <Metric tone="drivers" icon={ShieldCheck} label="رانندگان احراز‌شده" value={num(verifiedDrivers)} detail="حساب‌های تأییدشده در داده نمونه" onClick={()=>navigate('drivers')} emphasis/>
          <Metric tone="drivers" icon={Users} label="رانندگان احرازنشده" value={num(drivers.length-verifiedDrivers)} detail="نیازمند تکمیل یا بررسی احراز" onClick={()=>navigate('verification')}/>
          <Metric tone="drivers" icon={UserPlus} label="حساب‌های جدید" value={num(newDrivers)} detail="در بازه نمونه ثبت‌نام اخیر" onClick={()=>navigate('drivers')}/>
@@ -271,7 +271,7 @@ export function AdminWorkspace({role='owner',onExit}:{role?:AdminRole;onExit?:()
        </section>
        <section className="min-w-0 space-y-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5">
         <div className="flex flex-wrap items-end justify-between gap-2 border-b border-slate-200 pb-3"><div><h2 className="text-3xl font-black text-[#102B45] sm:text-4xl">صاحبان کالا</h2></div><button type="button" onClick={()=>navigate('users')} className="inline-flex items-center gap-2 text-sm font-black text-slate-800">فهرست صاحبان کالا <span className="text-lg font-black text-[#D97706]">&gt;</span></button></div>
-        <div className="grid grid-cols-2 content-start justify-start gap-3 sm:grid-cols-[repeat(auto-fit,minmax(180px,220px))] 2xl:grid-cols-[repeat(auto-fit,minmax(170px,200px)]">
+        <div className="grid grid-cols-2 content-start justify-start gap-3 sm:grid-cols-[repeat(auto-fit,minmax(180px,220px))] 2xl:grid-cols-[repeat(auto-fit,minmax(170px,200px))]">
          <Metric tone="shippers" icon={ShieldCheck} label="صاحبان کالای احرازشده" value={num(verifiedShippers)} detail="حساب‌های تأییدشده در داده نمونه" onClick={()=>navigate('users')} emphasis/>
          <Metric tone="shippers" icon={Users} label="صاحبان کالای احرازنشده" value={num(shippers.length-verifiedShippers)} detail="نیازمند تکمیل یا بررسی احراز" onClick={()=>navigate('users')}/>
          <Metric tone="shippers" icon={UserPlus} label="حساب‌های جدید" value={num(newShippers)} detail="در بازه نمونه ثبت‌نام اخیر" onClick={()=>navigate('users')}/>
