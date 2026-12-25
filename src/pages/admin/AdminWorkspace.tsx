@@ -238,7 +238,7 @@ export function AdminWorkspace({role='owner',onExit}:{role?:AdminRole;onExit?:()
        ];
        const palette=tone==='drivers'?{card:'#BBF7D0',surface:'#F0FDF4',border:'#4ADE80'}:{card:'#DDD6FE',surface:'#FAF5FF',border:'#A78BFA'};return <div className="mt-4 grid grid-cols-3 gap-2">{rows.map(item=>{const Icon=item.icon;return <button key={item.label} type="button" onClick={()=>navigate('tickets')} className="flex min-w-0 flex-col items-center rounded-xl border px-2 py-3 text-center transition hover:brightness-[0.98]" style={{background:palette.surface,borderColor:palette.border}}><Icon size={19} className="text-[#D97706]"/><span className="mt-2 block text-[11px] font-bold text-slate-700">{item.label}</span><b className="mt-1 block text-xl font-black tabular-nums text-slate-800">{num(item.value)}</b></button>})}</div>;
       };
-      return <div className="grid min-w-0 gap-5 xl:grid-cols-2 2xl:gap-6">
+      return <div className="grid min-w-0 gap-x-5 gap-y-6 xl:grid-cols-2 xl:gap-y-5 2xl:gap-6">
        <section className="relative min-w-0 overflow-hidden rounded-2xl bg-[#102B45] p-4 text-white shadow-lg sm:p-7 xl:col-span-2">
         <div className="absolute -left-8 -top-12 h-48 w-48 rounded-full border-[28px] border-white/5"/>
         <div className="relative flex flex-wrap items-end justify-between gap-4">
@@ -248,7 +248,7 @@ export function AdminWorkspace({role='owner',onExit}:{role?:AdminRole;onExit?:()
        </section>
        <section className="min-w-0 space-y-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5">
         <div className="flex flex-wrap items-end justify-between gap-2 border-b border-slate-200 pb-3"><div><h2 className="text-3xl font-black text-[#102B45] sm:text-4xl">بارها و حمل</h2></div><button type="button" onClick={()=>navigate('loads')} className="inline-flex items-center gap-2 text-sm font-black text-slate-800">فهرست بارها <span className="text-lg font-black text-[#D97706]">&gt;</span></button></div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-4">
          <Metric tone="loads" icon={Package} label="بارهای آنلاین" value="۳۸۶" detail="شاخص اصلی · نمونه نمایشی" onClick={()=>navigate('loads')} emphasis/>
          <Metric tone="loads" icon={Handshake} label="بارهای توافق‌شده" value="۱۲۸" detail="توافق حمل ثبت‌شده · نمونه" onClick={()=>navigate('loads')}/>
          <Metric tone="loads" icon={Trash2} label="بارهای حذف‌شده" value="۲۱۸" detail="حذف‌شده توسط صاحبان کالا · نمونه" onClick={()=>navigate('loads')}/>
@@ -257,7 +257,7 @@ export function AdminWorkspace({role='owner',onExit}:{role?:AdminRole;onExit?:()
        </section>
        <section className="min-w-0 space-y-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5">
         <div className="flex flex-wrap items-end justify-between gap-2 border-b border-slate-200 pb-3"><div><h2 className="text-3xl font-black text-[#102B45] sm:text-4xl">رانندگان</h2></div><button type="button" onClick={()=>navigate('drivers')} className="inline-flex items-center gap-2 text-sm font-black text-slate-800">فهرست رانندگان <span className="text-lg font-black text-[#D97706]">&gt;</span></button></div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-4">
          <Metric tone="drivers" icon={ShieldCheck} label="رانندگان احراز‌شده" value={num(verifiedDrivers)} detail="حساب‌های تأییدشده در داده نمونه" onClick={()=>navigate('drivers')} emphasis/>
          <Metric tone="drivers" icon={Users} label="رانندگان احرازنشده" value={num(drivers.length-verifiedDrivers)} detail="نیازمند تکمیل یا بررسی احراز" onClick={()=>navigate('verification')}/>
          <Metric tone="drivers" icon={UserPlus} label="حساب‌های جدید" value={num(newDrivers)} detail="در بازه نمونه ثبت‌نام اخیر" onClick={()=>navigate('drivers')}/>
@@ -271,7 +271,7 @@ export function AdminWorkspace({role='owner',onExit}:{role?:AdminRole;onExit?:()
        </section>
        <section className="min-w-0 space-y-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5">
         <div className="flex flex-wrap items-end justify-between gap-2 border-b border-slate-200 pb-3"><div><h2 className="text-3xl font-black text-[#102B45] sm:text-4xl">صاحبان کالا</h2></div><button type="button" onClick={()=>navigate('users')} className="inline-flex items-center gap-2 text-sm font-black text-slate-800">فهرست صاحبان کالا <span className="text-lg font-black text-[#D97706]">&gt;</span></button></div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-4">
          <Metric tone="shippers" icon={ShieldCheck} label="صاحبان کالای احرازشده" value={num(verifiedShippers)} detail="حساب‌های تأییدشده در داده نمونه" onClick={()=>navigate('users')} emphasis/>
          <Metric tone="shippers" icon={Users} label="صاحبان کالای احرازنشده" value={num(shippers.length-verifiedShippers)} detail="نیازمند تکمیل یا بررسی احراز" onClick={()=>navigate('users')}/>
          <Metric tone="shippers" icon={UserPlus} label="حساب‌های جدید" value={num(newShippers)} detail="در بازه نمونه ثبت‌نام اخیر" onClick={()=>navigate('users')}/>
