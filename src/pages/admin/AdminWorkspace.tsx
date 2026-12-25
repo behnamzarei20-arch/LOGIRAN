@@ -236,7 +236,7 @@ export function AdminWorkspace({role='owner',onExit}:{role?:AdminRole;onExit?:()
  const [driverQuery,setDriverQuery]=useState('');
  const [driverTab,setDriverTab]=useState<'all'|'verified'|'pending'|'new'|'suspended'>('all');
  const [driverPage,setDriverPage]=useState(1);
- const [driverPageSize]=useState(5);
+ const [driverPageSize]=useState(10);
  const [driverProfileFullPage,setDriverProfileFullPage]=useState(false);
  const [roleFilter,setRoleFilter]=useState('همه نقش‌ها');
  const [status,setStatus]=useState('همه وضعیت‌ها');
@@ -513,11 +513,31 @@ export function AdminWorkspace({role='owner',onExit}:{role?:AdminRole;onExit?:()
   </div>
   <div className={profile?.role==='راننده'&&!driverProfileFullPage?'grid min-w-0 gap-4 2xl:grid-cols-[minmax(0,1.7fr)_minmax(330px,.85fr)]':'block'}>
    <div className="min-w-0">
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:hidden">
-     {visibleDrivers.map(u=>{const d=driverDetails[u.id];return <article key={u.id} className={'min-w-0 rounded-xl border bg-white p-3 transition '+(profile?.id===u.id?'border-sky-300 bg-sky-50/40 shadow-sm':'border-slate-200')}><div className="flex items-start justify-between gap-2"><div className="min-w-0"><b className="block truncate text-sm">{u.name}</b><span className="mt-1 block text-[11px] text-slate-500">{u.id} · <bdi dir="ltr">{u.phone}</bdi></span></div><Pill value={u.status}/></div><div className="mt-3 grid grid-cols-2 gap-2 text-xs"><div className="rounded-lg bg-slate-50 p-2"><span className="text-slate-500">ناوگان</span><b className="mt-1 block">{d?.fleet||'ثبت نشده'}</b></div><div className="rounded-lg bg-slate-50 p-2"><span className="text-slate-500">بارگیر</span><b className="mt-1 block">{d?.body||'ثبت نشده'}</b></div><div className="col-span-2 rounded-lg bg-slate-50 p-2"><span className="text-slate-500">پلاک</span><b className="mt-1 block">{d?.plate||'ثبت نشده'}</b></div></div><button type="button" onClick={()=>{setProfile(u);setDriverProfileFullPage(false);}} className="mt-3 w-full rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-bold text-[#173653] hover:bg-sky-100">انتخاب پرونده راننده</button></article>})}
-     {visibleDrivers.length===0&&<p className="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500 sm:col-span-2">راننده‌ای با این مشخصات پیدا نشد.</p>}
+    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+     <table className="w-full min-w-[900px] table-fixed text-right text-xs">
+      <thead className="bg-[#F4F7FA] text-slate-500"><tr>
+       <th className="w-[15%] whitespace-nowrap px-3 py-3 font-bold">شناسه یکتای راننده</th>
+       <th className="w-[17%] whitespace-nowrap px-3 py-3 font-bold">نام راننده</th>
+       <th className="w-[15%] whitespace-nowrap px-3 py-3 font-bold">شماره تماس</th>
+       <th className="w-[25%] px-3 py-3 font-bold">ناوگان و خودرو</th>
+       <th className="w-[11%] whitespace-nowrap px-3 py-3 font-bold">وضعیت حساب</th>
+       <th className="w-[9%] whitespace-nowrap px-3 py-3 font-bold">وضعیت اشتراک</th>
+       <th className="w-[8%] whitespace-nowrap px-3 py-3 font-bold">عملیات</th>
+      </tr></thead>
+      <tbody className="divide-y divide-slate-100">
+       {visibleDrivers.map(u=>{const d=driverDetails[u.id];const membershipActive=!!d?.membership&&(/فعال|آزمایشی/i.test(d.membership))&&!/غیرفعال|منقضی|لغو|بدون اشتراک/i.test(d.membership);return <tr key={u.id} className={'h-[62px] transition '+(profile?.id===u.id?'bg-[#EFF6FC]':'hover:bg-slate-50')}>
+        <td className="whitespace-nowrap px-3 font-bold text-[#173653]"><bdi dir="ltr">{u.id}</bdi></td>
+        <td className="whitespace-nowrap px-3 font-bold text-slate-800">{u.name}</td>
+        <td className="whitespace-nowrap px-3 text-slate-600" dir="ltr"><bdi>{u.phone}</bdi></td>
+        <td className="px-3"><b className="block text-xs font-bold text-slate-700">{d?.fleet||'ناوگان ثبت نشده'}{d?.body?' · '+d.body:''}</b><span className="mt-1 block text-[11px] text-slate-500">{d?.plate||'پلاک ثبت نشده'}</span></td>
+        <td className="whitespace-nowrap px-3"><Pill value={u.status}/></td>
+        <td className="whitespace-nowrap px-3"><span className={'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold '+(membershipActive?'bg-emerald-50 text-emerald-700':'bg-slate-100 text-slate-600')}><i className={'h-1.5 w-1.5 rounded-full '+(membershipActive?'bg-emerald-500':'bg-slate-400')}/>{membershipActive?'فعال':'غیرفعال'}</span></td>
+        <td className="whitespace-nowrap px-3"><button type="button" onClick={()=>{setProfile(u);setDriverProfileFullPage(false);}} className="rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5 font-bold text-[#173653] transition hover:bg-sky-100">پرونده</button></td>
+       </tr>})}
+       {visibleDrivers.length===0&&<tr><td colSpan={7} className="p-8 text-center text-slate-500">راننده‌ای با این مشخصات پیدا نشد.</td></tr>}
+      </tbody>
+     </table>
     </div>
-    <div className="hidden 2xl:block overflow-x-auto rounded-xl border border-slate-200"><table className="w-full min-w-[1050px] table-fixed text-right text-xs"><thead className="bg-[#F4F7FA] text-slate-500"><tr>{['شناسه','نام راننده','شماره تلفن','ناوگان','بارگیر','پلاک','وضعیت حساب','پرونده'].map(x=><th key={x} className="whitespace-nowrap px-3 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-slate-100">{visibleDrivers.map(u=>{const d=driverDetails[u.id];return <tr key={u.id} className={'h-12 transition '+(profile?.id===u.id?'bg-[#EFF6FC]':'hover:bg-slate-50')}><td className="whitespace-nowrap px-3">{u.id}</td><td className="whitespace-nowrap px-3 font-bold">{u.name}</td><td className="whitespace-nowrap px-3" dir="ltr">{u.phone}</td><td className="whitespace-nowrap px-3">{d?.fleet||'ثبت نشده'}</td><td className="whitespace-nowrap px-3">{d?.body||'ثبت نشده'}</td><td className="whitespace-nowrap px-3">{d?.plate||'ثبت نشده'}</td><td className="whitespace-nowrap px-3"><Pill value={u.status}/></td><td className="whitespace-nowrap px-3"><button type="button" onClick={()=>{setProfile(u);setDriverProfileFullPage(false);}} className="rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5 font-bold text-[#173653]">پرونده</button></td></tr>})}{visibleDrivers.length===0&&<tr><td colSpan={8} className="p-8 text-center text-slate-500">موردی برای نمایش وجود ندارد.</td></tr>}</tbody></table></div>
     <AdminPagination page={safeDriverPage} pageCount={driverPageCount} totalItems={filteredDrivers.length} pageSize={driverPageSize} onPageChange={setDriverPage}/>
     <p className="mt-2 text-[11px] text-slate-400">اطلاعات این فهرست در نسخه فعلی داده نمونه است؛ صفحه‌بندی و فیلترها در همین مجموعه داده کار می‌کنند.</p>
    </div>
