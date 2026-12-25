@@ -334,7 +334,6 @@ export function AdminWorkspace({role='owner',onExit}:{role?:AdminRole;onExit?:()
  const driverVerificationStatus=(user:typeof users[number])=>{
   const decision=verificationDecisionRecords[user.id];
   if(decision){
-   if(decision.suspended)return 'تعلیق‌شده';
    const documents=Object.values(decision.documents);
    if(documents.some(document=>document.status==='نیازمند اصلاح'))return 'نیازمند اصلاح';
    if(documents.some(document=>document.status==='رد'))return 'مدارک ردشده';
@@ -554,12 +553,12 @@ export function AdminWorkspace({role='owner',onExit}:{role?:AdminRole;onExit?:()
        <th className="w-[8%] whitespace-nowrap px-3 py-3 font-bold">عملیات</th>
       </tr></thead>
       <tbody className="divide-y divide-slate-100">
-       {visibleDrivers.map(u=>{const d=driverDetails[u.id];const membershipActive=!!d?.membership&&(/فعال|آزمایشی/i.test(d.membership))&&!/غیرفعال|منقضی|لغو|بدون اشتراک/i.test(d.membership);const verificationStatus=driverVerificationStatus(u);const verificationTone=verificationStatus==='تأییدشده'?'text-emerald-700':verificationStatus==='نیازمند اصلاح'||verificationStatus==='مدارک ردشده'?'text-amber-700':'text-slate-500';return <tr key={u.id} className={'h-[62px] transition '+(profile?.id===u.id?'bg-[#EFF6FC]':'hover:bg-slate-50')}>
+       {visibleDrivers.map(u=>{const d=driverDetails[u.id];const membershipActive=!!d?.membership&&(/فعال|آزمایشی/i.test(d.membership))&&!/غیرفعال|منقضی|لغو|بدون اشتراک/i.test(d.membership);const verificationStatus=driverVerificationStatus(u);const accountSuspended=u.status==='تعلیق'||!!verificationDecisionRecords[u.id]?.suspended;const verificationTone=verificationStatus==='تأییدشده'?'text-emerald-700':verificationStatus==='نیازمند اصلاح'||verificationStatus==='مدارک ردشده'?'text-amber-700':'text-slate-500';return <tr key={u.id} className={'h-[62px] transition '+(profile?.id===u.id?'bg-[#EFF6FC]':'hover:bg-slate-50')}>
         <td className="whitespace-nowrap px-3 font-bold text-[#173653]"><bdi dir="ltr">{u.id}</bdi></td>
         <td className="whitespace-nowrap px-3 font-bold text-slate-800">{u.name}</td>
         <td className="whitespace-nowrap px-3 text-slate-600" dir="ltr"><bdi>{u.phone}</bdi></td>
         <td className="px-3"><b className="block text-xs font-bold text-slate-700">{d?.fleet||'ناوگان ثبت نشده'}{d?.body?' · '+d.body:''}</b><span className="mt-1 block text-[11px] text-slate-500">{d?.plate||'پلاک ثبت نشده'}</span></td>
-        <td className="whitespace-nowrap px-3"><div className="space-y-1.5"><div className="flex items-center gap-1.5 text-[11px] text-slate-600"><span className={'h-1.5 w-1.5 rounded-full '+(u.status==='تعلیق'?'bg-rose-500':'bg-slate-400')}/><span>حساب: {u.status==='تعلیق'?'غیرفعال':'فعال'}</span></div><div className={'text-[11px] font-bold '+verificationTone}>احراز: {verificationStatus}</div></div></td>
+        <td className="whitespace-nowrap px-3"><div className="space-y-1.5"><div className="flex items-center gap-1.5 text-[11px] text-slate-600"><span className={'h-1.5 w-1.5 rounded-full '+(accountSuspended?'bg-rose-500':'bg-slate-400')}/><span>حساب: {accountSuspended?'غیرفعال':'فعال'}</span></div><div className={'text-[11px] font-bold '+verificationTone}>احراز: {verificationStatus}</div></div></td>
         <td className="whitespace-nowrap px-3"><span className={'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold '+(membershipActive?'bg-emerald-50 text-emerald-700':'bg-slate-100 text-slate-600')}><i className={'h-1.5 w-1.5 rounded-full '+(membershipActive?'bg-emerald-500':'bg-slate-400')}/>{membershipActive?'فعال':'غیرفعال'}</span></td>
         <td className="whitespace-nowrap px-3"><button type="button" onClick={()=>{setProfile(u);}} className="rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5 font-bold text-[#173653] transition hover:bg-sky-100">پرونده</button></td>
        </tr>})}
