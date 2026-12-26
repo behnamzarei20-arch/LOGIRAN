@@ -9,7 +9,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <script>
       (() => {
-        const isOwnerApp = window.location.pathname.replace(/\\/+$/, '').endsWith('/owner');
+        const isOwnerApp = window.location.pathname.replace(/\/+$/, '').endsWith('/owner');
         const manifest = document.createElement('link');
         manifest.rel = 'manifest';
         manifest.href = isOwnerApp ? '/LOGIRAN/owner-manifest.webmanifest' : '/LOGIRAN/manifest.webmanifest';
