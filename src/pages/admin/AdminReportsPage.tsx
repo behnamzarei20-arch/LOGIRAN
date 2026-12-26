@@ -116,7 +116,7 @@ export default function AdminReportsPage() {
         <ReportCard className="lg:col-span-6" category="جستجوی رانندگان" title="جستجو، راننده یکتا و جستجوی بی‌نتیجه"
           description="فقط جستجو یا نوسازی دستی که خود راننده انجام داده باشد."
           source="رویداد driver.search_executed"
-          formula="تعداد اجرا، تعداد actor_user_id یکتا، تعداد result_count = 0؛ retry با idempotency حذف می‌شود."/>
+          formula="تعداد اجرا، راننده یکتا، اجرای تکراری مازاد بر اولین جستجوی هر راننده و result_count = 0؛ retry با idempotency حذف می‌شود."/>
         <ReportCard className="lg:col-span-6" category="عرضه و تقاضا" title="مسیرهای پرتکرار"
           description="مقایسه مسیرهای ثبت بار با جستجوهای ثبت‌شده در محدوده زمانی و نسخه کاتالوگ یکسان."
           source="cargo_route_snapshots در کنار driver.search_executed"
