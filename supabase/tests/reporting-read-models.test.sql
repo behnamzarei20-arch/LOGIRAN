@@ -68,8 +68,8 @@ BEGIN
 
   v_operations_report := private.get_admin_analytics_report(
     v_operations_actor,
-    '2026-12-01T00:00:00Z',
-    '2027-01-01T00:00:00Z'
+    '2026-12-10T00:00:00Z',
+    '2026-12-12T00:00:00Z'
   );
   IF NOT (v_operations_report ? 'operations') OR v_operations_report ? 'finance' THEN
     RAISE EXCEPTION 'operations staff must receive only the operations report scope';
@@ -86,8 +86,8 @@ BEGIN
 
   v_finance_report := private.get_admin_analytics_report(
     v_finance_actor,
-    '2026-12-01T00:00:00Z',
-    '2027-01-01T00:00:00Z'
+    '2026-12-12T00:00:00Z',
+    '2026-12-13T00:00:00Z'
   );
   IF NOT (v_finance_report ? 'finance') OR v_finance_report ? 'operations' THEN
     RAISE EXCEPTION 'finance staff must receive only the finance report scope';
