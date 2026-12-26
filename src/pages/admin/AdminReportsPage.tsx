@@ -10,7 +10,7 @@ type RouteRow = { origin_city: string; destination_city: string; origin_province
 type SearchSummary = { executions: number; unique_drivers: number; zero_result_executions: number; repeat_executions: number; results_total: number };
 type PurchaseRow = { subscription_months: number; buyer_role: 'driver' | 'shipper'; purchase_count: number; revenue_toman: number };
 type PopularPlan = { subscription_months: number; purchase_count: number };
-type AdminAnalyticsReport = {
+type AdminAnalyticsReport = {\n  error?: string;
   schema_version: number;
   from: string | null;
   to: string | null;
