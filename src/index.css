@@ -262,3 +262,18 @@ html[data-logiran-app="driver-pwa"] #root > * {
 html[data-logiran-app="driver-pwa"] #root > * {
   display: flow-root;
 }
+
+
+/* The isolated Driver PWA gets its own full-viewport app shell.
+   This selector is only rendered by the /driver route; Owner and Admin keep their existing layouts. */
+html[data-logiran-app="driver-pwa"] .driver-pwa-shell {
+  display: flow-root;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  overflow-x: clip;
+  background: #FFFFFF;
+}
