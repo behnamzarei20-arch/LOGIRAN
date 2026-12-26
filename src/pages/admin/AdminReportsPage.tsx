@@ -312,7 +312,7 @@ function InfrastructureChart({ rows }: { rows: InfrastructureDay[] }) {
     </div>
     <div>
       <p className="mb-2 text-xs font-black text-slate-700">حجم داده ورودی و خروجی (MB)</p>
-      <div className="flex h-24 items-end gap-1 rounded-xl bg-slate-50 px-2 pt-2">{rows.map(row => <div key={row.day} title={dayLabel(row.day) + ': ' + number(row.inbound_mb + row.outbound_mb) + ' MB'} className="flex min-w-0 flex-1 items-end gap-px"><div className="w-1/2 rounded-t bg-violet-600" style={{ height: (row.inbound_mb + row.outbound_mb) / maxTraffic * 100 + '%' }} /><div className="w-1/2 rounded-t bg-emerald-600" style={{ height: (row.outbound_mb / maxTraffic * 100) + '%' }} /></div>)}</div>
+      <div className="flex h-24 items-end gap-1 rounded-xl bg-slate-50 px-2 pt-2">{rows.map(row => <div key={row.day} title={dayLabel(row.day) + ': ' + number(row.inbound_mb + row.outbound_mb) + ' MB'} className="flex min-w-0 flex-1 items-end gap-px"><div className="w-1/2 rounded-t bg-violet-600" style={{ height: (row.inbound_mb / maxTraffic * 100) + '%' }} /><div className="w-1/2 rounded-t bg-emerald-600" style={{ height: (row.outbound_mb / maxTraffic * 100) + '%' }} /></div>)}</div>
       <div className="mt-2 flex gap-4 text-[10px] text-slate-500"><span><i className="ml-1 inline-block h-2 w-2 rounded-sm bg-violet-600" />ورودی</span><span><i className="ml-1 inline-block h-2 w-2 rounded-sm bg-emerald-600" />خروجی</span></div>
     </div>
     <p className="text-[10px] font-bold text-amber-700">تمام شاخص‌های این نمودار نمایشی‌اند؛ تا اتصال telemetry میزبان، هیچ‌کدام گزارش واقعی محسوب نمی‌شوند.</p>
