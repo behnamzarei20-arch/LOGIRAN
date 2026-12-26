@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BarChart3, CalendarDays, Database } from 'lucide-react';
+import { BarChart3, CalendarDays, Database, ShieldCheck } from 'lucide-react';
 
 type RangeKey = 'today' | 'week' | 'month' | 'all' | 'custom';
 
