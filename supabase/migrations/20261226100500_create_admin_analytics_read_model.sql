@@ -67,6 +67,7 @@ DECLARE
   v_destinations jsonb;
   v_routes jsonb;
   v_purchases jsonb;
+  v_popular_plans jsonb;
   v_purchase_timeline jsonb;
   v_account_timeline jsonb;
 BEGIN
@@ -360,6 +361,25 @@ BEGIN
 
     SELECT COALESCE(
       jsonb_agg(
+        jsonb_build_object(
+          'subscription_months', q.subscription_months,
+          'purchase_count', q.purchase_count
+        )
+        ORDER BY q.purchase_count DESC, q.subscription_months
+      ),
+      '[]'::jsonb
+    )
+    INTO v_popular_plans
+    FROM (
+      SELECT purchase.subscription_months, count(*)::bigint AS purchase_count
+      FROM private.subscription_purchases AS purchase
+      WHERE (p_from IS NULL OR purchase.purchased_at >= p_from)
+        AND (p_to IS NULL OR purchase.purchased_at < p_to)
+      GROUP BY purchase.subscription_months
+    ) AS q;
+
+    SELECT COALESCE(
+      jsonb_agg(
         jsonb_build_object('day', q.day_key, 'purchase_count', q.purchase_count,
           'revenue_toman', q.revenue_toman)
         ORDER BY q.day_key
@@ -381,6 +401,7 @@ BEGIN
       'finance',
       jsonb_build_object(
         'successful_subscription_purchases', v_purchases,
+        'popular_subscription_durations', v_popular_plans,
         'subscription_purchase_timeline', v_purchase_timeline
       )
     );
