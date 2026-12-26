@@ -233,7 +233,6 @@ export function AdminWorkspace({role='owner',onExit}:{role?:AdminRole;onExit?:()
   events.filter(e=>matches(e.id,e.user,e.userId,e.event,e.detail,e.result)).forEach(e=>results.push({id:e.id,title:e.event,detail:e.id+' · '+e.user+' · '+e.detail,section:'activity',kind:'record'}));
   return results.slice(0,30);
  },[globalSearchQuery]);
- const [range,setRange]=useState('ماه جاری');
  const [driverQuery,setDriverQuery]=useState('');
  const [driverTab,setDriverTab]=useState<'all'|'verified'|'pending'|'new'|'suspended'>('all');
  const [driverPage,setDriverPage]=useState(1);
@@ -263,11 +262,6 @@ export function AdminWorkspace({role='owner',onExit}:{role?:AdminRole;onExit?:()
  const [verificationRecords,setVerificationRecords]=useState(verificationRequests);
  const [financialRecords,setFinancialRecords]=useState(financialTransactions);
  const [ticketCategory,setTicketCategory]=useState('همه دسته‌ها');
- const [eventType,setEventType]=useState('همه رویدادها');
- const [fromDate,setFromDate]=useState('');
- const [toDate,setToDate]=useState('');
- const [fromTime,setFromTime]=useState('00:00');
- const [toTime,setToTime]=useState('23:59');
  const [profile,setProfile]=useState<typeof users[number]|null>(null);
  const [driverDetailPage,setDriverDetailPage]=useState<'identityDocs'|'fleetDocs'|'purchases'|null>(null);
  const [driverActivityPage,setDriverActivityPage]=useState<string|null>(null);
@@ -364,8 +358,7 @@ export function AdminWorkspace({role='owner',onExit}:{role?:AdminRole;onExit?:()
  const ownerPageCount=Math.max(1,Math.ceil(ownerUsers.length/ownerPageSize));
  const safeOwnerPage=Math.min(ownerPage,ownerPageCount);
  const visibleOwners=ownerUsers.slice((safeOwnerPage-1)*ownerPageSize,safeOwnerPage*ownerPageSize);
- const filteredEvents=useMemo(()=>events.filter(e=>(e.user+' '+e.userId+' '+e.event+' '+e.detail).includes(query)&&(eventType==='همه رویدادها'||e.event===eventType)),[query,eventType]);
- const filteredReportEvents=useMemo(()=>events.filter(e=>(eventType==='همه رویدادها'||e.event===eventType)&&(!fromDate||e.dateKey>=fromDate)&&(!toDate||e.dateKey<=toDate)&&e.timeKey>=fromTime&&e.timeKey<=toTime),[eventType,fromDate,toDate,fromTime,toTime]);
+ const filteredEvents=useMemo(()=>events.filter(e=>(e.user+' '+e.userId+' '+e.event+' '+e.detail).includes(query)),[query]);
  const exportCsv=()=>{const rows=[['شناسه','نام','شماره تماس','نقش','شهر','وضعیت حساب','تاریخ عضویت','آخرین ورود','بارهای ثبت‌شده','تیکت‌های مرتبط','گزارش‌های مرتبط'],...filteredUsers.map(u=>[u.id,u.name,u.phone,u.role,u.city,u.status,u.joined,u.last,u.loads,u.tickets,u.reports])];const csv='\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));const a=document.createElement('a');a.href=url;a.download='logiran-demo-user-audit.csv';a.click();URL.revokeObjectURL(url);};
 
  const dashboardAttentionItems:DashboardAttentionItem[]=[
