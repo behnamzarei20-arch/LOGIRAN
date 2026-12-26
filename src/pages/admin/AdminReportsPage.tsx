@@ -165,7 +165,7 @@ function FunnelChart() {
  const first=stages[0].value;
  const data=stages.map((x,i)=>({...x,rate:Math.round(x.value/first*100),fill:['#173F68','#245A83','#36779A','#5595AC','#79AFC0','#9BC8D1','#BEDDE0'][i]}));
  return <div className="space-y-2.5">
-   {data.map((x,i)=><div key={x.name} className="grid grid-cols-[minmax(94px,1fr)_minmax(0,2.1fr)_38px] items-center gap-2">
+   {data.map(x=><div key={x.name} className="grid grid-cols-[minmax(94px,1fr)_minmax(0,2.1fr)_38px] items-center gap-2">
      <span className="truncate text-[10px] font-semibold text-slate-600">{x.name}</span>
      <div className="h-[19px] overflow-hidden rounded-sm bg-slate-100"><div className="flex h-full items-center justify-center rounded-sm text-[9px] font-bold text-white transition-all" style={{width:x.rate+'%',backgroundColor:x.fill}}>{number(x.value)}</div></div>
      <span className="text-left text-[10px] tabular-nums text-slate-500">{number(x.rate)}٪</span>
@@ -184,13 +184,13 @@ function UserActivityChart({ operations }: { operations: NonNullable<AdminAnalyt
     const label='هفته '+number(weekNo);
     const item=byWeek.get(key)||{week:label,registered:0,opened:0,sessions:0};
     if(row.event==='account.registered')item.registered+=Number(row.event_count||0);
-    if(row.event==='app.opened')item.opened+=Number(row.unique_actors||0);
-    if(row.event==='app.session_started')item.sessions+=Number(row.unique_actors||0);
+    if(row.event==='app.opened')item.opened+=Number(row.event_count||0);
+    if(row.event==='app.session_started')item.sessions+=Number(row.event_count||0);
     byWeek.set(key,item);
   });
   const data=[...byWeek.values()];
   if(!data.length)return <NoData title="رویداد فعالیت یا رشد کاربر ثبت نشده است"/>;
-  return <div className="space-y-3"><div className="h-[190px] w-full"><ResponsiveContainer width="100%" height="100%"><BarChart data={data} margin={{top:8,right:4,left:-20,bottom:2}}><CartesianGrid stroke={gridStroke} strokeDasharray="2 5" vertical={false}/><XAxis dataKey="week" tick={axisTick}/><YAxis tick={axisTick}/><Tooltip contentStyle={chartTooltip}/><Legend wrapperStyle={{fontSize:10}}/><Bar dataKey="registered" name="ثبت‌نام جدید" stackId="users" fill="#173F68" maxBarSize={28} radius={[0,0,0,0]}/><Bar dataKey="opened" name="کاربران فعال" stackId="users" fill="#E59A27" maxBarSize={28} radius={[3,3,0,0]}/></BarChart></ResponsiveContainer></div><div className="grid grid-cols-3 gap-2 border-t border-slate-100 pt-3 text-center"><div><p className="text-[9px] text-slate-500">ثبت‌نام</p><b className="text-xs">{number(data.reduce((a,x)=>a+x.registered,0))}</b></div><div><p className="text-[9px] text-slate-500">کاربران فعال</p><b className="text-xs">{number(data.reduce((a,x)=>a+x.opened,0))}</b></div><div><p className="text-[9px] text-slate-500">نشست‌ها</p><b className="text-xs">{number(data.reduce((a,x)=>a+x.sessions,0))}</b></div></div></div>;
+  return <div className="space-y-3"><div className="h-[190px] w-full"><ResponsiveContainer width="100%" height="100%"><BarChart data={data} margin={{top:8,right:4,left:-20,bottom:2}}><CartesianGrid stroke={gridStroke} strokeDasharray="2 5" vertical={false}/><XAxis dataKey="week" tick={axisTick}/><YAxis tick={axisTick}/><Tooltip contentStyle={chartTooltip}/><Legend wrapperStyle={{fontSize:10}}/><Bar dataKey="registered" name="ثبت‌نام جدید" stackId="users" fill="#173F68" maxBarSize={28} radius={[0,0,0,0]}/><Bar dataKey="opened" name="رویداد بازکردن اپ" stackId="users" fill="#E59A27" maxBarSize={28} radius={[3,3,0,0]}/></BarChart></ResponsiveContainer></div><div className="grid grid-cols-3 gap-2 border-t border-slate-100 pt-3 text-center"><div><p className="text-[9px] text-slate-500">ثبت‌نام</p><b className="text-xs">{number(data.reduce((a,x)=>a+x.registered,0))}</b></div><div><p className="text-[9px] text-slate-500">رویداد بازکردن اپ</p><b className="text-xs">{number(data.reduce((a,x)=>a+x.opened,0))}</b></div><div><p className="text-[9px] text-slate-500">نشست‌ها</p><b className="text-xs">{number(data.reduce((a,x)=>a+x.sessions,0))}</b></div></div></div>;
 }
 
 function SupplyDemandChart({supply,demand}:{supply:RouteRow[];demand:RouteRow[]}) {
@@ -206,7 +206,7 @@ function OriginDestinationChart({origins,destinations}:{origins:PlaceRow[];desti
  return <div className="space-y-2.5">{data.map((x,i)=><div key={x.city} className="grid grid-cols-[18px_1fr_42px] items-center gap-2"><span className="text-[10px] text-slate-400">{number(i+1)}</span><div className="flex min-w-0 items-center gap-2"><span className="w-16 shrink-0 truncate text-[10px] font-semibold text-slate-600">{x.city}</span><div className="h-[15px] flex-1 overflow-hidden rounded-sm bg-slate-100"><div className="h-full rounded-sm" style={{width:(x.total/data[0].total*100)+'%',backgroundColor:['#173F68','#2D6388','#4A82A0','#6C9DB3','#8DB8C7','#A9CBD4','#C5DDE1'][i]}}/></div></div><b className="text-left text-[10px] tabular-nums text-slate-600">{number(x.total)}</b></div>)}<p className="pt-2 text-[9px] text-slate-400">رتبه‌بندی بر اساس مجموع بارهای مبدأ و مقصد؛ هر بار ممکن است در هر دو نقش شمرده شود.</p></div>;
 }
 
-function SubscriptionChart({rows,popularPlans}:{rows:PurchaseRow[];popularPlans:PopularPlan[]}) {
+function SubscriptionChart({rows}:{rows:PurchaseRow[]}) {
  if(!rows.length)return <NoData title="خرید موفق اشتراکی در این بازه ثبت نشده است"/>;
  const driver=rows.filter(x=>x.buyer_role==='driver').reduce((a,x)=>a+x.purchase_count,0);
  const shipper=rows.filter(x=>x.buyer_role==='shipper').reduce((a,x)=>a+x.purchase_count,0);
@@ -341,7 +341,7 @@ export default function AdminReportsPage() {
       </ChartPanel>
 
       <ChartPanel className="md:col-span-1 xl:col-span-2" title="خرید اشتراک و درآمد" subtitle="تعداد خرید و مبلغ به تفکیک مدت اشتراک و نوع خریدار؛ محبوب‌ترین مدت نیز مشخص است." source="private.subscription_purchases" formula="شمارش خریدهای ثبت‌شده و جمع amount_toman؛ محبوبیت بر اساس بیشترین تعداد خرید موفق.">
-        {!hasReportData ? <NoData title="داده مالی در دسترس نیست" /> : finance ? <SubscriptionChart rows={finance.successful_subscription_purchases || []} popularPlans={finance.popular_subscription_durations || []} /> : <PermissionMessage />}
+        {!hasReportData ? <NoData title="داده مالی در دسترس نیست" /> : finance ? <SubscriptionChart rows={finance.successful_subscription_purchases || []} /> : <PermissionMessage />}
       </ChartPanel>
 
       <ChartPanel className="md:col-span-1 xl:col-span-5" title="۸. گزارش کیفیت و عملکرد سرویس" subtitle="پایش کیفیت انجام حمل و رعایت سطح توافق‌شده خدمات (SLA)." source="منبع واقعی هنوز در read-model گزارش‌ها تعریف و تأیید نشده است." formula="پس از تأیید شاخص‌ها: امتیاز کیفیت و درصد تحویل به‌موقع با وزن‌های مصوب؛ تا آن زمان امتیاز محاسبه نمی‌شود.">
@@ -353,7 +353,7 @@ export default function AdminReportsPage() {
         </div>
       </ChartPanel>
 
-      <ChartPanel className="md:col-span-2 xl:col-span-7" title="آمار شبکه، زیرساخت و تلِمتری" subtitle="ترافیک، درخواست‌های API، زمان پاسخ، خطا و Crash سرویس." source="Demo: داده آزمایشگاهی؛ نسخه زنده باید از telemetry میزبان و سرویس‌ها تغذیه شود." formula="درخواست API، ترافیک ورودی/خروجی، پهنای‌باند، تفکیک اپ/سرویس/نسخه، میانگین و P95 پاسخ، خطا، قطعی، Crash و پردازش پس‌زمینه.">
+      <ChartPanel className="md:col-span-2 xl:col-span-7" title="۷. آمار شبکه، زیرساخت و تلِمتری" subtitle="ترافیک، درخواست‌های API، زمان پاسخ، خطا و Crash سرویس." source="Demo: داده آزمایشگاهی؛ نسخه زنده باید از telemetry میزبان و سرویس‌ها تغذیه شود." formula="درخواست API، ترافیک ورودی/خروجی، پهنای‌باند، تفکیک اپ/سرویس/نسخه، میانگین و P95 پاسخ، خطا، قطعی، Crash و پردازش پس‌زمینه.">
         {isDemoMode ? <InfrastructureChart rows={demoInfrastructure} /> : report?.technical?.available ? <NoData title="Telemetry هنوز به گزارش متصل نشده است" /> : <NoData title="منبع واقعی آمار زیرساخت موجود نیست" detail="در read-model فعلی داده فنی عمداً تخمین زده نمی‌شود؛ برای گزارش واقعی باید telemetry میزبان متصل شود." />}
       </ChartPanel>
     </div>
