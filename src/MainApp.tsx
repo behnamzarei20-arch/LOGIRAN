@@ -1,5 +1,5 @@
 import { createElement, useEffect, useMemo, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { dispatchBack, registerBackHandler } from '@/navigation/backManager';
@@ -987,14 +987,14 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
 
 
   const Header = () => <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-gray-200">
-    <div className="relative max-w-lg mx-auto h-16 px-4 flex items-center justify-between">
+    <div className="relative w-full max-w-none mx-auto h-16 px-4 flex items-center justify-between">
       <button type="button" onClick={()=>goHome()} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center" aria-label="LOGIRAN"><img src={`${import.meta.env.BASE_URL}1000049799.svg` } alt="LOGIRAN لوجیران" className="w-[170px] h-auto max-h-14 object-contain"/></button>
       <button type="button" onClick={()=>go('notifications')} className="relative w-10 h-10 rounded-xl border border-orange-200 bg-orange-50 text-accent-500 flex items-center justify-center" aria-label="اعلان‌ها" title="اعلان‌ها"><Bell className="w-5 h-5"/>{unreadNotifications>0&&<span className="absolute top-1 left-1 w-4 h-4 rounded-full bg-red-500 text-white text-[9px] flex items-center justify-center">{fa(unreadNotifications)}</span>}</button>
     </div>
   </header>;
 
   const BottomNav = () => <nav dir="rtl" aria-label="منوی اصلی" className={`fixed bottom-0 inset-x-0 z-30 pb-[env(safe-area-inset-bottom)] ${effectiveDark ? 'bg-gray-950' : 'bg-white'}`}>
-    <div className="relative max-w-lg mx-auto grid grid-cols-5 h-[72px] px-2 items-center gap-1">
+    <div className="relative w-full max-w-none mx-auto grid grid-cols-5 h-[72px] px-2 items-center gap-1">
       {[
         ['features','امکانات',Store],['calls','تماس‌ها',PhoneCall],['home','خانه',Home],['offers','پیشنهادها',MessageCircle],['profile','پروفایل',User]
       ].map(([p,l,I])=>{
@@ -1670,7 +1670,7 @@ const ProfilePage = () => <div className="space-y-3">
     const pickerMenu = picker && <div className="fixed inset-0 z-[80] bg-black/40 flex items-end justify-center" onClick={() => setPicker(null)}>
       <div className="w-full max-w-lg rounded-t-3xl bg-white p-5 shadow-2xl" onClick={e => e.stopPropagation()}>
         <h3 className="font-black text-lg mb-4">انتخاب تصویر</h3>
-        <div className="grid grid-cols-1 gap-3">
+        <div className="grid grid-cols-2 gap-3">
           <button type="button" className="rounded-lg border border-gray-200 p-4 text-center font-black" onClick={() => chooseSource('gallery')}>از گالری</button>
           <button type="button" className="rounded-lg border border-gray-200 p-4 text-center font-black" onClick={() => chooseSource('camera')}>از دوربین</button>
         </div>
@@ -1777,7 +1777,7 @@ const ProfilePage = () => <div className="space-y-3">
     const publisherSummary = publisherLoads.length
       ? `${fa(publisherLoads.length)} بار فعال · ${publisherTypes.slice(0,2).join('، ')}${publisherTypes.length>2?' و موارد دیگر':''}`
       : 'این اعلام کننده بار دیگری ثبت نکرده است';
-    return <div className="space-y-3 pb-32">
+    return <div className="space-y-3 pb-[calc(260px+env(safe-area-inset-bottom))]">
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="grid grid-cols-[minmax(0,1fr)_6.5rem_minmax(0,1fr)] items-center gap-2" dir="rtl">
           <div className="min-w-0 text-center">
@@ -1824,6 +1824,16 @@ const ProfilePage = () => <div className="space-y-3">
         </div>
       </section>
 
+      <div dir="rtl" className="w-full rounded-2xl border border-red-300 bg-red-50 px-3.5 py-2.5 text-right">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex min-w-0 items-start gap-2">
+            <span aria-hidden="true" className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-red-100 text-xs font-bold text-[#D00016]">!</span>
+            <p className="text-[12.5px] font-black leading-5 text-[#D00016]">لوجیران مسئولیتی در مورد تعیین کرایه و پرداخت آن ندارد. مبلغ، زمان و شیوه پرداخت را پیش از شروع حمل مستقیماً با صاحب بار توافق کنید.</p>
+          </div>
+          <button type="button" onClick={()=>setSafetyInfoOpen(true)} className="shrink-0 rounded-lg px-2 py-1 text-xs font-bold text-[#D00016] underline decoration-red-400 decoration-2 underline-offset-4 active:bg-red-100">بیشتر</button>
+        </div>
+      </div>
+
       <button type="button" onClick={()=>{if(publisherLoads.length)go('publisher-loads');}} disabled={!publisherLoads.length} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-right shadow-sm disabled:cursor-default" dir="rtl">
         <span className="flex min-w-0 items-center gap-2"><User className="h-5 w-5 shrink-0 text-[#FB9817]"/><span className="min-w-0"><b className="block text-sm font-black text-black">بارهای دیگر این اعلام‌کننده</b><span className="mt-1 block truncate text-xs font-medium text-black">{publisherSummary}</span></span></span>
         {publisherLoads.length>0 && <ChevronLeft className="h-5 w-5 shrink-0 text-[#FB9817]"/>}
@@ -1834,26 +1844,26 @@ const ProfilePage = () => <div className="space-y-3">
         <ChevronLeft className="h-5 w-5 shrink-0 text-[#FB9817]"/>
       </button>
 
-      <section className="rounded-2xl border border-red-300 bg-red-50 p-3">
-        <div className="flex items-start gap-2">
-          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#FB9817]"/>
-          <p className="text-sm font-black leading-6 text-[#D00016]">لوجیران مسئولیتی در مورد تعیین کرایه و پرداخت آن ندارد.</p>
-        </div>
-        <button type="button" onClick={()=>setSafetyInfoOpen(true)} className="mt-2 inline-flex items-center gap-1 text-sm font-black text-black underline underline-offset-4">بیشتر بدانید <ChevronDown className="h-4 w-4 text-[#FB9817]"/></button>
-      </section>
-
-      <div className="w-full space-y-2">
-        <button type="button" onClick={()=>{if(requireIdentityForContact(selected)) window.location.href=`tel:${selected.phone}`;}} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#F5A623] px-4 py-3 text-lg font-black text-slate-950 shadow-md shadow-amber-200/60 transition-colors hover:bg-amber-500 active:bg-amber-600">
-          <PhoneCall className="h-5 w-5" aria-hidden="true"/> تماس
-        </button>
-        <button type="button" disabled={selected.acceptOffers !== true} onClick={()=>requestOffer(selected)} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#032E5C] px-4 py-3 text-lg font-black text-white shadow-md transition-colors hover:bg-[#064078] active:bg-[#021F3D] disabled:cursor-not-allowed disabled:opacity-50">
-          <svg className="h-5 w-5 text-[#FB9817]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <rect x="3.5" y="5" width="17" height="14" rx="3" stroke="currentColor" strokeWidth="1.8"/>
-            <circle cx="8" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="16" cy="12" r="1" fill="currentColor"/>
-          </svg>
-          پیشنهاد قیمت
-        </button>
-      </div>
+      {createPortal(
+        <div dir="rtl" data-theme={effectiveDark ? "dark" : "light"} className={`fixed inset-x-0 z-[40] mx-auto flex max-w-lg flex-col gap-2 ${effectiveDark ? 'bg-gray-900/95' : 'bg-white/95'} px-4 py-2 shadow-[0_-6px_20px_rgba(15,23,42,0.10)] backdrop-blur`} style={{bottom:'calc(72px + env(safe-area-inset-bottom))'}}>
+          <button type="button" onClick={()=>setSafetyInfoOpen(true)} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-sm font-black text-[#D00016]">
+            <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden="true"/>
+            <span>نوت هشدار</span>
+          </button>
+          <button type="button" onClick={()=>{if(requireIdentityForContact(selected)) window.location.href=`tel:${selected.phone}`;}} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#F5A623] px-4 py-2 text-sm font-black text-slate-950 shadow-sm transition-colors hover:bg-amber-500 active:bg-amber-600">
+            <PhoneCall className="h-5 w-5 shrink-0" aria-hidden="true"/>
+            <span>تماس</span>
+          </button>
+          <button type="button" disabled={selected.acceptOffers !== true} onClick={()=>requestOffer(selected)} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#032E5C] px-4 py-2 text-sm font-black text-white shadow-sm transition-colors hover:bg-[#064078] active:bg-[#021F3D] disabled:cursor-not-allowed disabled:opacity-50">
+            <svg className="h-5 w-5 shrink-0 text-[#FB9817]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="3.5" y="5" width="17" height="14" rx="3" stroke="currentColor" strokeWidth="1.8"/>
+              <circle cx="8" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="16" cy="12" r="1" fill="currentColor"/>
+            </svg>
+            <span>پیشنهاد قیمت</span>
+          </button>
+        </div>,
+        document.body
+      )}
 
       {safetyInfoOpen && <div className="fixed inset-0 z-[60] bg-black/50" onMouseDown={event=>{if(event.target===event.currentTarget)setSafetyInfoOpen(false);}}>
         <section dir="rtl" role="dialog" aria-modal="true" aria-labelledby="cargo-safety-title" className="absolute inset-x-0 mx-auto flex max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl" style={{bottom:'calc(72px + env(safe-area-inset-bottom))',maxHeight:'calc(100dvh - 8rem)'}}>
@@ -1864,23 +1874,8 @@ const ProfilePage = () => <div className="space-y-3">
               <button type="button" onClick={()=>setSafetyInfoOpen(false)} aria-label="بستن" className="grid h-9 w-9 place-items-center rounded-xl bg-slate-100 text-[#FB9817]"><X className="h-5 w-5"/></button>
             </div>
           </div>
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-4 pb-6 text-sm leading-7 text-black">
-            <div className="rounded-xl border border-red-300 bg-red-50 p-3 font-black text-[#D00016]">لوجیران مسئولیتی در مورد تعیین کرایه و پرداخت آن ندارد. مبلغ، زمان و شیوه پرداخت را پیش از شروع حمل مستقیماً با صاحب بار توافق کنید.</div>
-            {[
-              ['ShieldCheck','هویت طرف مقابل را بررسی کنید','پیش از توافق، اطلاعات تماس و هویت صاحب بار یا نماینده او را بررسی کنید. کدهای یک‌بارمصرف و اطلاعات ورود حساب خود را در اختیار دیگران نگذارید.'],
-              ['Package','مشخصات محموله را تطبیق دهید','نوع کالا، وزن واقعی، بسته‌بندی، تعداد، شرایط نگهداری و مجازبودن حمل محموله را پیش از بارگیری بررسی کنید.'],
-              ['MapPin','مبدأ، مقصد و زمان‌بندی را قطعی کنید','نشانی دقیق بارگیری و تخلیه، مسئول تحویل، ساعت حضور، هزینه‌های جانبی و شرایط توقف یا معطلی را روشن کنید.'],
-              ['CircleDollarSign','کرایه و پرداخت را شفاف کنید','مبلغ نهایی، واحد کرایه، پیش‌پرداخت احتمالی، زمان تسویه و مدارک پرداخت را مستقیم و مکتوب با طرف معامله مشخص کنید. رسید یا تصویر واریز به‌تنهایی تضمین قطعی پرداخت نیست.'],
-              ['FileText','مدارک حمل را نگه دارید','اطلاعات بار، توافق‌ها، رسیدها، بارنامه و مدارک تحویل را تا پایان تسویه و رفع اختلاف احتمالی نگهداری کنید.'],
-              ['AlertTriangle','در شرایط مشکوک توقف کنید','در صورت مغایرت بار، درخواست غیرعادی برای پرداخت، فشار برای تصمیم فوری یا ابهام در هویت و مدارک، بارگیری را متوقف و موضوع را از مسیرهای رسمی پیگیری کنید.']
-            ].map(([iconName,heading,body])=>{
-              const Icon=iconName==='ShieldCheck'?ShieldCheck:iconName==='Package'?Package:iconName==='MapPin'?MapPin:iconName==='CircleDollarSign'?CircleDollarSign:iconName==='FileText'?FileText:AlertTriangle;
-              return <div key={heading} className="flex items-start gap-3">
-                <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-orange-50 text-[#FB9817]"><Icon className="h-5 w-5"/></span>
-                <div><b className="block text-black">{heading}</b><p>{body}</p></div>
-              </div>;
-            })}
-            <p className="border-t border-slate-100 pt-3 text-xs text-black">این موارد یادآوری‌های احتیاطی هستند و جایگزین بررسی اسناد، مقررات حمل‌ونقل یا مشاوره تخصصی نیستند.</p>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 pb-6 text-[13.5px] leading-7 text-black">
+            <p>پیش از پذیرش و بارگیری، هویت طرف مقابل و مشخصات محموله را بررسی کنید؛ مبدأ، مقصد، زمان‌بندی، کرایه و شیوه پرداخت را شفاف و ترجیحاً مکتوب توافق کنید. مدارک، توافق‌ها و رسیدها را نگه دارید. در صورت مغایرت بار، درخواست پرداخت غیرعادی یا ابهام در هویت و مدارک، بارگیری را متوقف کنید. لوجیران مسئول تعیین کرایه و پرداخت آن نیست.</p>
           </div>
         </section>
       </div>}
@@ -2038,7 +2033,7 @@ const ProfilePage = () => <div className="space-y-3">
       </div>;
     }
     if (page==='features') return <div className="space-y-4">
-      <section className="grid grid-cols-2 gap-3">
+      <section className="grid grid-cols-1 gap-3">
         <button type="button" onClick={()=>notify('خدمت فروشگاه هنوز به سامانه متصل نشده است.')} className="flex min-h-28 flex-col items-center justify-center gap-2 rounded-2xl border border-orange-200 bg-white p-4 text-center shadow-sm"><Store className="h-7 w-7 text-accent-500"/><b className="text-sm">فروشگاه</b><span className="text-[10px] font-bold text-gray-400">به‌زودی</span></button>
       </section>
     </div>;
@@ -2502,15 +2497,15 @@ const ProfilePage = () => <div className="space-y-3">
       </div>;
   };
 
-  return <div dir="rtl" data-theme={effectiveDark ? "dark" : "light"} className={`${page === 'home' || page === 'profile' ? 'h-[100dvh] overflow-hidden overscroll-none' : 'min-h-screen'} ${effectiveDark ? "bg-gray-950 text-gray-100" : "bg-white text-gray-900"}`}>
-    {page==='home' ? <Header/> : <div className="max-w-lg mx-auto px-4 pt-4">
+  return <div dir="rtl" data-theme={effectiveDark ? "dark" : "light"} className={`${page === 'home' || page === 'profile' ? 'h-[100dvh] overflow-hidden overscroll-none' : 'min-h-[100dvh] w-full'} ${effectiveDark ? "bg-gray-950 text-gray-100" : "bg-white text-gray-900"}`}>
+    {page==='home' ? <Header/> : <div className="w-full max-w-none mx-auto px-4 pt-4">
       <div className="flex items-center justify-between gap-3 border-b border-gray-200 pb-3">
         <button type="button" onClick={goBack} className="w-10 h-10 shrink-0 rounded-xl flex items-center justify-center text-gray-600 bg-white border border-gray-200" aria-label="بازگشت" title="بازگشت"><ArrowRight className="w-5 h-5"/></button>
         <h1 className="flex-1 text-center text-lg font-black">{currentPageTitle}</h1>
         <button type="button" onClick={()=>setShowPageHelp(true)} className="w-10 h-10 shrink-0 rounded-xl bg-white border border-gray-100 flex items-center justify-center text-primary-600" aria-label="توضیحات این صفحه" title="توضیحات این صفحه"><Info className="w-5 h-5"/></button>
       </div>
     </div>}
-    <main key={page} style={{ viewTransitionName: 'app-page' }} className={`relative ${page === 'profile' ? 'w-full max-w-none mx-0 px-0 pt-1' : 'max-w-lg mx-auto px-4 pt-3'} ${page === 'home' ? 'pb-2 h-[calc(100dvh-8.5rem)] min-h-0 overflow-hidden flex flex-col' : page === 'profile' ? 'h-[calc(100dvh-9.5rem)] min-h-0 w-full max-w-none overflow-hidden flex flex-col px-0 pb-2' : 'pb-24'}`}>
+    <main key={page} style={{ viewTransitionName: 'app-page' }} className={`relative w-full min-w-0 max-w-full overflow-x-clip ${page === 'profile' ? 'mx-0 px-0 pt-1' : 'w-full max-w-none mx-auto px-4 pt-3'} ${page === 'home' ? 'pb-2 h-[calc(100dvh-8.5rem)] min-h-0 overflow-hidden flex flex-col' : page === 'profile' ? 'h-[calc(100dvh-9.5rem)] min-h-0 overflow-hidden flex flex-col px-0 pb-2' : 'pb-24'}`}>
       <WindowPullToRefresh enabled={(page === 'search' && searchSubmitted) || page === 'nearby' || page === 'nearby-results' || page === 'frequent-route'} onRefresh={refreshLoadCards} onRefreshRejected={() => notify('به‌روزرسانی کارت‌های بار انجام نشد.')} shiftListOnPull={false} accentColor="#1677E8">
       <div>
         {pendingContactLoadId && page!=='contact-report' && <button type="button" onClick={()=>{const load=loads.find(l=>l.id===pendingContactLoadId); if(load){setSelected(load);go('contact-report');}}} className="w-full mb-4 rounded-lg border-2 border-amber-200 bg-amber-50 p-4 text-right text-amber-900 shadow-sm"><b className="block">⚠️ این بار هنوز تعیین تکلیف نشده است</b><span className="block text-xs font-bold mt-1">نتیجه تماس را ثبت کنید تا این یادآوری بسته شود.</span></button>}
