@@ -6,7 +6,7 @@
   - \`VITE_SUPABASE_URL\`
   - \`VITE_SUPABASE_ANON_KEY\`
 - The local-only Demo adapter is opt-in with \`VITE_AUTH_MODE=demo\`. It uses localStorage and the test code \`123456\`; it does not create a Supabase session and must never be enabled in production.
-- No service-role key or other privileged secret may be added to Vite client environment variables.
+- The GitHub Pages and Android workflows forward the matching GitHub repository variable/secret values to Vite at build time. No service-role key or other privileged secret may be added to Vite client environment variables.
 
 ## Phone OTP setup
 
