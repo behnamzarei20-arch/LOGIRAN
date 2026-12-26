@@ -1,20 +1,33 @@
 -- Integration assertions for the private analytics/operations migrations.
 -- Run only against the disposable PostgreSQL service created by the CI workflow.
 
-INSERT INTO auth.users (id, raw_user_meta_data) VALUES
-  ('00000000-0000-0000-0000-000000000101', '{"role":"driver"}'::jsonb),
-  ('00000000-0000-0000-0000-000000000102', '{"role":"shipper"}'::jsonb),
-  ('00000000-0000-0000-0000-000000000103', '{"role":"driver"}'::jsonb),
-  ('00000000-0000-0000-0000-000000000104', '{"role":"admin"}'::jsonb)
+INSERT INTO auth.users (id, raw_user_meta_data, raw_app_meta_data) VALUES
+  ('00000000-0000-0000-0000-000000000101', '{"role":"driver"}'::jsonb, '{"role":"driver"}'::jsonb),
+  ('00000000-0000-0000-0000-000000000102', '{"role":"shipper"}'::jsonb, '{"role":"shipper"}'::jsonb),
+  ('00000000-0000-0000-0000-000000000103', '{"role":"driver"}'::jsonb, '{"role":"driver"}'::jsonb),
+  ('00000000-0000-0000-0000-000000000104', '{"role":"admin"}'::jsonb, '{}'::jsonb),
+  ('00000000-0000-0000-0000-000000000105', '{"role":"shipper"}'::jsonb, '{}'::jsonb)
 ON CONFLICT (id) DO NOTHING;
 
 DO $$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM public.profiles
-    WHERE id = '00000000-0000-0000-0000-000000000104' AND role = 'shipper'
+    WHERE id = '00000000-0000-0000-0000-000000000104' AND role = 'driver'
   ) THEN
-    RAISE EXCEPTION 'client-controlled admin role was not downgraded at signup';
+    RAISE EXCEPTION 'client-controlled admin role was not downgraded to the safe driver default';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.profiles
+    WHERE id = '00000000-0000-0000-0000-000000000105' AND role = 'driver'
+  ) THEN
+    RAISE EXCEPTION 'client-controlled shipper role was not ignored';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.profiles
+    WHERE id = '00000000-0000-0000-0000-000000000102' AND role = 'shipper'
+  ) THEN
+    RAISE EXCEPTION 'server-managed app metadata did not provision the shipper role';
   END IF;
 END;
 $$;
@@ -93,7 +106,6 @@ BEGIN
   END IF;
 
   IF private.has_admin_permission('identity.review') THEN
-    -- The current request claim may still be set to the driver; no staff row exists yet.
     RAISE EXCEPTION 'unexpected initial staff permission';
   END IF;
 
@@ -264,8 +276,6 @@ BEGIN
     v_driver, 'driver.search_executed', 'rpc-search-1', repeat('a',64),
     'android', now(), gen_random_uuid(), 'search', 0, v_origin
   );
-  -- The retry is accepted only when the canonical request hash is identical.
-  -- This second payload intentionally differs by session/time and must be rejected.
   RAISE EXCEPTION 'idempotency mismatch test did not raise';
 EXCEPTION WHEN SQLSTATE 'P0001' THEN
   IF SQLERRM <> 'IDEMPOTENCY_KEY_REUSED' THEN RAISE; END IF;
@@ -285,7 +295,6 @@ DECLARE
   v_purchase_id uuid;
   v_intent_id uuid;
 BEGIN
-  -- Same event body + idempotency key returns the original event.
   v_result := public.record_client_event(
     v_driver, 'driver.search_executed', 'rpc-search-stable', repeat('b',64),
     'android', now(), NULL, 'refresh', 0, v_origin
@@ -298,7 +307,6 @@ BEGIN
     RAISE EXCEPTION 'identical event retry was not idempotent';
   END IF;
 
-  -- Creating a cargo, offering and accepting it is a single trusted transaction per action.
   v_result := public.execute_cargo_operation(
     v_shipper, 'create_cargo', 'rpc-cargo-create-1', repeat('c',64),
     jsonb_build_object(
@@ -350,7 +358,6 @@ BEGIN
     RAISE EXCEPTION 'duplicate offer acceptance did not return cached result';
   END IF;
 
-  -- One shipment remains the invariant even if another offer is attempted.
   BEGIN
     INSERT INTO public.shipments (cargo_id, shipper_id, driver_id)
     VALUES (v_cargo_id, v_shipper, v_driver);
@@ -359,7 +366,6 @@ BEGIN
     NULL;
   END;
 
-  -- A new cargo can be cancelled, and its route history remains.
   v_result := public.execute_cargo_operation(
     v_shipper, 'create_cargo', 'rpc-cargo-create-cancel', repeat('f',64),
     jsonb_build_object(
@@ -380,7 +386,6 @@ BEGIN
     RAISE EXCEPTION 'cargo cancellation RPC failed';
   END IF;
 
-  -- Exercise the editable and deletable cargo lifecycle, retaining route history.
   v_result := public.execute_cargo_operation(
     v_shipper, 'create_cargo', 'rpc-cargo-edit-create', repeat('2',64),
     jsonb_build_object(
@@ -418,7 +423,6 @@ BEGIN
     RAISE EXCEPTION 'cargo delete did not preserve immutable route history';
   END IF;
 
-  -- A server-created intent fixes the buyer, plan and amount before checkout.
   v_result := public.create_subscription_purchase_intent(
     v_driver, 3::smallint, 150000::numeric, 'test-provider', 'rpc-purchase-1', now() + interval '30 minutes'
   );
@@ -433,7 +437,6 @@ BEGIN
     RAISE EXCEPTION 'provider checkout reference was not attached';
   END IF;
 
-  -- Provider confirmation records a successful purchase once; no failed/refund state exists.
   v_result := public.record_verified_subscription_purchase(
     v_intent_id, 'test-provider', 'rpc-provider-ref-1', now()
   );

@@ -3,24 +3,22 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
-// GitHub Pages can build even when the private Supabase configuration has not
-// been attached to Actions yet. Keep the UI renderable instead of crashing at
-// module initialization; real auth automatically resumes once the variables
-// are supplied.
-const hasSupabaseConfig = Boolean(supabaseUrl && supabaseAnonKey);
+export const hasSupabaseConfig = Boolean(supabaseUrl && supabaseAnonKey);
+// Demo authentication is opt-in. Production builds never silently fall back to local accounts.
+export const isDemoAuthMode = import.meta.env.VITE_AUTH_MODE === 'demo';
 
-const fallbackSupabase = {
+const unavailableSupabase = {
   auth: {
     getSession: async () => ({ data: { session: null }, error: null }),
-    onAuthStateChange: (_callback: unknown) => ({
+    onAuthStateChange: () => ({
       data: { subscription: { unsubscribe: () => undefined } },
     }),
-    signInWithPassword: async () => ({
-      data: { session: null, user: null },
+    signInWithOtp: async () => ({
+      data: { user: null, session: null },
       error: { message: 'اتصال به سرویس حساب کاربری هنوز تنظیم نشده است.' },
     }),
-    signUp: async () => ({
-      data: { session: null, user: null },
+    verifyOtp: async () => ({
+      data: { user: null, session: null },
       error: { message: 'اتصال به سرویس حساب کاربری هنوز تنظیم نشده است.' },
     }),
     signOut: async () => ({ error: null }),
@@ -35,4 +33,4 @@ export const supabase: SupabaseClient = hasSupabaseConfig
         detectSessionInUrl: true,
       },
     })
-  : fallbackSupabase;
+  : unavailableSupabase;

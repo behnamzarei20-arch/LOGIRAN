@@ -6,35 +6,34 @@ import { Button } from '@/components/ui/Button';
 import { RulesContent } from '@/components/RulesContent';
 import { Truck, ArrowRight, Pencil } from 'lucide-react';
 
-const DEMO_OTP = '12345';
-const OTP_COOLDOWN_KEY = 'bbberah-otp-cooldown-until';
-const getCooldownRemaining = () => {
+const OTP_COOLDOWN_PREFIX = 'bbberah-otp-cooldown-until-';
+const getCooldownRemaining = (phone: string) => {
   try {
-    const until = Number(window.localStorage.getItem(OTP_COOLDOWN_KEY) || 0);
+    const until = Number(window.localStorage.getItem(OTP_COOLDOWN_PREFIX + phone) || 0);
     return Math.max(0, Math.ceil((until - Date.now()) / 1000));
   } catch {
     return 0;
   }
 };
-const startCooldown = () => {
+const startCooldown = (phone: string) => {
   const until = Date.now() + 60_000;
-  try { window.localStorage.setItem(OTP_COOLDOWN_KEY, String(until)); } catch { /* Storage may be unavailable. */ }
+  try { window.localStorage.setItem(OTP_COOLDOWN_PREFIX + phone, String(until)); } catch { /* Storage may be unavailable. */ }
   return 60;
 };
-const fa = (v: string) => v.replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[Number(d)] || d);
-const en = (v: string) => v.replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+const fa = (value: string) => value.replace(/\d/g, digit => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)] || digit);
+const en = (value: string) => value.replace(/[۰-۹]/g, digit => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)));
 
 type Notice = { text: string; ok: boolean } | null;
 
 export function AuthPage(_props: { mode: 'login' | 'register'; onModeChange: (mode: 'login' | 'register') => void }) {
-  const { signIn } = useAuth();
+  const { requestOtp, verifyOtp, isDemoMode } = useAuth();
   const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
   const [accepted, setAccepted] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
   const [step, setStep] = useState<'phone' | 'otp'>('phone');
-  const [seconds, setSeconds] = useState(getCooldownRemaining);
-  const [codeRequested, setCodeRequested] = useState(() => getCooldownRemaining() > 0);
+  const [seconds, setSeconds] = useState(0);
+  const [codeRequested, setCodeRequested] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
   const [phoneError, setPhoneError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -42,16 +41,15 @@ export function AuthPage(_props: { mode: 'login' | 'register'; onModeChange: (mo
   const otpRef = useRef<HTMLInputElement>(null);
   const normalizedPhone = en(phone.trim()).replace(/\s/g, '');
 
-  // Keep the cooldown running even if the user edits the phone number.
   useEffect(() => {
     if (!codeRequested || seconds <= 0) return;
     const timer = window.setTimeout(() => {
-      const remaining = getCooldownRemaining();
+      const remaining = getCooldownRemaining(normalizedPhone);
       setSeconds(remaining);
       if (remaining <= 0) setCodeRequested(false);
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [codeRequested, seconds]);
+  }, [codeRequested, seconds, normalizedPhone]);
 
   useEffect(() => {
     if (step !== 'otp') return;
@@ -63,18 +61,18 @@ export function AuthPage(_props: { mode: 'login' | 'register'; onModeChange: (mo
       credentials.get({
         otp: { transport: ['sms'] },
         signal: controller.signal,
-      } as unknown as CredentialRequestOptions).then((credential) => {
+      } as unknown as CredentialRequestOptions).then(credential => {
         const code = (credential as (Credential & { code?: string }) | null)?.code;
-        if (code) handleOtp(code);
+        if (code) void handleOtp(code);
       }).catch(() => undefined);
     }
     return () => controller.abort();
-  // SMS autofill is started only when the OTP page opens.
+  // SMS autofill starts only when the OTP page opens.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step]);
 
-  const requestCode = () => {
-    if (codeRequested && seconds > 0) return;
+  const requestCode = async () => {
+    if (loading || (codeRequested && seconds > 0)) return;
     if (!accepted) {
       setNotice({ text: 'پذیرش قوانین و مقررات الزامی است', ok: false });
       return;
@@ -86,10 +84,20 @@ export function AuthPage(_props: { mode: 'login' | 'register'; onModeChange: (mo
     }
     setPhoneError('');
     setOtp('');
-    setSeconds(startCooldown());
-    setCodeRequested(true);
     setNotice(null);
+    setLoading(true);
+    const result = await requestOtp(normalizedPhone);
+    setLoading(false);
+    if (result.error) {
+      setNotice({ text: result.error, ok: false });
+      return;
+    }
+    setSeconds(startCooldown(normalizedPhone));
+    setCodeRequested(true);
     setStep('otp');
+    if (isDemoMode) {
+      setNotice({ text: 'حالت آزمایشی فعال است؛ کد ورود ۱۲۳۴۵۶ است.', ok: true });
+    }
   };
 
   const editPhone = () => {
@@ -99,25 +107,19 @@ export function AuthPage(_props: { mode: 'login' | 'register'; onModeChange: (mo
     setPhoneError('');
   };
 
-  const handleOtp = (value: string) => {
-    const code = en(value).replace(/\D/g, '').slice(0, 5);
+  const handleOtp = async (value: string) => {
+    const code = en(value).replace(/\D/g, '').slice(0, 6);
     setOtp(code);
     setNotice(null);
-    if (code.length !== 5) return;
-    if (code !== DEMO_OTP) {
-      setNotice({ text: 'ورود ناموفق، کد اشتباه است', ok: false });
+    if (code.length !== 6 || loading) return;
+    setLoading(true);
+    const result = await verifyOtp(normalizedPhone, code);
+    setLoading(false);
+    if (result.error) {
+      setNotice({ text: result.error, ok: false });
       return;
     }
     setNotice({ text: 'ورود موفقیت‌آمیز بود؛ در حال ورود به صفحه اصلی…', ok: true });
-    setLoading(true);
-    window.setTimeout(async () => {
-      const result = await signIn(normalizedPhone);
-      if (result.error) {
-        setNotice({ text: result.error, ok: false });
-        setLoading(false);
-        return;
-      }
-    }, 850);
   };
 
   if (termsOpen) {
@@ -170,43 +172,44 @@ export function AuthPage(_props: { mode: 'login' | 'register'; onModeChange: (mo
             </label>
           </div>
           {codeRequested && seconds > 0 && <p className="text-center text-xs font-bold text-gray-500">برای درخواست مجدد کد، {fa(String(seconds))} ثانیه صبر کنید.</p>}
-          {notice && <div role="status" className={`rounded-xl border px-4 py-3 text-center text-sm font-bold ${notice.ok ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : 'bg-red-50 text-red-700 border-red-100'}`}>{notice.text}</div>}
-          <Button type="button" size="full" disabled={codeRequested && seconds > 0} onClick={requestCode}>
-            {codeRequested && seconds > 0 ? `درخواست کد فعال‌سازی (${fa(String(seconds))})` : 'درخواست کد فعال‌سازی'}
+          {notice && <div role="status" className={'rounded-xl border px-4 py-3 text-center text-sm font-bold ' + (notice.ok ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : 'bg-red-50 text-red-700 border-red-100')}>{notice.text}</div>}
+          <Button type="button" size="full" disabled={loading || (codeRequested && seconds > 0)} onClick={requestCode}>
+            {loading ? 'در حال ارسال کد…' : codeRequested && seconds > 0 ? 'درخواست کد فعال‌سازی (' + fa(String(seconds)) + ')' : 'درخواست کد فعال‌سازی'}
           </Button>
         </div> : <div className="space-y-5">
           <p className="text-center text-base font-bold leading-8 text-gray-800">لطفاً کد ارسال‌شده به شماره تلفن زیر را وارد کنید</p>
           <p dir="ltr" className="text-center text-2xl font-black tracking-wide text-gray-900">{fa(normalizedPhone)}</p>
 
-          <div className="relative mx-auto w-full max-w-[310px]" dir="ltr">
-            <div className="grid grid-cols-5 gap-2" aria-hidden="true">
-              {Array.from({ length: 5 }, (_, index) => (
-                <div key={index} className={`flex aspect-square items-center justify-center rounded-xl border-2 text-2xl font-black text-gray-900 transition-colors ${otpFocused ? 'border-primary-500 bg-primary-50' : 'border-gray-200 bg-white'}`}>
+          <div className="relative mx-auto w-full max-w-[340px]" dir="ltr">
+            <div className="grid grid-cols-6 gap-2" aria-hidden="true">
+              {Array.from({ length: 6 }, (_, index) => (
+                <div key={index} className={'flex aspect-square items-center justify-center rounded-xl border-2 text-xl font-black text-gray-900 transition-colors ' + (otpFocused ? 'border-primary-500 bg-primary-50' : 'border-gray-200 bg-white')}>
                   {fa(otp[index] || '')}
                 </div>
               ))}
             </div>
             <input
               ref={otpRef}
-              aria-label="کد تأیید پنج رقمی"
+              aria-label="کد تأیید شش رقمی"
               value={fa(otp)}
-              onChange={event => handleOtp(event.target.value)}
+              onChange={event => { void handleOtp(event.target.value); }}
               onFocus={() => setOtpFocused(true)}
               onBlur={() => setOtpFocused(false)}
               type="tel"
               inputMode="numeric"
               autoComplete="one-time-code"
               pattern="[0-9۰-۹]*"
-              maxLength={5}
+              maxLength={6}
               dir="ltr"
               autoFocus
               className="absolute inset-0 h-full w-full cursor-text opacity-0"
             />
           </div>
 
-          {notice && <div role="status" className={`rounded-xl border px-4 py-3 text-center text-sm font-bold ${notice.ok ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : 'bg-red-50 text-red-700 border-red-100'}`}>{notice.text}</div>}
+          {loading && <p className="text-center text-sm font-bold text-gray-500">در حال بررسی کد…</p>}
+          {notice && <div role="status" className={'rounded-xl border px-4 py-3 text-center text-sm font-bold ' + (notice.ok ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : 'bg-red-50 text-red-700 border-red-100')}>{notice.text}</div>}
           <div className="text-center text-sm font-bold text-gray-500">
-            {seconds > 0 ? <>درخواست مجدد کد تا <span className="font-black text-primary-700">{fa(String(seconds).padStart(2, '0'))}</span> ثانیه دیگر</> : <button type="button" disabled={loading} onClick={() => { setOtp(''); setSeconds(startCooldown()); setCodeRequested(true); setNotice(null); otpRef.current?.focus(); }} className="font-bold text-primary-700 disabled:opacity-50">درخواست مجدد کد</button>}
+            {seconds > 0 ? <>درخواست مجدد کد تا <span className="font-black text-primary-700">{fa(String(seconds).padStart(2, '0'))}</span> ثانیه دیگر</> : <button type="button" disabled={loading} onClick={() => { void requestCode(); otpRef.current?.focus(); }} className="font-bold text-primary-700 disabled:opacity-50">درخواست مجدد کد</button>}
           </div>
           <button type="button" onClick={editPhone} className="mx-auto flex items-center gap-2 text-sm font-bold text-primary-700 underline underline-offset-4">
             <Pencil className="h-4 w-4" /> ویرایش شماره تلفن
