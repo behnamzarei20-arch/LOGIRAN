@@ -125,12 +125,12 @@ const dayLabel = (value: string) => {
 function ChartPanel({ title, subtitle, source, formula, className = '', children }: {
   title: string; subtitle: string; source: string; formula: string; className?: string; children: React.ReactNode;
 }) {
-  return <section className={'min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_3px_18px_rgba(13,44,84,.045)] ' + className}>
+  return <section className={'min-w-0 overflow-hidden flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_3px_18px_rgba(13,44,84,.045)] ' + className}>
     <header className="border-b border-slate-100 px-4 py-4 sm:px-5">
       <h2 className="text-base font-black text-[#173653] sm:text-lg">{title}</h2>
       <p className="mt-1 text-xs leading-5 text-slate-500">{subtitle}</p>
     </header>
-    <div className="min-w-0 px-3 py-4 sm:px-5 sm:py-5">{children}</div>
+    <div className="min-h-0 min-w-0 flex-1 px-3 py-3 sm:px-4 sm:py-4">{children}</div>
     <footer className="grid gap-1 border-t border-slate-100 bg-slate-50/70 px-4 py-3 text-[10px] leading-5 text-slate-500 sm:px-5">
       <p><b className="text-slate-700">منبع داده:</b> {source}</p>
       <p><b className="text-slate-700">محاسبه:</b> {formula}</p>
@@ -319,7 +319,7 @@ export default function AdminReportsPage() {
     {!accessBlocked && error && <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm leading-7 text-rose-900"><b>گزارش دریافت نشد</b><p className="text-xs">{error}</p></div>}
     {!accessBlocked && !loading && !error && !report && !isDemoMode && <NoData title="گزارشی برای نمایش دریافت نشده است" />}
 
-    <div className="grid min-w-0 grid-cols-1 items-stretch gap-3 md:grid-cols-2 xl:grid-cols-12">
+    <div className="grid min-w-0 grid-cols-1 items-stretch gap-3 md:grid-cols-2 xl:auto-rows-[minmax(265px,auto)] xl:grid-cols-12">
       <ChartPanel className="md:col-span-2 xl:col-span-8" title="روند ثبت بار، توافق و لغو حمل" subtitle="ثبت بار، توافق، لغو و حذف در طول بازه انتخابی." source="private.analytics_events؛ رویدادهای cargo.created، cargo.offer_accepted، cargo.cancelled و cargo.deleted." formula="شمارش روزانه هر رویداد؛ هر رویداد به‌صورت سری مستقل رسم می‌شود.">
         {!hasReportData ? <NoData title="داده روند عملیات در دسترس نیست" /> : operations ? <MultiLineChart rows={(operations.cargo_shipment_timeline || []).map(row => ({ ...row, event_count: row.count || 0 }))} series={[{ key: 'cargo.created', label: 'ثبت بار', color: '#0F766E' }, { key: 'cargo.offer_accepted', label: 'توافق', color: '#4F46E5' }, { key: 'cargo.cancelled', label: 'لغو', color: '#D14343' }, { key: 'cargo.deleted', label: 'حذف', color: '#D97706' }]} valueField="event_count" /> : <PermissionMessage />}
       </ChartPanel>
@@ -328,20 +328,20 @@ export default function AdminReportsPage() {
         {isDemoMode ? <FunnelChart /> : <NoData title="داده واقعی قیف آماده نیست" detail="برای نرخ تبدیل معتبر باید مراحل هر بار با شناسه مشترک و cohort یکسان ثبت شوند." />}
       </ChartPanel>
 
-      <ChartPanel className="md:col-span-1 xl:col-span-3" title="رشد و فعالیت کاربران" subtitle="ثبت‌نام، بازکردن اپ، شروع نشست و جستجوی رانندگان در طول زمان." source="private.analytics_events؛ account.registered، app.opened، app.session_started و driver.search_executed." formula="شمارش روزانه هر رویداد؛ سری جستجو از driver_search_timeline خوانده می‌شود.">
-        {!hasReportData ? <NoData title="داده فعالیت کاربران در دسترس نیست" /> : operations ? <UserActivityChart operations={operations} /> : <PermissionMessage />}
-      </ChartPanel>
-
-      <ChartPanel className="md:col-span-1 xl:col-span-4" title="عرضه و تقاضای مسیرهای اصلی" subtitle="مقایسه بارهای موجود با جستجوهای رانندگان برای یک جفت مبدأ و مقصد." source="عرضه: private.cargo_route_snapshots؛ تقاضا: رویدادهای جستجوی مسیر با مبدأ و مقصد." formula="مقایسه تعداد بارهای یکتا و تعداد جستجوها برای مسیرهای یکسان؛ بدون GPS.">
-        {isDemoMode ? <SupplyDemandChart supply={operations?.popular_routes || []} demand={operations?.route_search_demand || []} /> : <NoData title="داده تقاضای مسیر در منبع زنده موجود نیست" detail="داده فعلی جستجو فقط شهر جستجو را نگه می‌دارد، نه جفت مبدأ و مقصد؛ بنابراین مقایسه زنده عرضه و تقاضا ساخته نمی‌شود." />}
+      <ChartPanel className="md:col-span-1 xl:col-span-2" title="خرید اشتراک و درآمد" subtitle="تعداد خرید و مبلغ به تفکیک مدت اشتراک و نوع خریدار؛ محبوب‌ترین مدت نیز مشخص است." source="private.subscription_purchases" formula="شمارش خریدهای ثبت‌شده و جمع amount_toman؛ محبوبیت بر اساس بیشترین تعداد خرید موفق.">
+        {!hasReportData ? <NoData title="داده مالی در دسترس نیست" /> : finance ? <SubscriptionChart rows={finance.successful_subscription_purchases || []} /> : <PermissionMessage />}
       </ChartPanel>
 
       <ChartPanel className="md:col-span-1 xl:col-span-3" title="مراکز اصلی بار" subtitle="مقایسه شهرهای پرتکرار به‌عنوان مبدأ و مقصد در یک نمودار گروهی." source="private.cargo_route_snapshots؛ آخرین snapshot هر بار." formula="شمارش بارهای یکتا بر اساس origin_city_key و destination_city_key؛ مقایسه دو سری در یک مقیاس.">
         {!hasReportData ? <NoData title="داده مبدأ و مقصد در دسترس نیست" /> : operations ? <OriginDestinationChart origins={operations.cargo_origins || []} destinations={operations.cargo_destinations || []} /> : <PermissionMessage />}
       </ChartPanel>
 
-      <ChartPanel className="md:col-span-1 xl:col-span-2" title="خرید اشتراک و درآمد" subtitle="تعداد خرید و مبلغ به تفکیک مدت اشتراک و نوع خریدار؛ محبوب‌ترین مدت نیز مشخص است." source="private.subscription_purchases" formula="شمارش خریدهای ثبت‌شده و جمع amount_toman؛ محبوبیت بر اساس بیشترین تعداد خرید موفق.">
-        {!hasReportData ? <NoData title="داده مالی در دسترس نیست" /> : finance ? <SubscriptionChart rows={finance.successful_subscription_purchases || []} /> : <PermissionMessage />}
+      <ChartPanel className="md:col-span-1 xl:col-span-4" title="عرضه و تقاضای مسیرهای اصلی" subtitle="مقایسه بارهای موجود با جستجوهای رانندگان برای یک جفت مبدأ و مقصد." source="عرضه: private.cargo_route_snapshots؛ تقاضا: رویدادهای جستجوی مسیر با مبدأ و مقصد." formula="مقایسه تعداد بارهای یکتا و تعداد جستجوها برای مسیرهای یکسان؛ بدون GPS.">
+        {isDemoMode ? <SupplyDemandChart supply={operations?.popular_routes || []} demand={operations?.route_search_demand || []} /> : <NoData title="داده تقاضای مسیر در منبع زنده موجود نیست" detail="داده فعلی جستجو فقط شهر جستجو را نگه می‌دارد، نه جفت مبدأ و مقصد؛ بنابراین مقایسه زنده عرضه و تقاضا ساخته نمی‌شود." />}
+      </ChartPanel>
+
+      <ChartPanel className="md:col-span-1 xl:col-span-3" title="رشد و فعالیت کاربران" subtitle="ثبت‌نام، بازکردن اپ، شروع نشست و جستجوی رانندگان در طول زمان." source="private.analytics_events؛ account.registered، app.opened، app.session_started و driver.search_executed." formula="شمارش روزانه هر رویداد؛ سری جستجو از driver_search_timeline خوانده می‌شود.">
+        {!hasReportData ? <NoData title="داده فعالیت کاربران در دسترس نیست" /> : operations ? <UserActivityChart operations={operations} /> : <PermissionMessage />}
       </ChartPanel>
 
       <ChartPanel className="md:col-span-1 xl:col-span-5" title="۸. گزارش کیفیت و عملکرد سرویس" subtitle="پایش کیفیت انجام حمل و رعایت سطح توافق‌شده خدمات (SLA)." source="منبع واقعی هنوز در read-model گزارش‌ها تعریف و تأیید نشده است." formula="پس از تأیید شاخص‌ها: امتیاز کیفیت و درصد تحویل به‌موقع با وزن‌های مصوب؛ تا آن زمان امتیاز محاسبه نمی‌شود.">
