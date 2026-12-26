@@ -112,12 +112,7 @@ const demoInfrastructure: InfrastructureDay[] = demoDays.map((day, i) => ({
   background_jobs: [620, 655, 642, 710, 748, 730, 805, 842, 820, 910, 948, 930, 1015, 1080][i],
 }));
 
-const demoInfrastructureBreakdown = [
-  { app: 'اپ راننده', service: 'API بار و پیشنهاد', version: '2.4.0', requests: 68500, traffic: 4280 },
-  { app: 'اپ صاحب کالا', service: 'API اعلام بار', version: '2.3.1', requests: 52400, traffic: 3610 },
-  { app: 'پنل ادمین', service: 'سرویس گزارش', version: '1.8.0', requests: 12800, traffic: 940 },
-  { app: 'سرویس مرکزی', service: 'پردازش پس‌زمینه', version: 'worker-1', requests: 9400, traffic: 1210 },
-];
+
 
 const number = (value: number) => new Intl.NumberFormat('fa-IR').format(value || 0);
 const compact = (value: number) => new Intl.NumberFormat('fa-IR', { notation: 'compact', maximumFractionDigits: 1 }).format(value || 0);
