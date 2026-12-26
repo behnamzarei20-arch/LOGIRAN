@@ -1,0 +1,7 @@
+project_id = "logiran"
+
+[functions.event-ingest]
+verify_jwt = true
+
+[functions.cargo-operations]
+verify_jwt = true

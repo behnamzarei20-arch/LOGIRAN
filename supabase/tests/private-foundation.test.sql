@@ -4,8 +4,20 @@
 INSERT INTO auth.users (id, raw_user_meta_data) VALUES
   ('00000000-0000-0000-0000-000000000101', '{"role":"driver"}'::jsonb),
   ('00000000-0000-0000-0000-000000000102', '{"role":"shipper"}'::jsonb),
-  ('00000000-0000-0000-0000-000000000103', '{"role":"driver"}'::jsonb)
+  ('00000000-0000-0000-0000-000000000103', '{"role":"driver"}'::jsonb),
+  ('00000000-0000-0000-0000-000000000104', '{"role":"admin"}'::jsonb)
 ON CONFLICT (id) DO NOTHING;
+
+DO $
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.profiles
+    WHERE id = '00000000-0000-0000-0000-000000000104' AND role = 'shipper'
+  ) THEN
+    RAISE EXCEPTION 'client-controlled admin role was not downgraded at signup';
+  END IF;
+END;
+$;
 
 -- Verify the self-service profile policy cannot be used to promote an account.
 SET ROLE authenticated;
@@ -41,6 +53,14 @@ BEGIN
   IF NOT (SELECT relrowsecurity FROM pg_class
           WHERE oid = 'private.analytics_events'::regclass) THEN
     RAISE EXCEPTION 'RLS is not enabled on private.analytics_events';
+  END IF;
+
+  IF has_function_privilege('authenticated',
+      'public.execute_cargo_operation(uuid,text,text,text,jsonb)', 'EXECUTE')
+    OR has_function_privilege('anon',
+      'public.record_client_event(uuid,text,text,text,text,timestamptz,uuid,text,integer,text)', 'EXECUTE')
+  THEN
+    RAISE EXCEPTION 'server write RPCs are executable by public client roles';
   END IF;
 
   IF private.has_admin_permission('identity.review') THEN
@@ -186,6 +206,217 @@ BEGIN
     SELECT 1 FROM private.cargo_route_snapshots WHERE cargo_id = v_cargo
   ) THEN
     RAISE EXCEPTION 'cargo route snapshot did not survive cargo deletion';
+  END IF;
+END;
+$$;
+
+
+-- Server-side RPC contracts: event ingestion, cargo transitions and verified purchases.
+DO $$
+DECLARE
+  v_driver uuid := '00000000-0000-0000-0000-000000000101';
+  v_shipper uuid := '00000000-0000-0000-0000-000000000102';
+  v_origin text := 'test:province:county:origin';
+  v_destination text := 'test:province:county:destination';
+  v_result jsonb;
+  v_cargo_id uuid;
+  v_offer_id uuid;
+  v_shipment_id uuid;
+BEGIN
+  v_result := public.record_client_event(
+    v_driver, 'driver.search_executed', 'rpc-search-1', repeat('9',64),
+    'android', now(), gen_random_uuid(), 'search', 0, v_origin
+  );
+  IF coalesce((v_result->>'duplicate')::boolean,true) THEN
+    RAISE EXCEPTION 'first explicit search event was treated as duplicate';
+  END IF;
+
+  v_result := public.record_client_event(
+    v_driver, 'driver.search_executed', 'rpc-search-1', repeat('a',64),
+    'android', now(), gen_random_uuid(), 'search', 0, v_origin
+  );
+  -- The retry is accepted only when the canonical request hash is identical.
+  -- This second payload intentionally differs by session/time and must be rejected.
+  RAISE EXCEPTION 'idempotency mismatch test did not raise';
+EXCEPTION WHEN SQLSTATE 'P0001' THEN
+  IF SQLERRM <> 'IDEMPOTENCY_KEY_REUSED' THEN RAISE; END IF;
+END;
+$$;
+
+DO $$
+DECLARE
+  v_driver uuid := '00000000-0000-0000-0000-000000000101';
+  v_shipper uuid := '00000000-0000-0000-0000-000000000102';
+  v_origin text := 'test:province:county:origin';
+  v_destination text := 'test:province:county:destination';
+  v_result jsonb;
+  v_cargo_id uuid;
+  v_offer_id uuid;
+  v_shipment_id uuid;
+  v_purchase_id uuid;
+  v_intent_id uuid;
+BEGIN
+  -- Same event body + idempotency key returns the original event.
+  v_result := public.record_client_event(
+    v_driver, 'driver.search_executed', 'rpc-search-stable', repeat('b',64),
+    'android', now(), NULL, 'refresh', 0, v_origin
+  );
+  v_result := public.record_client_event(
+    v_driver, 'driver.search_executed', 'rpc-search-stable', repeat('b',64),
+    'android', now(), NULL, 'refresh', 0, v_origin
+  );
+  IF NOT coalesce((v_result->>'duplicate')::boolean,false) THEN
+    RAISE EXCEPTION 'identical event retry was not idempotent';
+  END IF;
+
+  -- Creating a cargo, offering and accepting it is a single trusted transaction per action.
+  v_result := public.execute_cargo_operation(
+    v_shipper, 'create_cargo', 'rpc-cargo-create-1', repeat('c',64),
+    jsonb_build_object(
+      'title','RPC test cargo',
+      'origin_city_key',v_origin,
+      'destination_city_key',v_destination,
+      'cargo_type','general',
+      'loading_type','manual',
+      'pickup_date',current_date::text,
+      'weight_kg',1000,
+      'price_toman',250000
+    )
+  );
+  v_cargo_id := (v_result->>'entity_id')::uuid;
+  IF v_cargo_id IS NULL OR coalesce((v_result->>'duplicate')::boolean,true) THEN
+    RAISE EXCEPTION 'cargo creation RPC did not return a new cargo';
+  END IF;
+
+  v_result := public.execute_cargo_operation(
+    v_driver, 'create_offer', 'rpc-offer-create-1', repeat('d',64),
+    jsonb_build_object('cargo_id',v_cargo_id,'offered_price_toman',240000)
+  );
+  v_offer_id := (v_result->>'entity_id')::uuid;
+  IF v_offer_id IS NULL THEN RAISE EXCEPTION 'offer creation RPC failed'; END IF;
+
+  v_result := public.execute_cargo_operation(
+    v_shipper, 'accept_offer', 'rpc-offer-accept-1', repeat('e',64),
+    jsonb_build_object('offer_id',v_offer_id)
+  );
+  v_shipment_id := (v_result->>'entity_id')::uuid;
+  IF v_shipment_id IS NULL THEN RAISE EXCEPTION 'offer acceptance did not create a shipment'; END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.shipments
+    WHERE id = v_shipment_id AND cargo_id = v_cargo_id AND status = 'created'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM public.cargo WHERE id = v_cargo_id AND status = 'assigned'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM public.offers WHERE id = v_offer_id AND status = 'accepted'
+  ) THEN
+    RAISE EXCEPTION 'offer acceptance did not update all related records';
+  END IF;
+
+  v_result := public.execute_cargo_operation(
+    v_shipper, 'accept_offer', 'rpc-offer-accept-1', repeat('e',64),
+    jsonb_build_object('offer_id',v_offer_id)
+  );
+  IF NOT coalesce((v_result->>'duplicate')::boolean,false) THEN
+    RAISE EXCEPTION 'duplicate offer acceptance did not return cached result';
+  END IF;
+
+  -- One shipment remains the invariant even if another offer is attempted.
+  BEGIN
+    INSERT INTO public.shipments (cargo_id, shipper_id, driver_id)
+    VALUES (v_cargo_id, v_shipper, v_driver);
+    RAISE EXCEPTION 'second shipment for cargo was accepted';
+  EXCEPTION WHEN unique_violation THEN
+    NULL;
+  END;
+
+  -- A new cargo can be cancelled, and its route history remains.
+  v_result := public.execute_cargo_operation(
+    v_shipper, 'create_cargo', 'rpc-cargo-create-cancel', repeat('f',64),
+    jsonb_build_object(
+      'title','RPC cancel cargo',
+      'origin_city_key',v_origin,
+      'destination_city_key',v_destination,
+      'cargo_type','general',
+      'loading_type','manual',
+      'pickup_date',current_date::text
+    )
+  );
+  v_cargo_id := (v_result->>'entity_id')::uuid;
+  PERFORM public.execute_cargo_operation(
+    v_shipper, 'cancel_cargo', 'rpc-cargo-cancel-1', repeat('1',64),
+    jsonb_build_object('cargo_id',v_cargo_id)
+  );
+  IF NOT EXISTS (SELECT 1 FROM public.cargo WHERE id = v_cargo_id AND status = 'cancelled') THEN
+    RAISE EXCEPTION 'cargo cancellation RPC failed';
+  END IF;
+
+  -- Exercise the editable and deletable cargo lifecycle, retaining route history.
+  v_result := public.execute_cargo_operation(
+    v_shipper, 'create_cargo', 'rpc-cargo-edit-create', repeat('2',64),
+    jsonb_build_object(
+      'title','RPC edit cargo',
+      'origin_city_key',v_origin,
+      'destination_city_key',v_destination,
+      'cargo_type','general',
+      'loading_type','manual',
+      'pickup_date',current_date::text
+    )
+  );
+  v_cargo_id := (v_result->>'entity_id')::uuid;
+  PERFORM public.execute_cargo_operation(
+    v_shipper, 'update_cargo', 'rpc-cargo-update-1', repeat('3',64),
+    jsonb_build_object(
+      'cargo_id',v_cargo_id,
+      'title','RPC edited cargo',
+      'origin_city_key',v_destination,
+      'destination_city_key',v_origin
+    )
+  );
+  IF NOT EXISTS (
+    SELECT 1 FROM public.cargo WHERE id = v_cargo_id
+      AND title = 'RPC edited cargo' AND origin_city = 'شهر مقصد'
+  ) OR (SELECT count(*) FROM private.cargo_route_snapshots WHERE cargo_id = v_cargo_id) <> 2 THEN
+    RAISE EXCEPTION 'cargo update did not persist the new route snapshot';
+  END IF;
+
+  PERFORM public.execute_cargo_operation(
+    v_shipper, 'delete_cargo', 'rpc-cargo-delete-1', repeat('4',64),
+    jsonb_build_object('cargo_id',v_cargo_id)
+  );
+  IF EXISTS (SELECT 1 FROM public.cargo WHERE id = v_cargo_id)
+    OR (SELECT count(*) FROM private.cargo_route_snapshots WHERE cargo_id = v_cargo_id) <> 2 THEN
+    RAISE EXCEPTION 'cargo delete did not preserve immutable route history';
+  END IF;
+
+  -- A server-created intent fixes the buyer, plan and amount before checkout.
+  v_result := public.create_subscription_purchase_intent(
+    v_driver, 3, 150000, 'test-provider', 'rpc-purchase-1', now() + interval '30 minutes'
+  );
+  v_intent_id := (v_result->>'intent_id')::uuid;
+  IF v_intent_id IS NULL OR coalesce((v_result->>'duplicate')::boolean,true) THEN
+    RAISE EXCEPTION 'subscription purchase intent was not created';
+  END IF;
+  v_result := public.attach_subscription_checkout_reference(
+    v_driver, v_intent_id, 'test-provider', 'rpc-provider-ref-1'
+  );
+  IF NOT coalesce((v_result->>'ok')::boolean,false) THEN
+    RAISE EXCEPTION 'provider checkout reference was not attached';
+  END IF;
+
+  -- Provider confirmation records a successful purchase once; no failed/refund state exists.
+  v_result := public.record_verified_subscription_purchase(
+    v_intent_id, 'test-provider', 'rpc-provider-ref-1', now()
+  );
+  v_purchase_id := (v_result->>'purchase_id')::uuid;
+  IF v_purchase_id IS NULL OR coalesce((v_result->>'duplicate')::boolean,true) THEN
+    RAISE EXCEPTION 'verified subscription purchase was not recorded';
+  END IF;
+  v_result := public.record_verified_subscription_purchase(
+    v_intent_id, 'test-provider', 'rpc-provider-ref-1', now()
+  );
+  IF NOT coalesce((v_result->>'duplicate')::boolean,false) THEN
+    RAISE EXCEPTION 'verified purchase retry was not idempotent';
   END IF;
 END;
 $$;

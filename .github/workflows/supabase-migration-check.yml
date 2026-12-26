@@ -18,6 +18,25 @@ permissions:
   contents: read
 
 jobs:
+
+  edge-function-contract-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.1.4
+      - name: Type-check authenticated Edge Functions
+        run: |
+          deno check --config supabase/functions/deno.json \
+            supabase/functions/event-ingest/index.ts \
+            supabase/functions/cargo-operations/index.ts
+      - name: Run Edge Function contract tests
+        run: deno test --config supabase/functions/deno.json supabase/functions/tests
+
   postgres-migration-test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
