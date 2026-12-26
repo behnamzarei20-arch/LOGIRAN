@@ -238,9 +238,37 @@ BEGIN
                route.destination_city_key, route.destination_city_name, route.destination_province_name
     ) AS q;
 
+    SELECT COALESCE(
+      jsonb_agg(
+        jsonb_build_object(
+          'day', q.day_key,
+          'event', q.event_name,
+          'event_count', q.event_count,
+          'unique_actors', q.unique_actors
+        )
+        ORDER BY q.day_key, q.event_name
+      ),
+      '[]'::jsonb
+    )
+    INTO v_account_timeline
+    FROM (
+      SELECT date_trunc('day', event.occurred_at)::date AS day_key,
+             event.event_name,
+             count(*)::bigint AS event_count,
+             count(DISTINCT event.actor_user_id)::bigint AS unique_actors
+      FROM private.analytics_events AS event
+      WHERE event.event_name IN (
+        'account.registered','app.opened','app.session_started','app.session_ended'
+      )
+        AND (p_from IS NULL OR event.occurred_at >= p_from)
+        AND (p_to IS NULL OR event.occurred_at < p_to)
+      GROUP BY 1, 2
+    ) AS q;
+
     v_result := v_result || jsonb_build_object(
       'operations',
       jsonb_build_object(
+        'account_activity_timeline', v_account_timeline,
         'cargo_shipment_timeline', v_timeline,
         'driver_search_summary', v_search_summary,
         'driver_search_places', v_search_places,
