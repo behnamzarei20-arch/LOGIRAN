@@ -21,9 +21,13 @@ function response(status: number, body: Record<string, unknown>): Response {
 async function readRange(request: Request): Promise<{ from: string | null; to: string | null }> {
   const declaredLength = Number(request.headers.get("content-length") ?? "0");
   if (declaredLength > 4_096) throw new HttpError(413, "REQUEST_TOO_LARGE");
+  const raw = await request.text();
+  if (new TextEncoder().encode(raw).byteLength > 4_096) {
+    throw new HttpError(413, "REQUEST_TOO_LARGE");
+  }
   let value: unknown;
   try {
-    value = await request.json();
+    value = JSON.parse(raw);
   } catch {
     throw new HttpError(400, "JSON_INVALID");
   }
