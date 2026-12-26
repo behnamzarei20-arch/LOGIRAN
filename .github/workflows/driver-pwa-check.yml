@@ -52,7 +52,9 @@ jobs:
           js = "\\n".join(p.read_text(errors="ignore") for p in assets if p.suffix == ".js")
           css = "\\n".join(p.read_text(errors="ignore") for p in assets if p.suffix == ".css")
           assert "driver-pwa" in js, "Driver-only viewport marker is missing from the built JavaScript."
+          assert "driver-pwa-shell" in js, "Isolated full-viewport Driver PWA shell is missing from the built JavaScript."
           assert "data-logiran-app" in css, "Driver-only viewport CSS is missing from the built stylesheet."
+          assert "driver-pwa-shell" in css, "Driver-only full-viewport shell CSS is missing from the built stylesheet."
           assert "/LOGIRAN/driver/" in html, "Driver PWA asset base path is incorrect."
           workflow = Path(".github/workflows/jekyll-gh-pages.yml").read_text()
           assert 'const CACHE_NAME = "logiran-driver-v4";' in workflow
