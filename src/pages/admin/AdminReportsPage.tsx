@@ -289,6 +289,43 @@ function PlanPodium({ rows }: { rows: PopularPlan[] }) {
   </svg>;
 }
 
+
+function FunnelChart() {
+  const stages = [
+    { label: 'بار ثبت‌شده', value: 1200, color: '#0F766E' },
+    { label: 'دریافت پیشنهاد', value: 840, color: '#0E7490' },
+    { label: 'توافق انجام‌شده', value: 620, color: '#4F46E5' },
+    { label: 'شروع حمل', value: 510, color: '#7C3AED' },
+    { label: 'حمل تکمیل‌شده', value: 430, color: '#D97706' },
+  ];
+  const max = stages[0].value;
+  const width = 520, height = 270, center = width / 2;
+  const top = 12, segmentHeight = 43, gap = 5;
+  return <div>
+    <svg viewBox={`0 0 ${width} ${height}`} className="h-auto w-full" role="img" aria-label="نمودار قیفی نمایشی تبدیل بار ثبت‌شده تا تکمیل حمل">
+      {stages.map((stage, index) => {
+        const upper = 390 * stages[index].value / max;
+        const lower = index === stages.length - 1 ? upper * .88 : 390 * stages[index + 1].value / max;
+        const y = top + index * (segmentHeight + gap);
+        const points = [
+          [center-upper/2,y], [center+upper/2,y],
+          [center+lower/2,y+segmentHeight], [center-lower/2,y+segmentHeight]
+        ].map(point => point.join(',')).join(' ');
+        return <g key={stage.label}>
+          <polygon points={points} fill={stage.color} opacity=".92" />
+          <text x={center} y={y+18} textAnchor="middle" fontSize="11" fontWeight="700" fill="#FFFFFF">{stage.label}</text>
+          <text x={center} y={y+33} textAnchor="middle" fontSize="11" fontWeight="700" fill="#FFFFFF">{number(stage.value)}</text>
+        </g>;
+      })}
+    </svg>
+    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs">
+      <span className="text-slate-500">نرخ تبدیل ثبت بار تا تکمیل حمل</span>
+      <b className="text-slate-800">{number(Math.round(stages[stages.length-1].value / max * 100))}٪</b>
+    </div>
+    <p className="mt-2 text-[10px] font-bold text-amber-700">اعداد کاملاً نمایشی‌اند و هیچ ارتباطی با عملکرد واقعی LOGIRAN ندارند.</p>
+  </div>;
+}
+
 function UnavailableAnalysis({ title, detail }: { title: string; detail: string }) {
   return <ChartPanel title={title} subtitle={detail} source="مدل داده فعلی این شاخص را تولید نمی‌کند." formula="تا ایجاد منبع معتبر، هیچ مقدار یا نمودار تخمینی نمایش داده نمی‌شود."><NoData title="قابل محاسبه نیست" detail={detail} /></ChartPanel>;
 }
@@ -391,7 +428,9 @@ export default function AdminReportsPage() {
           {!hasReportData ? <NoData title="آمار واقعی بار و حمل در این نشست در دسترس نیست" detail={accessBlocked ? "برای مشاهده داده واقعی، احراز هویت و اتصال امن گزارش‌گیری باید فعال باشد." : "در این بازه داده واقعی کافی دریافت نشده است."} /> : operations ? <TimelineArea rows={operations.cargo_shipment_timeline || []} /> : <PermissionMessage />}
         </ChartPanel>
 
-        <UnavailableAnalysis title="قیف تبدیل بار تا تکمیل حمل" detail="برای محاسبه معتبر قیف، باید مراحل هر بار با شناسه مشترک و تعریف cohort یکسان ثبت شوند. read-model فعلی این خروجی را ندارد؛ بنابراین نرخ تبدیل تخمینی نمایش داده نمی‌شود." />
+        <ChartPanel className="lg:col-span-4" title="قیف تبدیل بار تا تکمیل حمل" subtitle="نمایش شکل قیف با داده نمونه؛ این اعداد فقط برای مشاهده ظاهر نمودار هستند." source="داده نمایشی آزمایشگاهی، نه منبع عملیاتی" formula="مقادیر نمونه ثابت برای نمایش مراحل ثبت بار، پیشنهاد، توافق، شروع حمل و تکمیل حمل؛ در گزارش واقعی جایگزین نمی‌شوند.">
+          {isDemoMode ? <FunnelChart /> : <NoData title="داده واقعی قیف هنوز آماده نیست" detail="این نمودار فقط در حالت Demo با اعداد نمایشی نمایش داده می‌شود." />}
+        </ChartPanel>
 
         <ChartPanel className="lg:col-span-5" title="نقشه حرارتی فعالیت کاربران" subtitle="تراکم رویدادهای ثبت‌نام و استفاده در روزهای بازه انتخابی." source="private.analytics_events" formula="جمع رویدادهای account.registered، app.opened و app.session_started به تفکیک روز.">
           {!hasReportData ? <NoData title="آمار فعالیت کاربران در این نشست در دسترس نیست" detail={accessBlocked ? "برای مشاهده داده واقعی، احراز هویت و اتصال امن گزارش‌گیری باید فعال باشد." : "در این بازه داده واقعی کافی دریافت نشده است."} /> : operations ? <ActivityHeatmap rows={operations.account_activity_timeline || []} /> : <PermissionMessage />}
