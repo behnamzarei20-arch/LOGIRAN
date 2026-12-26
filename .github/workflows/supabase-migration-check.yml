@@ -1,0 +1,51 @@
+name: Validate Supabase migration chain
+
+on:
+  pull_request:
+    paths:
+      - "supabase/**"
+      - "scripts/test-supabase-migrations.sh"
+      - ".github/workflows/supabase-migration-check.yml"
+  push:
+    branches: [main]
+    paths:
+      - "supabase/**"
+      - "scripts/test-supabase-migrations.sh"
+      - ".github/workflows/supabase-migration-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-migration-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: logiran
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d logiran"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: logiran
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Apply all migrations to disposable PostgreSQL
+        run: bash scripts/test-supabase-migrations.sh

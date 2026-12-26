@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+: "${PGHOST:=127.0.0.1}"
+: "${PGPORT:=5432}"
+: "${PGUSER:=postgres}"
+: "${PGPASSWORD:=postgres}"
+: "${PGDATABASE:=logiran}"
+export PGHOST PGPORT PGUSER PGPASSWORD PGDATABASE
+
+psql -v ON_ERROR_STOP=1 -f supabase/tests/bootstrap.sql
+for migration in supabase/migrations/*.sql; do
+  echo "Applying locally: $migration"
+  psql -v ON_ERROR_STOP=1 -f "$migration"
+done
+psql -v ON_ERROR_STOP=1 -f supabase/tests/private-foundation.test.sql
