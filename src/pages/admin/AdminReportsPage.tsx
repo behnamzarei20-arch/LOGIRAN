@@ -125,7 +125,7 @@ const dayLabel = (value: string) => {
 function ChartPanel({ title, subtitle, source, formula, className = '', children }: {
   title: string; subtitle: string; source: string; formula: string; className?: string; children: React.ReactNode;
 }) {
-  return <section className={'min-w-0 overflow-hidden flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_3px_18px_rgba(13,44,84,.045)] ' + className}>
+  return <section className={'flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_3px_18px_rgba(13,44,84,.045)] ' + className}>
     <header className="border-b border-slate-100 px-4 py-4 sm:px-5">
       <h2 className="text-base font-black text-[#173653] sm:text-lg">{title}</h2>
       <p className="mt-1 text-xs leading-5 text-slate-500">{subtitle}</p>
