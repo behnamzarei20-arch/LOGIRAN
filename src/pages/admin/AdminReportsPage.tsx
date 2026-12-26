@@ -148,11 +148,33 @@ function ActivityHeatmap({ rows }: { rows: TimelineRow[] }) {
   </div>;
 }
 
+
 function Treemap({ rows }: { rows: PlaceRow[] }) {
- const sorted=rows.filter(r=>r.cargo_count>0).sort((a,b)=>b.cargo_count-a.cargo_count).slice(0,8);
- if(!sorted.length)return <NoData title="داده مبدأ معتبر موجود نیست"/>;
- const max=Math.max(1,sorted[0].cargo_count);
- return <div className="space-y-3">{sorted.map((r,i)=><div key={r.city_key} className="grid grid-cols-[minmax(58px,auto)_1fr_auto] items-center gap-2 text-xs"><span className="truncate font-bold text-slate-700">{r.city}</span><div className="h-3 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full" style={{width:r.cargo_count/max*100+'%',background:['#0F766E','#155E75','#4338CA','#6D28D9','#D97706','#0E7490','#4F46E5','#64748B'][i]}}/></div><b className="tabular-nums text-slate-700">{number(r.cargo_count)}</b></div>)}</div>;
+  const sorted = rows.filter(row => row.cargo_count > 0).sort((a, b) => b.cargo_count - a.cargo_count).slice(0, 7);
+  if (!sorted.length) return <NoData title="داده مبدأ معتبر موجود نیست" />;
+  const max = Math.max(1, ...sorted.map(row => row.cargo_count));
+  const width = 560, height = 250, left = 38, right = 12, top = 18, bottom = 54;
+  const slot = (width - left - right) / sorted.length;
+  const barWidth = Math.min(42, slot * .58);
+  const chartHeight = height - top - bottom;
+  return <div>
+    <svg viewBox={`0 0 ${width} ${height}`} className="h-auto w-full" role="img" aria-label="نمودار ستونی تعداد بار بر اساس شهر مبدأ">
+      {[0,.25,.5,.75,1].map(t => <g key={t}>
+        <line x1={left} x2={width-right} y1={top+chartHeight*t} y2={top+chartHeight*t} stroke="#E5EAF0" strokeDasharray="3 5"/>
+        <text x={left-8} y={top+chartHeight*t+4} textAnchor="end" fontSize="10" fill="#718096">{number(Math.round(max*(1-t)))}</text>
+      </g>)}
+      {sorted.map((row,index) => {
+        const barHeight = row.cargo_count/max*chartHeight;
+        const x = left + slot*index + (slot-barWidth)/2;
+        return <g key={row.city_key}>
+          <rect x={x} y={top+chartHeight-barHeight} width={barWidth} height={barHeight} rx="6" fill={["#0F766E","#155E75","#4338CA","#6D28D9","#D97706","#0E7490","#64748B"][index]}/>
+          <text x={x+barWidth/2} y={top+chartHeight-barHeight-7} textAnchor="middle" fontSize="10" fontWeight="700" fill="#334155">{number(row.cargo_count)}</text>
+          <text x={x+barWidth/2} y={height-25} textAnchor="middle" fontSize="10" fill="#475569">{row.city}</text>
+        </g>;
+      })}
+    </svg>
+    <p className="mt-1 text-[10px] text-slate-500">۷ شهر نخست بر اساس تعداد بار ثبت‌شده</p>
+  </div>;
 }
 
 function DestinationDonut({ rows }: { rows: PlaceRow[] }) {
@@ -179,41 +201,92 @@ function DestinationDonut({ rows }: { rows: PlaceRow[] }) {
   </div>;
 }
 
+
 function SearchQuality({ summary }: { summary: SearchSummary }) {
   const zeroRate = summary.executions ? summary.zero_result_executions / summary.executions : 0;
   const repeatRate = summary.executions ? summary.repeat_executions / summary.executions : 0;
   if (!summary.executions) return <NoData title="جستجوی صریحی در این بازه ثبت نشده است" />;
-  return <div className="space-y-5">
-    <div className="space-y-3">
-      {[['کل اجراها', summary.executions],['رانندگان یکتا', summary.unique_drivers],['بدون نتیجه', summary.zero_result_executions],['نتایج نمایش‌داده‌شده', summary.results_total]].map(([label, value]) => <div key={label} className="grid grid-cols-[minmax(90px,auto)_1fr_auto] items-center gap-2 text-xs"><span className="font-bold text-slate-600">{label}</span><div className="h-2.5 overflow-hidden rounded-full bg-rose-100"><div className="h-full rounded-full bg-rose-600" style={{width:Math.min(100,Number(value)/Math.max(1,summary.results_total)*100)+'%'}}/></div><b className="tabular-nums text-slate-800">{number(Number(value))}</b></div>)}
+  const resultExecutions = Math.max(0, summary.executions - summary.zero_result_executions);
+  const radius = 62, circumference = 2 * Math.PI * radius;
+  const zeroLength = zeroRate * circumference;
+  return <div className="flex flex-col items-center gap-5 sm:flex-row sm:justify-around">
+    <div className="relative h-44 w-44 shrink-0">
+      <svg viewBox="0 0 160 160" className="h-full w-full -rotate-90" role="img" aria-label="نمودار حلقه‌ای جستجوهای دارای نتیجه و بدون نتیجه">
+        <circle cx="80" cy="80" r={radius} fill="none" stroke="#D1FAE5" strokeWidth="20"/>
+        <circle cx="80" cy="80" r={radius} fill="none" stroke="#E11D48" strokeWidth="20" strokeDasharray={zeroLength + " " + (circumference-zeroLength)} strokeLinecap="butt"/>
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center"><b className="text-2xl font-black text-slate-800">{number(summary.executions)}</b><span className="text-[10px] text-slate-500">کل جستجوها</span></div>
     </div>
-    <div className="space-y-3">
-      <div><div className="mb-1.5 flex justify-between text-xs"><b className="text-slate-700">نرخ جستجوی بی‌نتیجه</b><span className="font-black text-rose-700">{number(Math.round(zeroRate * 100))}٪</span></div><div className="h-3 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-[#E11D48]" style={{ width: zeroRate * 100 + '%' }} /></div></div>
-      <div><div className="mb-1.5 flex justify-between text-xs"><b className="text-slate-700">سهم اجرای تکراری</b><span className="font-black text-orange-700">{number(Math.round(repeatRate * 100))}٪</span></div><div className="h-3 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-[#EA580C]" style={{ width: repeatRate * 100 + '%' }} /></div></div>
+    <div className="w-full space-y-3">
+      <div className="flex items-center justify-between gap-3 text-xs"><span className="inline-flex items-center gap-2 font-bold text-slate-700"><i className="h-2.5 w-2.5 rounded-full bg-emerald-300"/>دارای نتیجه</span><b>{number(resultExecutions)} · {number(Math.round((1-zeroRate)*100))}٪</b></div>
+      <div className="flex items-center justify-between gap-3 text-xs"><span className="inline-flex items-center gap-2 font-bold text-slate-700"><i className="h-2.5 w-2.5 rounded-full bg-rose-600"/>بدون نتیجه</span><b>{number(summary.zero_result_executions)} · {number(Math.round(zeroRate*100))}٪</b></div>
+      <div className="border-t border-slate-100 pt-3">
+        <div className="mb-1.5 flex justify-between text-xs"><b className="text-slate-700">سهم اجرای تکراری</b><span className="font-black text-orange-700">{number(Math.round(repeatRate*100))}٪</span></div>
+        <div className="h-2.5 overflow-hidden rounded-full bg-orange-100"><div className="h-full rounded-full bg-orange-600" style={{width:repeatRate*100+'%'}}/></div>
+      </div>
+      <p className="text-[11px] text-slate-500">رانندگان یکتا: <b className="text-slate-800">{number(summary.unique_drivers)}</b> · نتایج نمایش‌داده‌شده: <b className="text-slate-800">{number(summary.results_total)}</b></p>
     </div>
   </div>;
 }
 
+
 function RouteTiles({ rows }: { rows: RouteRow[] }) {
- const sorted=rows.filter(r=>r.cargo_count>0).sort((a,b)=>b.cargo_count-a.cargo_count).slice(0,8);
- if(!sorted.length)return <NoData title="مسیر پرتکراری در این بازه ثبت نشده است"/>;
- const max=Math.max(1,sorted[0].cargo_count);
- return <div className="space-y-3">{sorted.map(r=><div key={r.origin_city+r.destination_city} className="grid grid-cols-[minmax(0,1fr)_minmax(72px,1.3fr)_auto] items-center gap-2 text-xs"><span className="truncate font-bold text-slate-700">{r.origin_city} ← {r.destination_city}</span><div className="h-3 overflow-hidden rounded-full bg-orange-100"><div className="h-full rounded-full bg-orange-600" style={{width:r.cargo_count/max*100+'%'}}/></div><b className="tabular-nums text-orange-900">{number(r.cargo_count)}</b></div>)}</div>;
+  const sorted = rows.filter(row => row.cargo_count > 0).sort((a, b) => b.cargo_count - a.cargo_count).slice(0, 7);
+  if (!sorted.length) return <NoData title="مسیر پرتکراری در این بازه ثبت نشده است" />;
+  const max = Math.max(1, ...sorted.map(row => row.cargo_count));
+  const width = 620, height = 270, left = 42, right = 10, top = 18, bottom = 65;
+  const slot = (width-left-right)/sorted.length, barWidth = Math.min(48,slot*.58), chartHeight = height-top-bottom;
+  return <div>
+    <svg viewBox={`0 0 ${width} ${height}`} className="h-auto w-full" role="img" aria-label="نمودار ستونی مسیرهای پرتکرار بار">
+      {[0,.25,.5,.75,1].map(t=><g key={t}><line x1={left} x2={width-right} y1={top+chartHeight*t} y2={top+chartHeight*t} stroke="#E5EAF0" strokeDasharray="3 5"/><text x={left-8} y={top+chartHeight*t+4} textAnchor="end" fontSize="10" fill="#718096">{number(Math.round(max*(1-t)))}</text></g>)}
+      {sorted.map((row,index)=>{
+        const h=row.cargo_count/max*chartHeight, x=left+slot*index+(slot-barWidth)/2;
+        return <g key={row.origin_city+row.destination_city}>
+          <rect x={x} y={top+chartHeight-h} width={barWidth} height={h} rx="6" fill="#D97706"/>
+          <text x={x+barWidth/2} y={top+chartHeight-h-7} textAnchor="middle" fontSize="10" fontWeight="700" fill="#7C2D12">{number(row.cargo_count)}</text>
+          <text x={x+barWidth/2} y={height-38} textAnchor="middle" fontSize="10" fill="#475569">{row.origin_city}</text>
+          <text x={x+barWidth/2} y={height-22} textAnchor="middle" fontSize="10" fill="#475569">به {row.destination_city}</text>
+        </g>;
+      })}
+    </svg>
+  </div>;
 }
+
 
 function PurchaseMatrix({ rows }: { rows: PurchaseRow[] }) {
- if(!rows.length)return <NoData title="خرید موفق اشتراکی در این بازه ثبت نشده است"/>;
- const plans=[...new Set(rows.map(r=>r.subscription_months))].sort((a,b)=>a-b);
- const roles=[{key:'driver',label:'راننده',color:'#0F766E'},{key:'shipper',label:'صاحب کالا',color:'#D97706'}] as const;
- const max=Math.max(1,...rows.map(r=>r.purchase_count));
- return <div className="space-y-4"><div className="flex flex-wrap gap-4 text-[10px] font-bold text-slate-600">{roles.map(r=><span key={r.key} className="inline-flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-sm" style={{background:r.color}}/>{r.label}</span>)}</div>{plans.map(plan=><div key={plan} className="space-y-2"><div className="text-xs font-black text-slate-700">{number(plan)} ماهه</div>{roles.map(role=>{const row=rows.find(x=>x.buyer_role===role.key&&x.subscription_months===plan);const count=row?.purchase_count||0;return <div key={role.key} className="grid grid-cols-[58px_1fr_auto] items-center gap-2 text-[11px]"><span className="text-slate-500">{role.label}</span><div className="h-3 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full" style={{width:count/max*100+'%',background:role.color}}/></div><b className="tabular-nums text-slate-700">{number(count)}</b></div>})}</div>)}<p className="border-t border-slate-100 pt-3 text-xs text-slate-500">مجموع مبلغ خرید موفق: <b className="text-slate-800">{money(rows.reduce((sum,r)=>sum+Number(r.revenue_toman),0))}</b></p></div>;
+  if (!rows.length) return <NoData title="خرید موفق اشتراکی در این بازه ثبت نشده است" />;
+  const plans = [...new Set(rows.map(row => row.subscription_months))].sort((a,b)=>a-b);
+  const roles = [{key:'driver',label:'راننده',color:'#0F766E'},{key:'shipper',label:'صاحب کالا',color:'#D97706'}] as const;
+  const max = Math.max(1,...rows.map(row=>row.purchase_count));
+  const width=560,height=270,left=38,right=12,top=22,bottom=42,slot=(width-left-right)/plans.length,chartHeight=height-top-bottom;
+  const totalRevenue=rows.reduce((sum,row)=>sum+Number(row.revenue_toman),0);
+  return <div>
+    <div className="mb-3 flex flex-wrap gap-4 text-[10px] font-bold text-slate-600">{roles.map(role=><span key={role.key} className="inline-flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-sm" style={{background:role.color}}/>{role.label}</span>)}</div>
+    <svg viewBox={`0 0 ${width} ${height}`} className="h-auto w-full" role="img" aria-label="نمودار میله‌ای گروهی خرید اشتراک به تفکیک مدت و نوع خریدار">
+      {[0,.25,.5,.75,1].map(t=><g key={t}><line x1={left} x2={width-right} y1={top+chartHeight*t} y2={top+chartHeight*t} stroke="#E5EAF0" strokeDasharray="3 5"/><text x={left-8} y={top+chartHeight*t+4} textAnchor="end" fontSize="10" fill="#718096">{number(Math.round(max*(1-t)))}</text></g>)}
+      {plans.map((plan,index)=>{
+        const groupX=left+slot*index;
+        return <g key={plan}>{roles.map((role,roleIndex)=>{
+          const row=rows.find(item=>item.subscription_months===plan&&item.buyer_role===role.key);
+          const value=row?.purchase_count||0, barWidth=Math.min(34,slot*.27), x=groupX+slot*.22+roleIndex*(barWidth+5), h=value/max*chartHeight;
+          return <g key={role.key}><rect x={x} y={top+chartHeight-h} width={barWidth} height={h} rx="4" fill={role.color}/><text x={x+barWidth/2} y={top+chartHeight-h-6} textAnchor="middle" fontSize="10" fill="#334155">{number(value)}</text></g>;
+        })}<text x={groupX+slot/2} y={height-15} textAnchor="middle" fontSize="11" fill="#475569">{number(plan)} ماهه</text></g>;
+      })}
+    </svg>
+    <p className="mt-3 border-t border-slate-100 pt-3 text-xs text-slate-500">مجموع مبلغ خریدهای موفق: <b className="text-slate-800">{money(totalRevenue)}</b></p>
+  </div>;
 }
 
+
 function PlanPodium({ rows }: { rows: PopularPlan[] }) {
- const sorted=[...rows].sort((a,b)=>b.purchase_count-a.purchase_count);
- if(!sorted.length||!sorted.some(r=>r.purchase_count>0))return <NoData title="رتبه‌بندی اشتراک‌ها هنوز داده‌ای ندارد"/>;
- const max=Math.max(1,sorted[0].purchase_count);
- return <div className="space-y-4">{sorted.map((r,i)=><div key={r.subscription_months} className="grid grid-cols-[74px_1fr_auto] items-center gap-3 text-xs"><span className="font-bold text-slate-700">{number(r.subscription_months)} ماهه</span><div className="h-5 overflow-hidden rounded-md bg-cyan-50"><div className="flex h-full items-center rounded-md bg-cyan-700 px-2 text-[10px] font-bold text-white" style={{width:Math.max(12,r.purchase_count/max*100)+'%'}}>{i===0?'پرفروش‌ترین':''}</div></div><b className="tabular-nums text-slate-800">{number(r.purchase_count)} خرید</b></div>)}</div>;
+  const sorted=[...rows].filter(row=>row.purchase_count>0).sort((a,b)=>a.subscription_months-b.subscription_months);
+  if(!sorted.length)return <NoData title="رتبه‌بندی اشتراک‌ها هنوز داده‌ای ندارد"/>;
+  const max=Math.max(1,...sorted.map(row=>row.purchase_count));
+  const width=420,height=240,left=42,right=12,top=18,bottom=42,slot=(width-left-right)/sorted.length,chartHeight=height-top-bottom;
+  return <svg viewBox={`0 0 ${width} ${height}`} className="h-auto w-full" role="img" aria-label="نمودار ستونی تعداد خرید موفق بر اساس مدت اشتراک">
+    {[0,.25,.5,.75,1].map(t=><g key={t}><line x1={left} x2={width-right} y1={top+chartHeight*t} y2={top+chartHeight*t} stroke="#E5EAF0" strokeDasharray="3 5"/><text x={left-8} y={top+chartHeight*t+4} textAnchor="end" fontSize="10" fill="#718096">{number(Math.round(max*(1-t)))}</text></g>)}
+    {sorted.map((row,index)=>{const barWidth=Math.min(54,slot*.52),h=row.purchase_count/max*chartHeight,x=left+slot*index+(slot-barWidth)/2;return <g key={row.subscription_months}><rect x={x} y={top+chartHeight-h} width={barWidth} height={h} rx="6" fill={index===0?'#0E7490':'#0891B2'}/><text x={x+barWidth/2} y={top+chartHeight-h-7} textAnchor="middle" fontSize="11" fontWeight="700" fill="#334155">{number(row.purchase_count)}</text><text x={x+barWidth/2} y={height-14} textAnchor="middle" fontSize="11" fill="#475569">{number(row.subscription_months)} ماهه</text></g>})}
+  </svg>;
 }
 
 function UnavailableAnalysis({ title, detail }: { title: string; detail: string }) {
