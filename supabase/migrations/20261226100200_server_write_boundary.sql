@@ -25,7 +25,7 @@ BEGIN
   );
   RETURN NEW;
 END;
-$;
+$$;
 REVOKE ALL ON FUNCTION public.handle_new_user() FROM PUBLIC, anon, authenticated;
 
 -- LOGIRAN server-side write boundary for client events, cargo operations and verified purchases.
