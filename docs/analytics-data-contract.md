@@ -149,3 +149,27 @@ A repost is a new cargo record and can have its own shipment.
 
 No dashboard chart should display live-looking values until its source is connected. If data
 is absent, show “داده کافی موجود نیست”; Demo data must remain clearly isolated and removable.
+
+
+## Admin analytics read model
+
+private.get_admin_analytics_report(verified_actor_id, from, to) is a private, service-role-only read function.
+A future trusted server adapter must validate the Supabase access token first and pass the verified
+user id; the browser must never call this function with a service-role key. The function checks
+the server-managed root authority or staff membership for each analytics domain and returns
+only the scopes the actor is allowed to read.
+
+Available report scopes:
+- operations: cargo/shipment lifecycle events, explicit driver searches,
+  canonical origin/destination aggregates, and popular route counts.
+- identity: identity submission/review event timeline. Review duration is not
+  calculated until a trustworthy submitted timestamp is part of the persisted contract.
+- finance: successful subscription purchases and revenue by plan duration
+  and buyer role only.
+- support and technical currently return an explicit unavailable marker.
+  Infrastructure traffic, API latency/P95, error and crash reporting must come from provider telemetry.
+
+The single-page admin reports UI uses shared date-range controls and responsive, intentionally
+asymmetric chart panels. Empty sources display “داده کافی موجود نیست”; no Demo values are
+substituted into production reports. This migration is source-controlled only and has not been
+applied to Supabase Production.
