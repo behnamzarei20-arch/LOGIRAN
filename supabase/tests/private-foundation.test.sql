@@ -8,7 +8,7 @@ INSERT INTO auth.users (id, raw_user_meta_data) VALUES
   ('00000000-0000-0000-0000-000000000104', '{"role":"admin"}'::jsonb)
 ON CONFLICT (id) DO NOTHING;
 
-DO $
+DO $$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM public.profiles
@@ -17,7 +17,7 @@ BEGIN
     RAISE EXCEPTION 'client-controlled admin role was not downgraded at signup';
   END IF;
 END;
-$;
+$$;
 
 -- Verify the self-service profile policy cannot be used to promote an account.
 SET ROLE authenticated;
