@@ -223,13 +223,13 @@ export default function OwnerApp(){
   const title=page==='create'?'اعلام بار جدید':page==='history'?'تاریخچه اعلام بار':page==='profile'?'پروفایل صاحب کالا':page==='support'?'پشتیبانی':page==='notifications'?'اعلان‌ها':'';
   return <div dir="rtl" className="min-h-[100dvh] w-full overflow-x-hidden bg-[#F5F7FA] pb-8 text-slate-800">
     <header className="sticky top-0 z-30 border-b border-slate-100 bg-white/95 backdrop-blur">
-      <div className="relative mx-auto flex h-[68px] w-full items-center justify-between px-4">
+      <div className="relative mx-auto flex h-[68px] w-full max-w-lg items-center justify-between px-4">
         <button onClick={()=>go('support')} aria-label="پشتیبانی" className="grid h-10 w-10 place-items-center rounded-xl text-[#032E5C] hover:bg-slate-50"><Headset size={23}/></button>
         <button onClick={back} aria-label="خانه" className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"><img src={logo} alt="لوجیران" className="h-12 w-[150px] object-contain"/></button>
         <button onClick={()=>go('notifications')} aria-label="اعلان‌ها" className="relative grid h-10 w-10 place-items-center rounded-xl text-[#032E5C] hover:bg-slate-50"><Bell size={22}/></button>
       </div>
     </header>
-    <main className="w-full px-4 pb-24 pt-4">
+    <main className="mx-auto w-full max-w-lg px-4 pb-24 pt-4">
       {page==='home'&&<>
         <section className="relative mb-5 overflow-hidden rounded-[26px] bg-gradient-to-l from-[#032E5C] via-[#074477] to-[#0B6680] p-5 text-white shadow-lg">
           <div className="absolute -left-8 -top-10 h-40 w-40 rounded-full border-[18px] border-white/10"/>
@@ -278,7 +278,7 @@ export default function OwnerApp(){
       {page==='support'&&<div className="rounded-2xl bg-white p-5 text-center shadow-sm"><Headset className="mx-auto text-[#032E5C]" size={38}/><h2 className="mt-3 font-black">پشتیبانی لوجیران</h2><p className="mt-2 text-sm leading-7 text-slate-500">راه ارتباط با پشتیبانی در نسخه بعدی تکمیل می‌شود.</p></div>}
       {page==='notifications'&&<div className="rounded-2xl bg-white p-5 text-center shadow-sm"><Bell className="mx-auto text-[#032E5C]" size={36}/><p className="mt-3 text-sm text-slate-500">در حال حاضر اعلان جدیدی ندارید.</p></div>}
     </main>
-    {notice&&<div role="status" className="fixed bottom-4 left-4 right-4 z-50 mx-auto flex w-full items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white shadow-xl"><CheckCircle2 size={18} className="shrink-0 text-emerald-400"/><span className="flex-1">{notice}</span><button onClick={()=>setNotice('')} aria-label="بستن"><X size={16}/></button></div>}
-    <nav className="fixed bottom-0 inset-x-0 z-20 border-t border-slate-100 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"><div className="grid h-16 w-full grid-cols-4 px-2">{[['home','خانه',Home],['create','اعلام بار',PackagePlus],['history','تاریخچه',ClipboardList],['profile','پروفایل',UserRound]].map(([p,l,I])=>{const Icon=I as typeof Home;return <button key={p as string} onClick={()=>go(p as typeof page)} className={`flex flex-col items-center justify-center gap-1 text-[11px] font-bold ${page===p?'text-[#E88708]':'text-slate-400'}`}><Icon size={20}/>{String(l)}</button>})}</div></nav>
+    {notice&&<div role="status" className="fixed bottom-4 left-4 right-4 z-50 mx-auto flex w-full max-w-lg items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white shadow-xl"><CheckCircle2 size={18} className="shrink-0 text-emerald-400"/><span className="flex-1">{notice}</span><button onClick={()=>setNotice('')} aria-label="بستن"><X size={16}/></button></div>}
+    <nav className="fixed bottom-0 inset-x-0 z-20 border-t border-slate-100 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"><div className="mx-auto grid h-16 w-full max-w-lg grid-cols-4 px-2">{[['home','خانه',Home],['create','اعلام بار',PackagePlus],['history','تاریخچه',ClipboardList],['profile','پروفایل',UserRound]].map(([p,l,I])=>{const Icon=I as typeof Home;return <button key={p as string} onClick={()=>go(p as typeof page)} className={`flex flex-col items-center justify-center gap-1 text-[11px] font-bold ${page===p?'text-[#E88708]':'text-slate-400'}`}><Icon size={20}/>{String(l)}</button>})}</div></nav>
   </div>;
 }
