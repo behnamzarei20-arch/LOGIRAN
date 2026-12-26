@@ -172,20 +172,16 @@ jobs:
       - name: Prepare isolated cargo owner PWA
         shell: bash
         run: |
-          cp public/icon.svg dist/owner/owner-icon.svg
+          cp public/owner-icon.svg dist/owner/owner-icon.svg
+          python -m pip install --quiet cairosvg
           python - <<'PY'
           from pathlib import Path
-          from PIL import Image, ImageDraw
+          import cairosvg
+
           output = Path("dist/owner")
+          source = Path("public/owner-icon.svg")
           for size, filename in [(192, "owner-icon-192.png"), (512, "owner-icon-512.png"), (512, "owner-icon-maskable-512.png")]:
-              image = Image.new("RGB", (size, size), "#032E5C")
-              draw = ImageDraw.Draw(image)
-              s = size / 512
-              draw.rounded_rectangle((int(82*s), int(82*s), int(430*s), int(430*s)), radius=int(64*s), fill="#FFFFFF")
-              draw.rounded_rectangle((int(140*s), int(170*s), int(372*s), int(226*s)), radius=int(18*s), fill="#032E5C")
-              draw.rounded_rectangle((int(140*s), int(260*s), int(270*s), int(370*s)), radius=int(18*s), fill="#FB9817")
-              draw.rounded_rectangle((int(292*s), int(260*s), int(372*s), int(370*s)), radius=int(18*s), fill="#032E5C")
-              image.save(output / filename, format="PNG", optimize=True)
+              cairosvg.svg2png(url=str(source), write_to=str(output / filename), output_width=size, output_height=size)
           PY
           node --input-type=module <<'NODE'
           import { readFile, writeFile } from 'node:fs/promises';
@@ -196,14 +192,14 @@ jobs:
           html = html.replace('navigator.serviceWorker.register("/LOGIRAN/sw.js", {', 'navigator.serviceWorker.register("' + base + 'sw.js", {');
           html = html.replace('scope: "/LOGIRAN/",', 'scope: "' + base + '",');
           html = html.replace(/<link rel="icon"[^>]*>/i, '<link rel="icon" type="image/svg+xml" href="' + base + 'owner-icon.svg" />');
-          html = html.replace(/<title>[^<]*<\/title>/i, '<title>LOGIRAN Cargo Owner</title>');
+          html = html.replace(/<title>[^<]*<\/title>/i, '<title>لوجیران صاحبان کالا</title>');
           if (!html.includes(base + 'manifest.webmanifest') || !html.includes(base + 'sw.js') || !html.includes('scope: "' + base + '"')) throw new Error('Owner PWA HTML setup failed.');
           await writeFile(htmlPath, html);
           await writeFile('dist/owner/manifest.webmanifest', JSON.stringify({
-            id: base, name: 'LOGIRAN صاحبان کالا', short_name: 'صاحب کالا',
+            id: base, name: 'لوجیران صاحبان کالا', short_name: 'لوجیران صاحبان کالا',
             description: 'نسخه صاحبان کالا لوجیران', lang: 'fa', dir: 'rtl',
             start_url: base, scope: base, display: 'standalone', orientation: 'portrait',
-            background_color: '#F5F7FA', theme_color: '#032E5C', prefer_related_applications: false,
+            background_color: '#A6A6A6', theme_color: '#A6A6A6', prefer_related_applications: false,
             icons: [
               {src:base+'owner-icon-192.png',sizes:'192x192',type:'image/png',purpose:'any'},
               {src:base+'owner-icon-512.png',sizes:'512x512',type:'image/png',purpose:'any'},
@@ -249,6 +245,11 @@ jobs:
           assert manifest['start_url'] == '/LOGIRAN/owner/'
           assert manifest['scope'] == '/LOGIRAN/owner/'
           assert manifest['display'] == 'standalone'
+          assert manifest['name'] == 'لوجیران صاحبان کالا'
+          assert manifest['short_name'] == 'لوجیران صاحبان کالا'
+          assert manifest['theme_color'] == '#A6A6A6'
+          assert manifest['background_color'] == '#A6A6A6'
+          assert all(icon['src'].endswith(('.png', '.svg')) for icon in manifest['icons'])
           for name, size in [('owner-icon-192.png',192),('owner-icon-512.png',512),('owner-icon-maskable-512.png',512)]:
               with Image.open(root / name) as image:
                   assert image.size == (size,size)
@@ -257,7 +258,8 @@ jobs:
           assert '/LOGIRAN/owner/manifest.webmanifest' in html
           assert '/LOGIRAN/owner/sw.js' in html
           assert 'scope: "/LOGIRAN/owner/"' in html
-          print('Owner PWA manifest, scope, service worker and PNG icons validated.')
+          assert '<title>لوجیران صاحبان کالا</title>' in html
+          print('Owner PWA name, gray owner icon, manifest, scope and PNG icons validated.')
           PY
       - name: Build isolated admin workspace preview from current main source
         env:
