@@ -164,7 +164,7 @@ jobs:
           assert '/LOGIRAN/driver/driver-icon-192.png' in html
           assert 'apple-mobile-web-app-capable' in html
           assert 'const DRIVER_SCOPE = "/LOGIRAN/driver/";' in worker
-          assert 'logiran-driver-v3' in worker
+          assert 'logiran-driver-v4' in worker
           print('Driver PWA manifest, isolated scope, service worker, Apple icon and PNG icons validated.')
           PY
       - name: Build isolated cargo owner app
