@@ -107,7 +107,7 @@ jobs:
             ]
           }, null, 2));
 
-          await writeFile('dist/driver/sw.js', `const CACHE_NAME = "logiran-driver-v3";
+          await writeFile('dist/driver/sw.js', `const CACHE_NAME = "logiran-driver-v4";
           const DRIVER_SCOPE = "/LOGIRAN/driver/";
           self.addEventListener("install", (event) => {
             event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll([DRIVER_SCOPE, DRIVER_SCOPE + "index.html"])));
