@@ -10,7 +10,7 @@ type RouteRow = { origin_city: string; destination_city: string; origin_province
 type SearchSummary = { executions: number; unique_drivers: number; zero_result_executions: number; repeat_executions: number; results_total: number };
 type PurchaseRow = { subscription_months: number; buyer_role: 'driver' | 'shipper'; purchase_count: number; revenue_toman: number };
 type PopularPlan = { subscription_months: number; purchase_count: number };
-type AdminAnalyticsReport = {
+type AdminAnalyticsReport = {\n  error?: string;
   schema_version: number;
   from: string | null;
   to: string | null;
@@ -229,7 +229,7 @@ export default function AdminReportsPage() {
   const [toDate, setToDate] = useState('');
   const [report, setReport] = useState<AdminAnalyticsReport | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState('');\n  const [refreshKey, setRefreshKey] = useState(0);
 
   const requestedRange = useMemo(() => {
     const now = new Date();
@@ -282,7 +282,7 @@ export default function AdminReportsPage() {
       }
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [isDemoMode, session, profile?.role, requestedRange]);
+  }, [isDemoMode, session, profile?.role, requestedRange, refreshKey]);
 
   const operations = report?.operations;
   const finance = report?.finance;
@@ -296,7 +296,7 @@ export default function AdminReportsPage() {
   return <div dir="rtl" className="min-w-0 space-y-5">
     <header className="flex flex-wrap items-start justify-between gap-3">
       <div><p className="text-xs font-black text-slate-400">تحلیل عملکرد شبکه</p><h1 className="mt-1 text-xl font-black text-[#173653] sm:text-2xl">گزارش‌ها و تحلیل‌های LOGIRAN</h1><p className="mt-2 max-w-3xl text-xs leading-6 text-slate-500">گزارش فقط از داده‌های ثبت‌شده و مجاز؛ بدون عدد نمایشی یا برآورد ساختگی.</p></div>
-      <button type="button" onClick={() => { setRange(current => current); setReport(null); }} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-black text-slate-700 hover:bg-slate-50"><RefreshCw size={14} /> تازه‌سازی گزارش</button>
+      <button type="button" onClick={() => setRefreshKey(value => value + 1)} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-black text-slate-700 hover:bg-slate-50"><RefreshCw size={14} /> تازه‌سازی گزارش</button>
     </header>
 
     <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
@@ -316,7 +316,7 @@ export default function AdminReportsPage() {
           {operations ? <TimelineArea rows={operations.cargo_shipment_timeline || []} /> : <PermissionMessage />}
         </ChartPanel>
 
-        <UnavailableAnalysis title="قیف تبدیل بار تا تکمیل حمل" detail="برای محاسبه معتبر قیف، باید مراحل هر بار با شناسه مشترک و تعریف cohort یکسان ثبت شوند. read-model فعلی این خروجی را ندارد؛ بنابراین نرخ تبدیل تخمینی نمایش داده نمی‌شود." />
+        <UnavailableAnalysis className="lg:col-span-4" title="قیف تبدیل بار تا تکمیل حمل" detail="برای محاسبه معتبر قیف، باید مراحل هر بار با شناسه مشترک و تعریف cohort یکسان ثبت شوند. read-model فعلی این خروجی را ندارد؛ بنابراین نرخ تبدیل تخمینی نمایش داده نمی‌شود." />
 
         <ChartPanel className="lg:col-span-5" title="نقشه حرارتی فعالیت کاربران" subtitle="تراکم رویدادهای ثبت‌نام و استفاده در روزهای بازه انتخابی." source="private.analytics_events" formula="جمع رویدادهای account.registered، app.opened و app.session_started به تفکیک روز.">
           {operations ? <ActivityHeatmap rows={operations.account_activity_timeline || []} /> : <PermissionMessage />}
@@ -346,7 +346,7 @@ export default function AdminReportsPage() {
           {finance ? <PlanPodium rows={finance.popular_subscription_durations || []} /> : <PermissionMessage />}
         </ChartPanel>
 
-        <UnavailableAnalysis title="عرضه در برابر تقاضای جستجوی مسیر" detail="رویداد جستجوی فعلی شهر جستجو را ثبت می‌کند، نه جفت مبدأ و مقصد؛ مقایسه عرضه و تقاضا برای مسیر یکسان تا افزودن داده معتبر مسیر جستجو غیرفعال می‌ماند." />
+        <UnavailableAnalysis className="lg:col-span-4" title="عرضه در برابر تقاضای جستجوی مسیر" detail="رویداد جستجوی فعلی شهر جستجو را ثبت می‌کند، نه جفت مبدأ و مقصد؛ مقایسه عرضه و تقاضا برای مسیر یکسان تا افزودن داده معتبر مسیر جستجو غیرفعال می‌ماند." />
       </div>}
 
     <section className="rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5"><div className="flex items-start gap-3"><ShieldCheck size={18} className="mt-0.5 shrink-0 text-slate-500" /><div><h2 className="text-sm font-black text-slate-800">امنیت و حدود گزارش</h2><p className="mt-1 text-xs leading-6 text-slate-600">درخواست فقط با نشست معتبر Supabase ارسال می‌شود. Edge Function نقش حساب را بررسی می‌کند و read-model مجوز هر حوزه را مستقل می‌سنجد. کلید service_role هرگز به مرورگر ارسال نمی‌شود. اطلاعات فنی مانند latency، P95، خطا و Crash تا اتصال telemetry واقعی میزبان نمایش داده نمی‌شوند.</p></div></div></section>
