@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Activity, BarChart3, CalendarDays, Database, Eye, EyeOff, Info, ShieldCheck } from 'lucide-react';
+import { Activity, CalendarDays, Database, Eye, EyeOff, Info, ShieldCheck } from 'lucide-react';
 
 type RangeKey = 'today' | 'week' | 'month' | 'all' | 'custom';
 type Series = { name: string; color: string; values: number[] };
@@ -89,12 +89,12 @@ function BarChart({ labels, series }: { labels: string[]; series: Series[] }) {
 
 function FunnelChart() {
   const steps = [{label:'ثبت بار',value:100,color:'#1d557e'},{label:'دریافت پیشنهاد',value:76,color:'#397aa3'},{label:'توافق',value:48,color:'#65a2bd'},{label:'شروع حمل',value:34,color:'#83b8c8'},{label:'تکمیل حمل',value:27,color:'#a2c9d2'}];
-  return <div className="space-y-3 py-1">{steps.map((step,i)=><div key={step.label} className="grid grid-cols-[82px_1fr_34px] items-center gap-2"><span className="text-[11px] font-bold text-slate-600">{step.label}</span><div className="h-7 overflow-hidden rounded-md bg-slate-100"><div className="flex h-full items-center justify-end rounded-md px-2 text-[10px] font-black text-white" style={{width:step.value+'%',background:step.color}}>{step.value}%</div></div><span className="text-left text-[10px] tabular-nums text-slate-500">{step.value}</span></div>)}</div>;
+  return <div className="space-y-3 py-1">{steps.map(step=><div key={step.label} className="grid grid-cols-[82px_1fr_34px] items-center gap-2"><span className="text-[11px] font-bold text-slate-600">{step.label}</span><div className="h-7 overflow-hidden rounded-md bg-slate-100"><div className="flex h-full items-center justify-end rounded-md px-2 text-[10px] font-black text-white" style={{width:step.value+'%',background:step.color}}>{step.value}%</div></div><span className="text-left text-[10px] tabular-nums text-slate-500">{step.value}</span></div>)}</div>;
 }
 
 function HorizontalBars({ rows, suffix = '' }: { rows: { label: string; value: number }[]; suffix?: string }) {
   const max = Math.max(1,...rows.map(row=>row.value));
-  return <div className="space-y-3">{rows.map((row,i)=><div key={row.label} className="grid grid-cols-[minmax(75px,1fr)_2fr_48px] items-center gap-2"><span className="truncate text-[11px] font-bold text-slate-600">{row.label}</span><div className="h-2.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-[#397aa3]" style={{width:(row.value/max*100)+'%'}}/></div><span className="text-left text-[10px] tabular-nums text-slate-500">{row.value.toLocaleString('fa-IR')}{suffix}</span></div>)}</div>;
+  return <div className="space-y-3">{rows.map(row=><div key={row.label} className="grid grid-cols-[minmax(75px,1fr)_2fr_48px] items-center gap-2"><span className="truncate text-[11px] font-bold text-slate-600">{row.label}</span><div className="h-2.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-[#397aa3]" style={{width:(row.value/max*100)+'%'}}/></div><span className="text-left text-[10px] tabular-nums text-slate-500">{row.value.toLocaleString('fa-IR')}{suffix}</span></div>)}</div>;
 }
 
 function Metric({ label, value, note }: { label: string; value: string; note: string }) {
