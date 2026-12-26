@@ -324,7 +324,7 @@ export default function AdminReportsPage() {
         {!hasReportData ? <NoData title="داده روند عملیات در دسترس نیست" /> : operations ? <MultiLineChart rows={(operations.cargo_shipment_timeline || []).map(row => ({ ...row, event_count: row.count || 0 }))} series={[{ key: 'cargo.created', label: 'ثبت بار', color: '#0F766E' }, { key: 'cargo.offer_accepted', label: 'توافق', color: '#4F46E5' }, { key: 'cargo.cancelled', label: 'لغو', color: '#D14343' }, { key: 'cargo.deleted', label: 'حذف', color: '#D97706' }]} valueField="event_count" /> : <PermissionMessage />}
       </ChartPanel>
 
-      <ChartPanel className="md:col-span-1 xl:col-span-4 [@media(min-width:900px)_and_(max-width:1279px)_and_(pointer:coarse)]:col-span-4 [@media(min-width:900px)_and_(max-width:1279px)_and_(pointer:coarse)]:col-span-4" title="قیف تبدیل عملیات شبکه" subtitle="تبدیل بار از ثبت اولیه تا تکمیل حمل." source="Demo: داده آزمایشگاهی ثابت؛ منبع واقعی قیف هنوز در read-model موجود نیست." formula="نسبت هر مرحله به مرحله نخست؛ در نسخه زنده تا ثبت cohort مشترک، نرخ واقعی محاسبه نمی‌شود.">
+      <ChartPanel className="md:col-span-1 xl:col-span-4 [@media(min-width:900px)_and_(max-width:1279px)_and_(pointer:coarse)]:col-span-4" title="قیف تبدیل عملیات شبکه" subtitle="تبدیل بار از ثبت اولیه تا تکمیل حمل." source="Demo: داده آزمایشگاهی ثابت؛ منبع واقعی قیف هنوز در read-model موجود نیست." formula="نسبت هر مرحله به مرحله نخست؛ در نسخه زنده تا ثبت cohort مشترک، نرخ واقعی محاسبه نمی‌شود.">
         {isDemoMode ? <FunnelChart /> : <NoData title="داده واقعی قیف آماده نیست" detail="برای نرخ تبدیل معتبر باید مراحل هر بار با شناسه مشترک و cohort یکسان ثبت شوند." />}
       </ChartPanel>
 
@@ -332,19 +332,19 @@ export default function AdminReportsPage() {
         {!hasReportData ? <NoData title="داده مالی در دسترس نیست" /> : finance ? <SubscriptionChart rows={finance.successful_subscription_purchases || []} /> : <PermissionMessage />}
       </ChartPanel>
 
-      <ChartPanel className="md:col-span-1 xl:col-span-3 [@media(min-width:900px)_and_(max-width:1279px)_and_(pointer:coarse)]:col-span-3 [@media(min-width:900px)_and_(max-width:1279px)_and_(pointer:coarse)]:col-span-3" title="مراکز اصلی بار" subtitle="مقایسه شهرهای پرتکرار به‌عنوان مبدأ و مقصد در یک نمودار گروهی." source="private.cargo_route_snapshots؛ آخرین snapshot هر بار." formula="شمارش بارهای یکتا بر اساس origin_city_key و destination_city_key؛ مقایسه دو سری در یک مقیاس.">
+      <ChartPanel className="md:col-span-1 xl:col-span-3 [@media(min-width:900px)_and_(max-width:1279px)_and_(pointer:coarse)]:col-span-3" title="مراکز اصلی بار" subtitle="مقایسه شهرهای پرتکرار به‌عنوان مبدأ و مقصد در یک نمودار گروهی." source="private.cargo_route_snapshots؛ آخرین snapshot هر بار." formula="شمارش بارهای یکتا بر اساس origin_city_key و destination_city_key؛ مقایسه دو سری در یک مقیاس.">
         {!hasReportData ? <NoData title="داده مبدأ و مقصد در دسترس نیست" /> : operations ? <OriginDestinationChart origins={operations.cargo_origins || []} destinations={operations.cargo_destinations || []} /> : <PermissionMessage />}
       </ChartPanel>
 
-      <ChartPanel className="md:col-span-1 xl:col-span-4" title="عرضه و تقاضای مسیرهای اصلی" subtitle="مقایسه بارهای موجود با جستجوهای رانندگان برای یک جفت مبدأ و مقصد." source="عرضه: private.cargo_route_snapshots؛ تقاضا: رویدادهای جستجوی مسیر با مبدأ و مقصد." formula="مقایسه تعداد بارهای یکتا و تعداد جستجوها برای مسیرهای یکسان؛ بدون GPS.">
+      <ChartPanel className="md:col-span-1 xl:col-span-4 [@media(min-width:900px)_and_(max-width:1279px)_and_(pointer:coarse)]:col-span-4" title="عرضه و تقاضای مسیرهای اصلی" subtitle="مقایسه بارهای موجود با جستجوهای رانندگان برای یک جفت مبدأ و مقصد." source="عرضه: private.cargo_route_snapshots؛ تقاضا: رویدادهای جستجوی مسیر با مبدأ و مقصد." formula="مقایسه تعداد بارهای یکتا و تعداد جستجوها برای مسیرهای یکسان؛ بدون GPS.">
         {isDemoMode ? <SupplyDemandChart supply={operations?.popular_routes || []} demand={operations?.route_search_demand || []} /> : <NoData title="داده تقاضای مسیر در منبع زنده موجود نیست" detail="داده فعلی جستجو فقط شهر جستجو را نگه می‌دارد، نه جفت مبدأ و مقصد؛ بنابراین مقایسه زنده عرضه و تقاضا ساخته نمی‌شود." />}
       </ChartPanel>
 
-      <ChartPanel className="md:col-span-1 xl:col-span-3" title="رشد و فعالیت کاربران" subtitle="ثبت‌نام، بازکردن اپ، شروع نشست و جستجوی رانندگان در طول زمان." source="private.analytics_events؛ account.registered، app.opened، app.session_started و driver.search_executed." formula="شمارش روزانه هر رویداد؛ سری جستجو از driver_search_timeline خوانده می‌شود.">
+      <ChartPanel className="md:col-span-1 xl:col-span-3 [@media(min-width:900px)_and_(max-width:1279px)_and_(pointer:coarse)]:col-span-3" title="رشد و فعالیت کاربران" subtitle="ثبت‌نام، بازکردن اپ، شروع نشست و جستجوی رانندگان در طول زمان." source="private.analytics_events؛ account.registered، app.opened، app.session_started و driver.search_executed." formula="شمارش روزانه هر رویداد؛ سری جستجو از driver_search_timeline خوانده می‌شود.">
         {!hasReportData ? <NoData title="داده فعالیت کاربران در دسترس نیست" /> : operations ? <UserActivityChart operations={operations} /> : <PermissionMessage />}
       </ChartPanel>
 
-      <ChartPanel className="md:col-span-1 xl:col-span-5" title="۸. گزارش کیفیت و عملکرد سرویس" subtitle="پایش کیفیت انجام حمل و رعایت سطح توافق‌شده خدمات (SLA)." source="منبع واقعی هنوز در read-model گزارش‌ها تعریف و تأیید نشده است." formula="پس از تأیید شاخص‌ها: امتیاز کیفیت و درصد تحویل به‌موقع با وزن‌های مصوب؛ تا آن زمان امتیاز محاسبه نمی‌شود.">
+      <ChartPanel className="md:col-span-1 xl:col-span-5 [@media(min-width:900px)_and_(max-width:1279px)_and_(pointer:coarse)]:col-span-5" title="۸. گزارش کیفیت و عملکرد سرویس" subtitle="پایش کیفیت انجام حمل و رعایت سطح توافق‌شده خدمات (SLA)." source="منبع واقعی هنوز در read-model گزارش‌ها تعریف و تأیید نشده است." formula="پس از تأیید شاخص‌ها: امتیاز کیفیت و درصد تحویل به‌موقع با وزن‌های مصوب؛ تا آن زمان امتیاز محاسبه نمی‌شود.">
         <div className="flex min-h-[245px] flex-col items-center justify-center rounded-xl bg-slate-50/80 px-5 py-6 text-center">
           <div className="mb-3 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[10px] font-bold text-amber-800">در انتظار تأیید منبع داده</div>
           <h3 className="text-sm font-black text-slate-700">شاخص کیفیت و عملکرد LOGIRAN</h3>
