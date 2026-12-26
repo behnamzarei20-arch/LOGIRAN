@@ -3,7 +3,8 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY;
 
-export const hasSupabaseConfig = Boolean(supabaseUrl && supabaseAnonKey);
+// Real auth remains disabled in hosted builds until the profile-provisioning migration and SMS provider are approved for Production.
+export const hasSupabaseConfig = Boolean(supabaseUrl && supabaseAnonKey && import.meta.env.VITE_AUTH_ENABLED === 'true');
 // Demo authentication is opt-in. Production builds never silently fall back to local accounts.
 export const isDemoAuthMode = import.meta.env.VITE_AUTH_MODE === 'demo';
 
