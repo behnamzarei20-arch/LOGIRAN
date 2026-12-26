@@ -17,7 +17,36 @@ BEGIN
     RAISE EXCEPTION 'client-controlled admin role was not downgraded at signup';
   END IF;
 END;
-$$;
+$;
+
+DO $
+BEGIN
+  IF has_table_privilege('authenticated', 'private.geo_places', 'SELECT')
+    OR has_table_privilege('anon', 'private.geo_places', 'SELECT') THEN
+    RAISE EXCEPTION 'client roles must not read the private geo catalogue directly';
+  END IF;
+  IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'private.geo_places'::regclass) THEN
+    RAISE EXCEPTION 'RLS is not enabled on private.geo_places';
+  END IF;
+  IF (SELECT count(*) FROM private.geo_places) <> 1459 THEN
+    RAISE EXCEPTION 'canonical geo catalogue must contain exactly 1459 seeded cities';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM private.geo_places
+    WHERE city_key = 'ir-city-23-01-1576'
+      AND province_name = 'تهران' AND county_name = 'تهران' AND city_name = 'تهران'
+  ) THEN
+    RAISE EXCEPTION 'canonical Tehran city key was not seeded correctly';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'private' AND table_name = 'geo_places'
+      AND column_name IN ('latitude','longitude','coordinates','gps')
+  ) THEN
+    RAISE EXCEPTION 'private geo catalogue must not store GPS or coordinates';
+  END IF;
+END;
+$;
 
 -- Verify the self-service profile policy cannot be used to promote an account.
 SET ROLE authenticated;

@@ -5,12 +5,18 @@ on:
     paths:
       - "supabase/**"
       - "scripts/test-supabase-migrations.sh"
+      - "scripts/generate-geo-catalogue.mjs"
+      - "src/data/iranLocations.ts"
+      - "src/data/iranDistanceLocations.ts"
       - ".github/workflows/supabase-migration-check.yml"
   push:
     branches: [main]
     paths:
       - "supabase/**"
       - "scripts/test-supabase-migrations.sh"
+      - "scripts/generate-geo-catalogue.mjs"
+      - "src/data/iranLocations.ts"
+      - "src/data/iranDistanceLocations.ts"
       - ".github/workflows/supabase-migration-check.yml"
   workflow_dispatch:
 
@@ -62,6 +68,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Validate generated canonical geo catalogue
+        run: node scripts/generate-geo-catalogue.mjs --check
       - name: Install PostgreSQL client
         run: |
           sudo apt-get update

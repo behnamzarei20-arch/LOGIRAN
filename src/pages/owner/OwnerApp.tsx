@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { iranDistanceLocations } from '@/data/iranDistanceLocations';
+import { getCanonicalGeoPlace } from '@/lib/geoCatalog';
 import { getRoadDistanceKm } from '@/lib/roadDistance';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
@@ -193,6 +194,13 @@ export default function OwnerApp(){
     if(!from.trim()||!to.trim()||!goods.trim()||!weight||(!freeWeight&&Number(weight)<=0)||!price||Number(price)<=0){setNotice('مبدأ، مقصد، کالا، وزن و کرایه را کامل کنید.');return}
     if(!fromLocationId||!toLocationId){setNotice('مبدأ و مقصد را از فهرست شهرهای بانک مسافت انتخاب کنید.');return}
     if(fromLocationId===toLocationId){setNotice('شهر مبدأ و مقصد باید متفاوت باشند.');return}
+    const originPlace=getCanonicalGeoPlace(fromLocationId);
+    const destinationPlace=getCanonicalGeoPlace(toLocationId);
+    if(!originPlace||!destinationPlace||
+      originPlace.cityName!==from||destinationPlace.cityName!==to){
+      setNotice('شناسه مبدأ یا مقصد با فهرست شهرهای معتبر هماهنگ نیست.');
+      return;
+    }
     setPublishing(true);
     let routeDistance=0;
     try {
