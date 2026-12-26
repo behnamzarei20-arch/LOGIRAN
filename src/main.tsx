@@ -8,6 +8,10 @@ import { ShieldCheck, Eye, EyeOff } from 'lucide-react';
 import { ADMIN_DEMO_MODE } from '@/features/admin/demoMode';
 import { preloadOfflineIntercityDistanceMatrix } from '@/data/iranIntercityDistances';
 
+// The installed driver PWA must occupy the phone viewport, not inherit a web-page frame.
+const isDriverPwaRoute = window.location.pathname.startsWith('/LOGIRAN/driver');
+if (isDriverPwaRoute) document.documentElement.dataset.logiranApp = 'driver-pwa';
+
 const OwnerApp = lazy(() => import('@/pages/owner/OwnerApp'));
 const DriverApp = lazy(() => import('./App.tsx'));
 

@@ -1,0 +1,61 @@
+name: Driver PWA build check
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "src/main.tsx"
+      - "src/index.css"
+      - "src/App.tsx"
+      - "src/MainApp.tsx"
+      - ".github/workflows/jekyll-gh-pages.yml"
+      - ".github/workflows/driver-pwa-check.yml"
+      - "package.json"
+
+permissions:
+  contents: read
+
+jobs:
+  driver-pwa-build:
+    name: Build and verify isolated Driver PWA
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Build Driver PWA bundle
+        run: npm run build -- --base=/LOGIRAN/driver/ --outDir dist/driver
+      - name: Verify Driver PWA viewport and route isolation
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+
+          root = Path("dist/driver")
+          html_path = root / "index.html"
+          assert html_path.exists(), "Driver PWA entrypoint was not built."
+          html = html_path.read_text()
+          viewport = re.search(r'<meta name="viewport" content="([^"]+)"', html)
+          assert viewport, "Driver PWA is missing its viewport meta tag."
+          assert "width=device-width" in viewport.group(1), "Driver PWA viewport is not device-width."
+          assert "initial-scale=1.0" in viewport.group(1), "Driver PWA initial scale is not 1."
+          assets = list((root / "assets").glob("*"))
+          js = "\\n".join(p.read_text(errors="ignore") for p in assets if p.suffix == ".js")
+          css = "\\n".join(p.read_text(errors="ignore") for p in assets if p.suffix == ".css")
+          assert "driver-pwa" in js, "Driver-only viewport marker is missing from the built JavaScript."
+          assert "data-logiran-app" in css, "Driver-only viewport CSS is missing from the built stylesheet."
+          assert "/LOGIRAN/driver/" in html, "Driver PWA asset base path is incorrect."
+          workflow = Path(".github/workflows/jekyll-gh-pages.yml").read_text()
+          assert 'const CACHE_NAME = "logiran-driver-v4";' in workflow
+          assert "assert 'logiran-driver-v4' in worker" in workflow
+          print("Driver PWA build, device viewport, scoped CSS and cache-version checks passed.")
+          PY

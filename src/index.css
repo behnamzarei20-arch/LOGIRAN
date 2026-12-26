@@ -232,3 +232,20 @@ img, svg, video, canvas {
     max-width: 100%;
   }
 }
+
+
+/* Driver PWA only: use the complete device viewport instead of any web-shell width. */
+html[data-logiran-app="driver-pwa"],
+html[data-logiran-app="driver-pwa"] body,
+html[data-logiran-app="driver-pwa"] #root,
+html[data-logiran-app="driver-pwa"] #root > * {
+  width: 100vw !important;
+  max-width: 100vw !important;
+  min-width: 0 !important;
+  margin-inline: 0 !important;
+}
+html[data-logiran-app="driver-pwa"] body,
+html[data-logiran-app="driver-pwa"] #root {
+  min-height: 100dvh;
+  background: #FFFFFF;
+}
