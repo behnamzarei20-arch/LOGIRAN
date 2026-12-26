@@ -7,8 +7,20 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <link rel="manifest" href="/LOGIRAN/manifest.webmanifest" />
-    <link rel="icon" type="image/svg+xml" href="/LOGIRAN/icon.svg" />
+    <script>
+      (() => {
+        const isOwnerApp = window.location.pathname.replace(/\\/+$/, '').endsWith('/owner');
+        const manifest = document.createElement('link');
+        manifest.rel = 'manifest';
+        manifest.href = isOwnerApp ? '/LOGIRAN/owner-manifest.webmanifest' : '/LOGIRAN/manifest.webmanifest';
+        document.head.appendChild(manifest);
+        const icon = document.createElement('link');
+        icon.rel = 'icon';
+        icon.type = 'image/svg+xml';
+        icon.href = isOwnerApp ? '/LOGIRAN/owner-icon.svg' : '/LOGIRAN/icon.svg';
+        document.head.appendChild(icon);
+      })();
+    </script>
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
