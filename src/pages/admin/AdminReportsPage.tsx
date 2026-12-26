@@ -100,7 +100,7 @@ export default function AdminReportsPage() {
         <ReportCard className="lg:col-span-5" category="رشد کاربران" title="ثبت‌نام و بازگشت کاربران"
           description="تفکیک حساب‌های ثبت‌شده، بازدیدهای برنامه و نشست‌ها؛ این معیارها با هم یکی نیستند."
           source="رویدادهای account.registered، app.opened و app.session_started / app.session_ended"
-          formula="ثبت‌نام = تعداد حساب‌های یکتا؛ بازدید = تعداد app.opened؛ کاربر بازگشتی = actor یکتا با بیش از یک روز فعالیت."/>
+          formula="تعداد ثبت‌نام، بازدید و نشست به تفکیک روز؛ کاربران یکتا با شمارش actor_user_id متمایز، نه تعداد رویدادها."/>
         <ReportCard className="lg:col-span-4" category="احراز هویت" title="ارسال و بررسی پرونده‌ها"
           description="روند ارسال مدارک و تصمیم‌های ثبت‌شده بازبین."
           source="رویدادهای identity.submitted و identity.reviewed"
@@ -120,7 +120,7 @@ export default function AdminReportsPage() {
         <ReportCard className="lg:col-span-6" category="عرضه و تقاضا" title="مسیرهای پرتکرار"
           description="مقایسه مسیرهای ثبت بار با جستجوهای ثبت‌شده در محدوده زمانی و نسخه کاتالوگ یکسان."
           source="cargo_route_snapshots در کنار driver.search_executed"
-          formula="شمارش مسیر مبدأ-مقصد؛ مقایسه با جستجو فقط پس از تطبیق city_key و پنجره زمانی مشترک."/>
+          formula="شمارش بارهای یکتا در هر مسیر؛ تقاضای جستجوی مسیر تا ثبت هم‌زمان مبدأ و مقصد در قرارداد جستجو نمایش داده نمی‌شود."/>
         <ReportCard className="lg:col-span-7" category="اشتراک و مالی" title="خرید موفق اشتراک و مبلغ آن"
           description="فقط خریدهای تأییدشده؛ هیچ شاخص بازپرداخت یا تراکنش ناموفق وجود ندارد."
           source="private.subscription_purchases"
@@ -129,10 +129,7 @@ export default function AdminReportsPage() {
           description="رتبه‌بندی بر اساس تعداد خرید، نه مبلغ فروش."
           source="private.subscription_purchases"
           formula="تعداد خرید موفق برای subscription_months = 1، 2 یا 3؛ مرتب‌سازی نزولی بر اساس تعداد."/>
-        <ReportCard className="lg:col-span-12" category="کیفیت داده و پوشش" title="پوشش منابع و آمادگی گزارش"
-          description="نمایش وضعیت اتصال منبع، آخرین زمان دریافت داده و کفایت داده برای هر شاخص."
-          source="گزارش سلامت pipeline و قرارداد داده هر منبع"
-          formula="آخرین recorded_at معتبر، تعداد رکوردهای بازه و وضعیت اتصال؛ بدون ساخت عدد جایگزین."/>
+
       </div>
 
       <section className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
