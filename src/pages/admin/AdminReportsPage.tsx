@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Activity, CalendarDays, Database, RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, Funnel, FunnelChart as RechartsFunnelChart, LabelList, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ADMIN_DEMO_MODE } from '@/features/admin/demoMode';
 import { hasSupabaseConfig, supabase } from '@/lib/supabase';
 
@@ -157,29 +157,40 @@ const gridStroke = '#EEF2F6';
 function MultiLineChart({rows,series,valueField}:{rows:Array<{day:string;event:string;count?:number;event_count?:number;executions?:number}>;series:Series[];valueField:'count'|'event_count'|'executions'}) {
  const days=[...new Set(rows.map(r=>r.day))].sort(); if(!days.length)return <NoData title="داده‌ای برای رسم نمودار وجود ندارد"/>;
  const data=days.map(day=>{const x:Record<string,string|number>={day:dayLabel(day)};series.forEach(a=>x[a.key]=rows.filter(r=>r.day===day&&r.event===a.key).reduce((n,r)=>n+Number(r[valueField]||0),0));return x;});
- return <div className="h-[270px] w-full min-w-0"><ResponsiveContainer width="100%" height="100%"><LineChart data={data} margin={{top:8,right:8,left:-18,bottom:4}}><CartesianGrid stroke={gridStroke} strokeDasharray="2 5" vertical={false}/><XAxis dataKey="day" tick={axisTick}/><YAxis tick={axisTick}/><Tooltip contentStyle={chartTooltip}/><Legend wrapperStyle={{fontSize:11}}/>{series.map((x,i)=><Line key={x.key} type="monotone" dataKey={x.key} name={x.label} stroke={x.color||['#0F766E','#2563EB','#7C3AED','#D97706'][i%4]} strokeWidth={1.7} dot={false} activeDot={{ r: 3, strokeWidth: 1.5 }}/>)}</LineChart></ResponsiveContainer></div>;
+ return <div className="h-[235px] w-full min-w-0"><ResponsiveContainer width="100%" height="100%"><AreaChart data={data} margin={{top:8,right:8,left:-18,bottom:2}}><defs>{series.map((x,i)=><linearGradient key={x.key} id={'report-area-'+i} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={x.color} stopOpacity={0.22}/><stop offset="95%" stopColor={x.color} stopOpacity={0.015}/></linearGradient>)}</defs><CartesianGrid stroke={gridStroke} strokeDasharray="2 5" vertical={false}/><XAxis dataKey="day" tick={axisTick}/><YAxis tick={axisTick}/><Tooltip contentStyle={chartTooltip}/><Legend wrapperStyle={{fontSize:10}}/>{series.map((x,i)=><Area key={x.key} type="monotone" dataKey={x.key} name={x.label} stroke={x.color||['#0F766E','#2563EB','#7C3AED','#D97706'][i%4]} strokeWidth={1.8} fill={'url(#report-area-'+i+')'} dot={false} activeDot={{r:3}} connectNulls />)}</AreaChart></ResponsiveContainer></div>;
 }
 
 function FunnelChart() {
- const stages=[{name:'بار ثبت‌شده',value:1200,fill:'#0F766E'},{name:'دریافت پیشنهاد',value:840,fill:'#0E7490'},{name:'توافق انجام‌شده',value:620,fill:'#4F46E5'},{name:'شروع حمل',value:510,fill:'#7C3AED'},{name:'حمل تکمیل‌شده',value:430,fill:'#D97706'}];
- return <div><div className="mx-auto h-[235px] w-full max-w-[520px]"><ResponsiveContainer width="100%" height="100%"><RechartsFunnelChart margin={{ top: 4, right: 12, bottom: 4, left: 12 }}><Tooltip contentStyle={chartTooltip}/><Funnel dataKey="value" data={stages} isAnimationActive={false} width="72%"><LabelList position="center" dataKey="name" fill="#fff" stroke="none" fontSize={10}/></Funnel></RechartsFunnelChart></ResponsiveContainer></div><p className="mt-2 text-xs text-slate-500">نرخ تبدیل نهایی: <b>{number(Math.round(430/1200*100))}٪</b></p><p className="mt-2 text-[10px] font-bold text-amber-700">اعداد نمایشی‌اند و به عملکرد واقعی متصل نیستند.</p></div>;
+ const stages=[{name:'ثبت بار اولیه',value:1200},{name:'دریافت پیشنهاد',value:1064},{name:'توافق و پذیرش',value:848},{name:'تحویل‌گیری و بارگیری',value:792},{name:'در مسیر حمل',value:786},{name:'تخلیه و تحویل',value:774},{name:'تکمیل و تسویه',value:761}];
+ const first=stages[0].value;
+ const data=stages.map((x,i)=>({...x,rate:Math.round(x.value/first*100),fill:['#173F68','#245A83','#36779A','#5595AC','#79AFC0','#9BC8D1','#BEDDE0'][i]}));
+ return <div className="space-y-2.5">
+   {data.map((x,i)=><div key={x.name} className="grid grid-cols-[minmax(94px,1fr)_minmax(0,2.1fr)_38px] items-center gap-2">
+     <span className="truncate text-[10px] font-semibold text-slate-600">{x.name}</span>
+     <div className="h-[19px] overflow-hidden rounded-sm bg-slate-100"><div className="flex h-full items-center justify-center rounded-sm text-[9px] font-bold text-white transition-all" style={{width:x.rate+'%',backgroundColor:x.fill}}>{number(x.value)}</div></div>
+     <span className="text-left text-[10px] tabular-nums text-slate-500">{number(x.rate)}٪</span>
+   </div>)}
+   <p className="pt-2 text-[10px] font-bold text-amber-700">داده نمایشی آزمایشگاهی؛ مراحل واقعی باید با شناسه بار به هم متصل شوند.</p>
+ </div>;
 }
 
 function UserActivityChart({ operations }: { operations: NonNullable<AdminAnalyticsReport['operations']> }) {
-  const activityRows = operations.account_activity_timeline || [];
-  const searchRows = operations.driver_search_timeline || [];
-  const rows = [
-    ...activityRows.map(row => ({ day: row.day, event: row.event, event_count: row.event_count || 0 })),
-    ...searchRows.map(row => ({ day: row.day, event: 'driver.search_executed', event_count: row.executions })),
-  ];
-  if (!rows.length) return <NoData title="رویداد فعالیت یا رشد کاربر ثبت نشده است" />;
-  const series = [
-    { key: 'account.registered', label: 'ثبت‌نام', color: '#0F766E' },
-    { key: 'app.opened', label: 'بازکردن اپ', color: '#2563EB' },
-    { key: 'app.session_started', label: 'شروع نشست', color: '#7C3AED' },
-    { key: 'driver.search_executed', label: 'جستجوی راننده', color: '#D97706' },
-  ];
-  return <MultiLineChart rows={rows} series={series} valueField="event_count" />;
+  const rows = operations.account_activity_timeline || [];
+  const byWeek = new Map<string,{week:string;registered:number;opened:number;sessions:number}>();
+  rows.forEach(row => {
+    const d=new Date(row.day+'T00:00:00');
+    const weekNo=Math.ceil(d.getDate()/7);
+    const key=d.getFullYear()+'-'+d.getMonth()+'-'+weekNo;
+    const label='هفته '+number(weekNo);
+    const item=byWeek.get(key)||{week:label,registered:0,opened:0,sessions:0};
+    if(row.event==='account.registered')item.registered+=Number(row.event_count||0);
+    if(row.event==='app.opened')item.opened+=Number(row.unique_actors||0);
+    if(row.event==='app.session_started')item.sessions+=Number(row.unique_actors||0);
+    byWeek.set(key,item);
+  });
+  const data=[...byWeek.values()];
+  if(!data.length)return <NoData title="رویداد فعالیت یا رشد کاربر ثبت نشده است"/>;
+  return <div className="space-y-3"><div className="h-[190px] w-full"><ResponsiveContainer width="100%" height="100%"><BarChart data={data} margin={{top:8,right:4,left:-20,bottom:2}}><CartesianGrid stroke={gridStroke} strokeDasharray="2 5" vertical={false}/><XAxis dataKey="week" tick={axisTick}/><YAxis tick={axisTick}/><Tooltip contentStyle={chartTooltip}/><Legend wrapperStyle={{fontSize:10}}/><Bar dataKey="registered" name="ثبت‌نام جدید" stackId="users" fill="#173F68" maxBarSize={28} radius={[0,0,0,0]}/><Bar dataKey="opened" name="کاربران فعال" stackId="users" fill="#E59A27" maxBarSize={28} radius={[3,3,0,0]}/></BarChart></ResponsiveContainer></div><div className="grid grid-cols-3 gap-2 border-t border-slate-100 pt-3 text-center"><div><p className="text-[9px] text-slate-500">ثبت‌نام</p><b className="text-xs">{number(data.reduce((a,x)=>a+x.registered,0))}</b></div><div><p className="text-[9px] text-slate-500">کاربران فعال</p><b className="text-xs">{number(data.reduce((a,x)=>a+x.opened,0))}</b></div><div><p className="text-[9px] text-slate-500">نشست‌ها</p><b className="text-xs">{number(data.reduce((a,x)=>a+x.sessions,0))}</b></div></div></div>;
 }
 
 function SupplyDemandChart({supply,demand}:{supply:RouteRow[];demand:RouteRow[]}) {
@@ -190,24 +201,26 @@ function SupplyDemandChart({supply,demand}:{supply:RouteRow[];demand:RouteRow[]}
 
 function OriginDestinationChart({origins,destinations}:{origins:PlaceRow[];destinations:PlaceRow[]}) {
  const cities=[...new Set([...origins,...destinations].map(x=>x.city))];
- const data=cities.map(city=>({city,origins:origins.find(x=>x.city===city)?.cargo_count||0,destinations:destinations.find(x=>x.city===city)?.cargo_count||0})).sort((a,b)=>(b.origins+b.destinations)-(a.origins+a.destinations)).slice(0,7);
+ const data=cities.map(city=>({city,total:(origins.find(x=>x.city===city)?.cargo_count||0)+(destinations.find(x=>x.city===city)?.cargo_count||0)})).sort((a,b)=>b.total-a.total).slice(0,7);
  if(!data.length)return <NoData title="داده مبدأ و مقصد موجود نیست"/>;
- return <div className="h-[280px] w-full"><ResponsiveContainer width="100%" height="100%"><BarChart data={data} margin={{top:8,right:4,left:-18,bottom:4}}><CartesianGrid stroke={gridStroke} strokeDasharray="2 5" vertical={false}/><XAxis dataKey="city" tick={axisTick}/><YAxis tick={axisTick}/><Tooltip contentStyle={chartTooltip}/><Legend wrapperStyle={{fontSize:11}}/><Bar dataKey="origins" name="مبدأ بار" fill="#0F766E" maxBarSize={13} radius={[2,2,0,0]}/><Bar dataKey="destinations" name="مقصد بار" fill="#4F46E5" maxBarSize={13} radius={[2,2,0,0]}/></BarChart></ResponsiveContainer></div>;
+ return <div className="space-y-2.5">{data.map((x,i)=><div key={x.city} className="grid grid-cols-[18px_1fr_42px] items-center gap-2"><span className="text-[10px] text-slate-400">{number(i+1)}</span><div className="flex min-w-0 items-center gap-2"><span className="w-16 shrink-0 truncate text-[10px] font-semibold text-slate-600">{x.city}</span><div className="h-[15px] flex-1 overflow-hidden rounded-sm bg-slate-100"><div className="h-full rounded-sm" style={{width:(x.total/data[0].total*100)+'%',backgroundColor:['#173F68','#2D6388','#4A82A0','#6C9DB3','#8DB8C7','#A9CBD4','#C5DDE1'][i]}}/></div></div><b className="text-left text-[10px] tabular-nums text-slate-600">{number(x.total)}</b></div>)}<p className="pt-2 text-[9px] text-slate-400">رتبه‌بندی بر اساس مجموع بارهای مبدأ و مقصد؛ هر بار ممکن است در هر دو نقش شمرده شود.</p></div>;
 }
 
 function SubscriptionChart({rows,popularPlans}:{rows:PurchaseRow[];popularPlans:PopularPlan[]}) {
  if(!rows.length)return <NoData title="خرید موفق اشتراکی در این بازه ثبت نشده است"/>;
+ const driver=rows.filter(x=>x.buyer_role==='driver').reduce((a,x)=>a+x.purchase_count,0);
+ const shipper=rows.filter(x=>x.buyer_role==='shipper').reduce((a,x)=>a+x.purchase_count,0);
+ const total=driver+shipper,revenue=rows.reduce((a,x)=>a+x.revenue_toman,0);
+ const data=[{name:'رانندگان',value:driver,color:'#173F68'},{name:'صاحبان کالا',value:shipper,color:'#E59A27'}];
  const months=[...new Set(rows.map(x=>x.subscription_months))].sort((a,b)=>a-b);
- const data=months.map(m=>({plan:number(m)+' ماهه',driver:rows.filter(x=>x.subscription_months===m&&x.buyer_role==='driver').reduce((a,x)=>a+x.purchase_count,0),shipper:rows.filter(x=>x.subscription_months===m&&x.buyer_role==='shipper').reduce((a,x)=>a+x.purchase_count,0),revenue:rows.filter(x=>x.subscription_months===m).reduce((a,x)=>a+x.revenue_toman,0)}));
- const purchases=rows.reduce((a,x)=>a+x.purchase_count,0),revenue=rows.reduce((a,x)=>a+x.revenue_toman,0),top=[...popularPlans].sort((a,b)=>b.purchase_count-a.purchase_count)[0];
- return <div className="space-y-4"><div className="grid grid-cols-2 gap-2"><div className="rounded-xl bg-slate-50 p-3"><p className="text-[10px] text-slate-500">خرید موفق</p><b className="text-lg">{number(purchases)}</b></div><div className="rounded-xl bg-slate-50 p-3"><p className="text-[10px] text-slate-500">درآمد اشتراک</p><b className="text-lg">{money(revenue)}</b></div></div><div className="h-[240px] w-full"><ResponsiveContainer width="100%" height="100%"><BarChart data={data}><CartesianGrid stroke={gridStroke} strokeDasharray="2 5" vertical={false}/><XAxis dataKey="plan" tick={axisTick}/><YAxis tick={axisTick}/><Tooltip contentStyle={chartTooltip}/><Legend wrapperStyle={{fontSize:11}}/><Bar dataKey="driver" name="راننده" stackId="buyers" fill="#4F46E5" maxBarSize={20}/><Bar dataKey="shipper" name="صاحب کالا" stackId="buyers" fill="#0F766E" maxBarSize={20} radius={[2,2,0,0]}/></BarChart></ResponsiveContainer></div>{top&&<p className="text-[11px] text-slate-500">محبوب‌ترین: <b>{number(top.subscription_months)} ماهه</b> ({number(top.purchase_count)} خرید)</p>}{data.map(x=><div key={x.plan} className="flex justify-between border-t border-slate-100 py-2 text-xs"><span>درآمد {x.plan}</span><b>{money(x.revenue)}</b></div>)}</div>;
+ return <div className="space-y-3"><div className="flex items-center gap-3"><div className="h-[158px] w-[48%] min-w-0"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={data} dataKey="value" nameKey="name" innerRadius="57%" outerRadius="82%" paddingAngle={2} stroke="#fff" strokeWidth={2}>{data.map(x=><Cell key={x.name} fill={x.color}/>)}</Pie><Tooltip contentStyle={chartTooltip}/></PieChart></ResponsiveContainer></div><div className="min-w-0 flex-1 space-y-3">{data.map(x=><div key={x.name}><div className="flex items-center gap-2 text-[10px] text-slate-600"><span className="h-2.5 w-2.5 rounded-sm" style={{backgroundColor:x.color}}/>{x.name}</div><b className="text-base text-slate-800">{number(x.value)} <span className="text-[10px] font-normal text-slate-400">خرید</span></b><p className="text-[10px] text-slate-400">{number(total?Math.round(x.value/total*100):0)}٪ از کل</p></div>)}</div></div><div className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-3"><div><p className="text-[9px] text-slate-500">کل خرید موفق</p><b className="text-sm">{number(total)}</b></div><div><p className="text-[9px] text-slate-500">درآمد اشتراک</p><b className="text-sm">{money(revenue)}</b></div></div><div className="flex flex-wrap gap-2">{months.map(m=><span key={m} className="rounded-full bg-slate-100 px-2.5 py-1 text-[9px] text-slate-600">{number(m)} ماهه: {number(rows.filter(x=>x.subscription_months===m).reduce((a,x)=>a+x.purchase_count,0))} خرید</span>)}</div></div>;
 }
 
 function InfrastructureChart({rows}:{rows:InfrastructureDay[]}) {
  if(!rows.length)return <NoData title="داده فنی موجود نیست"/>;
- const last=rows[rows.length-1],data=rows.map(x=>({day:dayLabel(x.day),requests:x.api_requests,inbound:x.inbound_mb,outbound:x.outbound_mb}));
- const metrics=[['درخواست API',number(last.api_requests)],['میانگین پاسخ',number(last.avg_response_ms)+' ms'],['P95 پاسخ',number(last.p95_response_ms)+' ms'],['خطا',number(last.errors)],['Crash',number(last.crashes)],['قطعی',number(last.outages)]];
- return <div className="space-y-4"><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{metrics.map(([k,v])=><div key={k} className="rounded-xl bg-slate-50 p-3"><p className="text-[10px] text-slate-500">{k}</p><b className="text-base">{v}</b></div>)}</div><div><p className="mb-2 text-xs font-black">روند درخواست‌های API</p><div className="h-[160px] w-full"><ResponsiveContainer width="100%" height="100%"><AreaChart data={data}><CartesianGrid stroke={gridStroke} strokeDasharray="2 5" vertical={false}/><XAxis dataKey="day" tick={axisTick}/><YAxis tick={axisTick}/><Tooltip contentStyle={chartTooltip}/><Area type="monotone" dataKey="requests" name="درخواست API" stroke="#0F766E" strokeWidth={1.7} fill="#99F6E4" fillOpacity={0.16} activeDot={{ r: 3 }}/></AreaChart></ResponsiveContainer></div></div><div><p className="mb-2 text-xs font-black">ترافیک ورودی و خروجی (MB)</p><div className="h-[160px] w-full"><ResponsiveContainer width="100%" height="100%"><BarChart data={data}><CartesianGrid stroke={gridStroke} strokeDasharray="2 5" vertical={false}/><XAxis dataKey="day" tick={axisTick}/><YAxis tick={axisTick}/><Tooltip contentStyle={chartTooltip}/><Legend wrapperStyle={{fontSize:10}}/><Bar dataKey="inbound" name="ورودی" stackId="traffic" fill="#4F46E5" maxBarSize={12}/><Bar dataKey="outbound" name="خروجی" stackId="traffic" fill="#0F766E" maxBarSize={12}/></BarChart></ResponsiveContainer></div></div><p className="text-[10px] font-bold text-amber-700">تمام شاخص‌ها نمایشی‌اند و تا اتصال telemetry واقعی محسوب نمی‌شوند.</p></div>;
+ const last=rows[rows.length-1],data=rows.map(x=>({day:dayLabel(x.day),requests:x.api_requests,latency:x.avg_response_ms,errors:x.errors}));
+ const metrics=[['درخواست API',number(last.api_requests)],['میانگین پاسخ',number(last.avg_response_ms)+' ms'],['P95 پاسخ',number(last.p95_response_ms)+' ms'],['خطا',number(last.errors)]];
+ return <div className="space-y-3"><div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{metrics.map(([k,v])=><div key={k} className="rounded-lg bg-slate-50 p-2.5"><p className="text-[9px] text-slate-500">{k}</p><b className="text-sm text-slate-800">{v}</b></div>)}</div><div className="h-[190px] w-full"><ResponsiveContainer width="100%" height="100%"><LineChart data={data} margin={{top:8,right:5,left:-18,bottom:2}}><CartesianGrid stroke={gridStroke} strokeDasharray="2 5" vertical={false}/><XAxis dataKey="day" tick={axisTick}/><YAxis yAxisId="left" tick={axisTick}/><YAxis yAxisId="right" orientation="right" tick={axisTick}/><Tooltip contentStyle={chartTooltip}/><Legend wrapperStyle={{fontSize:9}}/><Area yAxisId="left" type="monotone" dataKey="requests" name="درخواست API" stroke="#367FAD" fill="#B7D8E9" fillOpacity={0.45} strokeWidth={1.5}/><Line yAxisId="right" type="monotone" dataKey="latency" name="زمان پاسخ (ms)" stroke="#159B8A" strokeWidth={1.7} dot={false}/><Line yAxisId="right" type="monotone" dataKey="errors" name="خطاها" stroke="#C46A70" strokeWidth={1.5} dot={false}/></LineChart></ResponsiveContainer></div><p className="text-[9px] font-bold text-amber-700">داده آزمایشگاهی؛ برای گزارش عملیاتی باید telemetry میزبان و اپ متصل شود.</p></div>;
 }
 
 export default function AdminReportsPage() {
@@ -306,32 +319,41 @@ export default function AdminReportsPage() {
     {!accessBlocked && error && <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm leading-7 text-rose-900"><b>گزارش دریافت نشد</b><p className="text-xs">{error}</p></div>}
     {!accessBlocked && !loading && !error && !report && !isDemoMode && <NoData title="گزارشی برای نمایش دریافت نشده است" />}
 
-    <div className="grid min-w-0 grid-cols-1 items-stretch gap-4 md:grid-cols-2 xl:grid-cols-12">
-      <ChartPanel className="md:col-span-2 xl:col-span-8" title="۱. روند بار و حمل" subtitle="ثبت بار، توافق، لغو و حذف در طول بازه انتخابی." source="private.analytics_events؛ رویدادهای cargo.created، cargo.offer_accepted، cargo.cancelled و cargo.deleted." formula="شمارش روزانه هر رویداد؛ هر رویداد به‌صورت سری مستقل رسم می‌شود.">
+    <div className="grid min-w-0 grid-cols-1 items-stretch gap-3 md:grid-cols-2 xl:grid-cols-12">
+      <ChartPanel className="md:col-span-2 xl:col-span-8" title="روند ثبت بار، توافق و لغو حمل" subtitle="ثبت بار، توافق، لغو و حذف در طول بازه انتخابی." source="private.analytics_events؛ رویدادهای cargo.created، cargo.offer_accepted، cargo.cancelled و cargo.deleted." formula="شمارش روزانه هر رویداد؛ هر رویداد به‌صورت سری مستقل رسم می‌شود.">
         {!hasReportData ? <NoData title="داده روند عملیات در دسترس نیست" /> : operations ? <MultiLineChart rows={(operations.cargo_shipment_timeline || []).map(row => ({ ...row, event_count: row.count || 0 }))} series={[{ key: 'cargo.created', label: 'ثبت بار', color: '#0F766E' }, { key: 'cargo.offer_accepted', label: 'توافق', color: '#4F46E5' }, { key: 'cargo.cancelled', label: 'لغو', color: '#D14343' }, { key: 'cargo.deleted', label: 'حذف', color: '#D97706' }]} valueField="event_count" /> : <PermissionMessage />}
       </ChartPanel>
 
-      <ChartPanel className="md:col-span-1 xl:col-span-4" title="۲. قیف تبدیل عملیات" subtitle="تبدیل بار از ثبت اولیه تا تکمیل حمل." source="Demo: داده آزمایشگاهی ثابت؛ منبع واقعی قیف هنوز در read-model موجود نیست." formula="نسبت هر مرحله به مرحله نخست؛ در نسخه زنده تا ثبت cohort مشترک، نرخ واقعی محاسبه نمی‌شود.">
+      <ChartPanel className="md:col-span-1 xl:col-span-4" title="قیف تبدیل عملیات شبکه" subtitle="تبدیل بار از ثبت اولیه تا تکمیل حمل." source="Demo: داده آزمایشگاهی ثابت؛ منبع واقعی قیف هنوز در read-model موجود نیست." formula="نسبت هر مرحله به مرحله نخست؛ در نسخه زنده تا ثبت cohort مشترک، نرخ واقعی محاسبه نمی‌شود.">
         {isDemoMode ? <FunnelChart /> : <NoData title="داده واقعی قیف آماده نیست" detail="برای نرخ تبدیل معتبر باید مراحل هر بار با شناسه مشترک و cohort یکسان ثبت شوند." />}
       </ChartPanel>
 
-      <ChartPanel className="md:col-span-2 xl:col-span-7" title="۳. رشد و فعالیت کاربران" subtitle="ثبت‌نام، بازکردن اپ، شروع نشست و جستجوی رانندگان در طول زمان." source="private.analytics_events؛ account.registered، app.opened، app.session_started و driver.search_executed." formula="شمارش روزانه هر رویداد؛ سری جستجو از driver_search_timeline خوانده می‌شود.">
+      <ChartPanel className="md:col-span-1 xl:col-span-3" title="رشد و فعالیت کاربران" subtitle="ثبت‌نام، بازکردن اپ، شروع نشست و جستجوی رانندگان در طول زمان." source="private.analytics_events؛ account.registered، app.opened، app.session_started و driver.search_executed." formula="شمارش روزانه هر رویداد؛ سری جستجو از driver_search_timeline خوانده می‌شود.">
         {!hasReportData ? <NoData title="داده فعالیت کاربران در دسترس نیست" /> : operations ? <UserActivityChart operations={operations} /> : <PermissionMessage />}
       </ChartPanel>
 
-      <ChartPanel className="md:col-span-1 xl:col-span-5" title="۴. عرضه و تقاضای مسیرها" subtitle="مقایسه بارهای موجود با جستجوهای رانندگان برای یک جفت مبدأ و مقصد." source="عرضه: private.cargo_route_snapshots؛ تقاضا: رویدادهای جستجوی مسیر با مبدأ و مقصد." formula="مقایسه تعداد بارهای یکتا و تعداد جستجوها برای مسیرهای یکسان؛ بدون GPS.">
+      <ChartPanel className="md:col-span-1 xl:col-span-4" title="عرضه و تقاضای مسیرهای اصلی" subtitle="مقایسه بارهای موجود با جستجوهای رانندگان برای یک جفت مبدأ و مقصد." source="عرضه: private.cargo_route_snapshots؛ تقاضا: رویدادهای جستجوی مسیر با مبدأ و مقصد." formula="مقایسه تعداد بارهای یکتا و تعداد جستجوها برای مسیرهای یکسان؛ بدون GPS.">
         {isDemoMode ? <SupplyDemandChart supply={operations?.popular_routes || []} demand={operations?.route_search_demand || []} /> : <NoData title="داده تقاضای مسیر در منبع زنده موجود نیست" detail="داده فعلی جستجو فقط شهر جستجو را نگه می‌دارد، نه جفت مبدأ و مقصد؛ بنابراین مقایسه زنده عرضه و تقاضا ساخته نمی‌شود." />}
       </ChartPanel>
 
-      <ChartPanel className="md:col-span-1 xl:col-span-5" title="۵. توزیع جغرافیایی بارها" subtitle="مقایسه شهرهای پرتکرار به‌عنوان مبدأ و مقصد در یک نمودار گروهی." source="private.cargo_route_snapshots؛ آخرین snapshot هر بار." formula="شمارش بارهای یکتا بر اساس origin_city_key و destination_city_key؛ مقایسه دو سری در یک مقیاس.">
+      <ChartPanel className="md:col-span-1 xl:col-span-3" title="مراکز اصلی بار" subtitle="مقایسه شهرهای پرتکرار به‌عنوان مبدأ و مقصد در یک نمودار گروهی." source="private.cargo_route_snapshots؛ آخرین snapshot هر بار." formula="شمارش بارهای یکتا بر اساس origin_city_key و destination_city_key؛ مقایسه دو سری در یک مقیاس.">
         {!hasReportData ? <NoData title="داده مبدأ و مقصد در دسترس نیست" /> : operations ? <OriginDestinationChart origins={operations.cargo_origins || []} destinations={operations.cargo_destinations || []} /> : <PermissionMessage />}
       </ChartPanel>
 
-      <ChartPanel className="md:col-span-2 xl:col-span-7" title="۶. خرید اشتراک و درآمد" subtitle="تعداد خرید و مبلغ به تفکیک مدت اشتراک و نوع خریدار؛ محبوب‌ترین مدت نیز مشخص است." source="private.subscription_purchases" formula="شمارش خریدهای ثبت‌شده و جمع amount_toman؛ محبوبیت بر اساس بیشترین تعداد خرید موفق.">
+      <ChartPanel className="md:col-span-1 xl:col-span-2" title="خرید اشتراک و درآمد" subtitle="تعداد خرید و مبلغ به تفکیک مدت اشتراک و نوع خریدار؛ محبوب‌ترین مدت نیز مشخص است." source="private.subscription_purchases" formula="شمارش خریدهای ثبت‌شده و جمع amount_toman؛ محبوبیت بر اساس بیشترین تعداد خرید موفق.">
         {!hasReportData ? <NoData title="داده مالی در دسترس نیست" /> : finance ? <SubscriptionChart rows={finance.successful_subscription_purchases || []} popularPlans={finance.popular_subscription_durations || []} /> : <PermissionMessage />}
       </ChartPanel>
 
-      <ChartPanel className="md:col-span-1 xl:col-span-5" title="۷. آمار شبکه و زیرساخت" subtitle="ترافیک، درخواست‌های API، زمان پاسخ، خطا و Crash سرویس." source="Demo: داده آزمایشگاهی؛ نسخه زنده باید از telemetry میزبان و سرویس‌ها تغذیه شود." formula="درخواست API، ترافیک ورودی/خروجی، پهنای‌باند، تفکیک اپ/سرویس/نسخه، میانگین و P95 پاسخ، خطا، قطعی، Crash و پردازش پس‌زمینه.">
+      <ChartPanel className="md:col-span-1 xl:col-span-5" title="۸. گزارش کیفیت و عملکرد سرویس" subtitle="پایش کیفیت انجام حمل و رعایت سطح توافق‌شده خدمات (SLA)." source="منبع واقعی هنوز در read-model گزارش‌ها تعریف و تأیید نشده است." formula="پس از تأیید شاخص‌ها: امتیاز کیفیت و درصد تحویل به‌موقع با وزن‌های مصوب؛ تا آن زمان امتیاز محاسبه نمی‌شود.">
+        <div className="flex min-h-[245px] flex-col items-center justify-center rounded-xl bg-slate-50/80 px-5 py-6 text-center">
+          <div className="mb-3 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[10px] font-bold text-amber-800">در انتظار تأیید منبع داده</div>
+          <h3 className="text-sm font-black text-slate-700">شاخص کیفیت و عملکرد LOGIRAN</h3>
+          <p className="mt-2 max-w-sm text-xs leading-6 text-slate-500">برای نمایش این گزارش باید تعریف نهایی تحویل به‌موقع، امتیاز کیفیت، مخرج محاسبه و منبع رویدادهای تحویل تأیید شود.</p>
+          <div className="mt-4 rounded-lg border border-slate-200 bg-white px-4 py-2 text-[10px] font-semibold text-slate-500">بدون داده تأییدشده، عدد SLA نمایش داده نمی‌شود.</div>
+        </div>
+      </ChartPanel>
+
+      <ChartPanel className="md:col-span-2 xl:col-span-7" title="آمار شبکه، زیرساخت و تلِمتری" subtitle="ترافیک، درخواست‌های API، زمان پاسخ، خطا و Crash سرویس." source="Demo: داده آزمایشگاهی؛ نسخه زنده باید از telemetry میزبان و سرویس‌ها تغذیه شود." formula="درخواست API، ترافیک ورودی/خروجی، پهنای‌باند، تفکیک اپ/سرویس/نسخه، میانگین و P95 پاسخ، خطا، قطعی، Crash و پردازش پس‌زمینه.">
         {isDemoMode ? <InfrastructureChart rows={demoInfrastructure} /> : report?.technical?.available ? <NoData title="Telemetry هنوز به گزارش متصل نشده است" /> : <NoData title="منبع واقعی آمار زیرساخت موجود نیست" detail="در read-model فعلی داده فنی عمداً تخمین زده نمی‌شود؛ برای گزارش واقعی باید telemetry میزبان متصل شود." />}
       </ChartPanel>
     </div>
