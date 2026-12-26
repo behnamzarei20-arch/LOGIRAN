@@ -78,7 +78,7 @@ jobs:
           html = html.replace(/<link rel="manifest"[^>]*>\s*/i, '<link rel="manifest" href="/LOGIRAN/driver/manifest.webmanifest" />\n');
           html = html.replace('navigator.serviceWorker.register("/LOGIRAN/sw.js", {', 'navigator.serviceWorker.register("/LOGIRAN/driver/sw.js", {');
           html = html.replace('scope: "/LOGIRAN/",', 'scope: "/LOGIRAN/driver/",');
-          html = html.replace(/<link rel="icon"[^>]*>/i, '<link rel="icon" type="image/svg+xml" href="/LOGIRAN/driver/driver-icon.svg" />\\n<link rel="apple-touch-icon" href="/LOGIRAN/driver/driver-icon-192.png" />');
+          html = html.replace(/<link rel="icon"[^>]*>/i, '<link rel="icon" type="image/svg+xml" href="/LOGIRAN/driver/driver-icon.svg" />\n<link rel="apple-touch-icon" href="/LOGIRAN/driver/driver-icon-192.png" />');
           if (!html.includes('/LOGIRAN/driver/manifest.webmanifest') || !html.includes('/LOGIRAN/driver/sw.js') || !html.includes('scope: "/LOGIRAN/driver/"') || !html.includes('/LOGIRAN/driver/driver-icon-192.png')) {
             throw new Error('Driver shortcut is missing its isolated manifest or service-worker scope.');
           }
