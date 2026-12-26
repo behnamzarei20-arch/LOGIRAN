@@ -391,7 +391,7 @@ BEGIN
 
   -- A server-created intent fixes the buyer, plan and amount before checkout.
   v_result := public.create_subscription_purchase_intent(
-    v_driver, 3, 150000, 'test-provider', 'rpc-purchase-1', now() + interval '30 minutes'
+    v_driver, 3::smallint, 150000::numeric, 'test-provider', 'rpc-purchase-1', now() + interval '30 minutes'
   );
   v_intent_id := (v_result->>'intent_id')::uuid;
   IF v_intent_id IS NULL OR coalesce((v_result->>'duplicate')::boolean,true) THEN
