@@ -122,9 +122,9 @@ function TimelineArea({ rows }: { rows: TimelineRow[] }) {
       })}
       {days.filter((_, index) => index % Math.max(1, Math.ceil(days.length / 8)) === 0).map(day => <text key={day} x={x(days.indexOf(day))} y={height-8} textAnchor="middle" fontSize="10" fill="#718096">{dayLabel(day)}</text>)}
     </svg>
-    <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">{names.map(item => {
+    <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-[10px] text-slate-500">{names.map(item => {
       const total = rows.filter(row => row.event === item.key).reduce((sum, row) => sum + (row.count || 0), 0);
-      return <div key={item.key} className="rounded-xl bg-slate-50 p-3"><p className="text-[10px] font-bold text-slate-500">{item.label}</p><p className="mt-1 text-lg font-black tabular-nums text-slate-800">{number(total)}</p></div>;
+      return <span key={item.key}>{item.label}: <b className="text-slate-800">{number(total)}</b></span>;
     })}</div>
   </div>;
 }
@@ -184,8 +184,8 @@ function SearchQuality({ summary }: { summary: SearchSummary }) {
   const repeatRate = summary.executions ? summary.repeat_executions / summary.executions : 0;
   if (!summary.executions) return <NoData title="جستجوی صریحی در این بازه ثبت نشده است" />;
   return <div className="space-y-5">
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-      {[['کل اجراها', summary.executions],['رانندگان یکتا', summary.unique_drivers],['بدون نتیجه', summary.zero_result_executions],['نتایج نمایش‌داده‌شده', summary.results_total]].map(([label, value]) => <div key={label} className="rounded-xl bg-rose-50 p-3"><p className="text-[10px] font-bold text-rose-700">{label}</p><p className="mt-1 text-xl font-black tabular-nums text-rose-950">{number(Number(value))}</p></div>)}
+    <div className="space-y-3">
+      {[['کل اجراها', summary.executions],['رانندگان یکتا', summary.unique_drivers],['بدون نتیجه', summary.zero_result_executions],['نتایج نمایش‌داده‌شده', summary.results_total]].map(([label, value]) => <div key={label} className="grid grid-cols-[minmax(90px,auto)_1fr_auto] items-center gap-2 text-xs"><span className="font-bold text-slate-600">{label}</span><div className="h-2.5 overflow-hidden rounded-full bg-rose-100"><div className="h-full rounded-full bg-rose-600" style={{width:Math.min(100,Number(value)/Math.max(1,summary.results_total)*100)+'%'}}/></div><b className="tabular-nums text-slate-800">{number(Number(value))}</b></div>)}
     </div>
     <div className="space-y-3">
       <div><div className="mb-1.5 flex justify-between text-xs"><b className="text-slate-700">نرخ جستجوی بی‌نتیجه</b><span className="font-black text-rose-700">{number(Math.round(zeroRate * 100))}٪</span></div><div className="h-3 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-[#E11D48]" style={{ width: zeroRate * 100 + '%' }} /></div></div>
