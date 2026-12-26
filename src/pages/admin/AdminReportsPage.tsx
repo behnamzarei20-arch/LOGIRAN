@@ -32,6 +32,35 @@ type AdminAnalyticsReport = {
   };
 };
 
+const demoDays = Array.from({ length: 14 }, (_, i) => { const d = new Date('2026-12-01T00:00:00'); d.setDate(d.getDate()+i); return d.toISOString().slice(0,10); });
+const demoReport: AdminAnalyticsReport = {
+ schema_version:1, from:demoDays[0], to:demoDays[13],
+ operations:{
+  account_activity_timeline:demoDays.map((day,i)=>({day,event:'account.activity',event_count:[18,24,21,29,34,27,38,42,36,48,44,53,49,61][i]})),
+  cargo_shipment_timeline:demoDays.flatMap((day,i)=>[
+   {day,event:'cargo.created',count:[8,11,9,14,16,12,18,20,17,22,21,25,23,28][i]},
+   {day,event:'cargo.offer_accepted',count:[5,7,6,9,10,8,12,13,11,15,14,17,16,19][i]},
+   {day,event:'shipment.created',count:[3,4,4,6,7,5,8,9,8,10,10,12,11,14][i]},
+   {day,event:'cargo.cancelled',count:[1,1,2,1,2,2,1,2,2,1,2,2,1,2][i]}
+  ]),
+  driver_search_summary:{executions:428,unique_drivers:296,zero_result_executions:64,repeat_executions:132,results_total:1840},
+  cargo_origins:[['tehran','تهران','تهران',86],['isfahan','اصفهان','اصفهان',54],['mashhad','مشهد','خراسان رضوی',42],['tabriz','تبریز','آذربایجان شرقی',31],['shiraz','شیراز','فارس',24]].map(([city_key,city,province,cargo_count])=>({city_key:String(city_key),city:String(city),province:String(province),cargo_count:Number(cargo_count)})),
+  cargo_destinations:[['mashhad','مشهد','خراسان رضوی',48],['tehran','تهران','تهران',43],['isfahan','اصفهان','اصفهان',37],['shiraz','شیراز','فارس',29],['tabriz','تبریز','آذربایجان شرقی',22]].map(([city_key,city,province,cargo_count])=>({city_key:String(city_key),city:String(city),province:String(province),cargo_count:Number(cargo_count)})),
+  popular_routes:[['تهران','اصفهان',34],['تهران','مشهد',29],['اصفهان','شیراز',21],['تبریز','تهران',18],['مشهد','تهران',16]].map(([origin_city,destination_city,cargo_count])=>({origin_city:String(origin_city),destination_city:String(destination_city),origin_province:'نمونه',destination_province:'نمونه',cargo_count:Number(cargo_count)}))
+ },
+ finance:{
+  successful_subscription_purchases:[
+   {subscription_months:1,buyer_role:'driver',purchase_count:42,revenue_toman:4200000},
+   {subscription_months:3,buyer_role:'driver',purchase_count:28,revenue_toman:8400000},
+   {subscription_months:6,buyer_role:'driver',purchase_count:12,revenue_toman:7200000},
+   {subscription_months:1,buyer_role:'shipper',purchase_count:31,revenue_toman:3100000},
+   {subscription_months:3,buyer_role:'shipper',purchase_count:19,revenue_toman:5700000},
+   {subscription_months:6,buyer_role:'shipper',purchase_count:8,revenue_toman:4800000}
+  ],
+  popular_subscription_durations:[{subscription_months:1,purchase_count:73},{subscription_months:3,purchase_count:47},{subscription_months:6,purchase_count:20}]
+ }
+};
+
 const number = (value: number) => new Intl.NumberFormat('fa-IR').format(value || 0);
 const money = (value: number) => new Intl.NumberFormat('fa-IR', { notation: 'compact', maximumFractionDigits: 1 }).format(value || 0) + ' تومان';
 const dayLabel = (value: string) => {
@@ -120,14 +149,10 @@ function ActivityHeatmap({ rows }: { rows: TimelineRow[] }) {
 }
 
 function Treemap({ rows }: { rows: PlaceRow[] }) {
-  const sorted = rows.filter(row => row.cargo_count > 0).sort((a, b) => b.cargo_count - a.cargo_count).slice(0, 12);
-  if (!sorted.length) return <NoData title="داده مبدأ معتبر موجود نیست" />;
-  const palette = ['#155E75','#0F766E','#4338CA','#6D28D9','#9D174D','#9A3412','#3F6212','#1D4ED8','#7C2D12','#0E7490','#4C1D95','#166534'];
-  return <div className="flex min-h-[220px] flex-wrap gap-1.5">
-    {sorted.map((row, index) => <div key={row.city_key} className="flex min-w-[92px] flex-1 flex-col justify-between rounded-xl p-3 text-white" style={{ flexBasis: Math.max(20, row.cargo_count / sorted[0].cargo_count * 48) + '%', background: palette[index % palette.length] }}>
-      <span className="text-xs font-black">{row.city}</span><span className="mt-3 text-lg font-black tabular-nums">{number(row.cargo_count)}</span><span className="text-[10px] opacity-80">{row.province}</span>
-    </div>)}
-  </div>;
+ const sorted=rows.filter(r=>r.cargo_count>0).sort((a,b)=>b.cargo_count-a.cargo_count).slice(0,8);
+ if(!sorted.length)return <NoData title="داده مبدأ معتبر موجود نیست"/>;
+ const max=Math.max(1,sorted[0].cargo_count);
+ return <div className="space-y-3">{sorted.map((r,i)=><div key={r.city_key} className="grid grid-cols-[minmax(58px,auto)_1fr_auto] items-center gap-2 text-xs"><span className="truncate font-bold text-slate-700">{r.city}</span><div className="h-3 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full" style={{width:r.cargo_count/max*100+'%',background:['#0F766E','#155E75','#4338CA','#6D28D9','#D97706','#0E7490','#4F46E5','#64748B'][i]}}/></div><b className="tabular-nums text-slate-700">{number(r.cargo_count)}</b></div>)}</div>;
 }
 
 function DestinationDonut({ rows }: { rows: PlaceRow[] }) {
@@ -170,53 +195,25 @@ function SearchQuality({ summary }: { summary: SearchSummary }) {
 }
 
 function RouteTiles({ rows }: { rows: RouteRow[] }) {
-  const sorted = rows.filter(row => row.cargo_count > 0).sort((a, b) => b.cargo_count - a.cargo_count).slice(0, 10);
-  if (!sorted.length) return <NoData title="مسیر پرتکراری در این بازه ثبت نشده است" />;
-  const max = sorted[0].cargo_count;
-  return <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-    {sorted.map((row, index) => <div key={row.origin_city + row.destination_city} className="flex items-center gap-3 rounded-xl border border-orange-100 bg-orange-50/70 p-3">
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-orange-600 text-xs font-black text-white">{index + 1}</span>
-      <div className="min-w-0 flex-1"><p className="truncate text-xs font-black text-orange-950">{row.origin_city} ← {row.destination_city}</p><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-orange-100"><div className="h-full rounded-full bg-orange-600" style={{ width: row.cargo_count / max * 100 + '%' }} /></div></div>
-      <b className="shrink-0 text-sm tabular-nums text-orange-900">{number(row.cargo_count)}</b>
-    </div>)}
-  </div>;
+ const sorted=rows.filter(r=>r.cargo_count>0).sort((a,b)=>b.cargo_count-a.cargo_count).slice(0,8);
+ if(!sorted.length)return <NoData title="مسیر پرتکراری در این بازه ثبت نشده است"/>;
+ const max=Math.max(1,sorted[0].cargo_count);
+ return <div className="space-y-3">{sorted.map(r=><div key={r.origin_city+r.destination_city} className="grid grid-cols-[minmax(0,1fr)_minmax(72px,1.3fr)_auto] items-center gap-2 text-xs"><span className="truncate font-bold text-slate-700">{r.origin_city} ← {r.destination_city}</span><div className="h-3 overflow-hidden rounded-full bg-orange-100"><div className="h-full rounded-full bg-orange-600" style={{width:r.cargo_count/max*100+'%'}}/></div><b className="tabular-nums text-orange-900">{number(r.cargo_count)}</b></div>)}</div>;
 }
 
 function PurchaseMatrix({ rows }: { rows: PurchaseRow[] }) {
-  if (!rows.length) return <NoData title="خرید موفق اشتراکی در این بازه ثبت نشده است" />;
-  const roles = [{ key: 'driver', label: 'راننده' }, { key: 'shipper', label: 'صاحب کالا' }] as const;
-  const plans = [1, 2, 3];
-  const max = Math.max(1, ...rows.map(row => row.purchase_count));
-  return <div className="space-y-3">
-    <div className="grid grid-cols-[90px_repeat(3,minmax(0,1fr))] gap-2 text-center text-[10px] font-black text-slate-500"><span className="text-right">نوع خریدار</span>{plans.map(plan => <span key={plan}>{number(plan)} ماهه</span>)}</div>
-    {roles.map(role => <div key={role.key} className="grid grid-cols-[90px_repeat(3,minmax(0,1fr))] items-stretch gap-2">
-      <div className="flex items-center text-xs font-black text-slate-700">{role.label}</div>
-      {plans.map(plan => {
-        const row = rows.find(item => item.buyer_role === role.key && item.subscription_months === plan);
-        const count = row?.purchase_count || 0;
-        return <div key={plan} className="flex min-h-[90px] flex-col items-center justify-center rounded-xl border border-amber-200 p-2 text-center" style={{ background: 'rgba(217,119,6,' + (0.05 + count / max * 0.28) + ')' }}>
-          <b className="text-lg font-black tabular-nums text-amber-950">{number(count)}</b>
-          <span className="mt-1 text-[9px] text-amber-900">{row ? money(Number(row.revenue_toman)) : 'بدون خرید'}</span>
-        </div>;
-      })}
-    </div>)}
-  </div>;
+ if(!rows.length)return <NoData title="خرید موفق اشتراکی در این بازه ثبت نشده است"/>;
+ const plans=[...new Set(rows.map(r=>r.subscription_months))].sort((a,b)=>a-b);
+ const roles=[{key:'driver',label:'راننده',color:'#0F766E'},{key:'shipper',label:'صاحب کالا',color:'#D97706'}] as const;
+ const max=Math.max(1,...rows.map(r=>r.purchase_count));
+ return <div className="space-y-4"><div className="flex flex-wrap gap-4 text-[10px] font-bold text-slate-600">{roles.map(r=><span key={r.key} className="inline-flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-sm" style={{background:r.color}}/>{r.label}</span>)}</div>{plans.map(plan=><div key={plan} className="space-y-2"><div className="text-xs font-black text-slate-700">{number(plan)} ماهه</div>{roles.map(role=>{const row=rows.find(x=>x.buyer_role===role.key&&x.subscription_months===plan);const count=row?.purchase_count||0;return <div key={role.key} className="grid grid-cols-[58px_1fr_auto] items-center gap-2 text-[11px]"><span className="text-slate-500">{role.label}</span><div className="h-3 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full" style={{width:count/max*100+'%',background:role.color}}/></div><b className="tabular-nums text-slate-700">{number(count)}</b></div>})}</div>)}<p className="border-t border-slate-100 pt-3 text-xs text-slate-500">مجموع مبلغ خرید موفق: <b className="text-slate-800">{money(rows.reduce((sum,r)=>sum+Number(r.revenue_toman),0))}</b></p></div>;
 }
 
 function PlanPodium({ rows }: { rows: PopularPlan[] }) {
-  const sorted = [...rows].sort((a, b) => b.purchase_count - a.purchase_count);
-  if (!sorted.length || !sorted.some(row => row.purchase_count > 0)) return <NoData title="رتبه‌بندی اشتراک‌ها هنوز داده‌ای ندارد" />;
-  const max = Math.max(1, sorted[0].purchase_count);
-  const heights = [76, 100, 64];
-  const colors = ['#0E7490', '#0F766E', '#155E75'];
-  return <div className="flex min-h-[220px] items-end justify-center gap-3 border-b-2 border-cyan-100 px-3 pb-3">
-    {sorted.slice(0, 3).map((row, index) => <div key={row.subscription_months} className="flex w-1/3 max-w-[130px] flex-col items-center justify-end">
-      <b className="mb-2 text-sm font-black tabular-nums text-cyan-950">{number(row.purchase_count)}</b>
-      <div className="flex w-full flex-col items-center justify-center rounded-t-xl px-2 text-white" style={{ height: Math.max(54, heights[index] * row.purchase_count / max) + 'px', background: colors[index] }}>
-        <span className="text-xl font-black">{number(index + 1)}</span><span className="text-[10px]">{number(row.subscription_months)} ماهه</span>
-      </div>
-    </div>)}
-  </div>;
+ const sorted=[...rows].sort((a,b)=>b.purchase_count-a.purchase_count);
+ if(!sorted.length||!sorted.some(r=>r.purchase_count>0))return <NoData title="رتبه‌بندی اشتراک‌ها هنوز داده‌ای ندارد"/>;
+ const max=Math.max(1,sorted[0].purchase_count);
+ return <div className="space-y-4">{sorted.map((r,i)=><div key={r.subscription_months} className="grid grid-cols-[74px_1fr_auto] items-center gap-3 text-xs"><span className="font-bold text-slate-700">{number(r.subscription_months)} ماهه</span><div className="h-5 overflow-hidden rounded-md bg-cyan-50"><div className="flex h-full items-center rounded-md bg-cyan-700 px-2 text-[10px] font-bold text-white" style={{width:Math.max(12,r.purchase_count/max*100)+'%'}}>{i===0?'پرفروش‌ترین':''}</div></div><b className="tabular-nums text-slate-800">{number(r.purchase_count)} خرید</b></div>)}</div>;
 }
 
 function UnavailableAnalysis({ title, detail }: { title: string; detail: string }) {
@@ -286,15 +283,16 @@ export default function AdminReportsPage() {
     return () => { active = false; };
   }, [isDemoMode, session, profile?.role, requestedRange, refreshKey]);
 
-  const operations = report?.operations;
-  const finance = report?.finance;
+  const displayReport = isDemoMode ? demoReport : report;
+  const operations = displayReport?.operations;
+  const finance = displayReport?.finance;
   const ranges: { id: RangeKey; label: string }[] = [
     { id: 'today', label: 'امروز' }, { id: 'week', label: '۷ روز' }, { id: 'month', label: '۳۰ روز' },
     { id: 'all', label: 'از ابتدا' }, { id: 'custom', label: 'بازه دلخواه' },
   ];
 
-  const accessBlocked = isDemoMode || !hasSupabaseConfig || !session || profile?.role !== 'admin';
-  const hasLiveReport = !accessBlocked && !loading && !error && !!report;
+  const accessBlocked = !hasSupabaseConfig || !session || profile?.role !== 'admin';
+  const hasReportData = isDemoMode || (!accessBlocked && !loading && !error && !!report);
 
   return <div dir="rtl" className="min-w-0 space-y-5">
     <header className="flex flex-wrap items-start justify-between gap-3">
@@ -310,43 +308,44 @@ export default function AdminReportsPage() {
       <p className="mt-3 text-[10px] leading-5 text-slate-400">بازه دلخواه شامل تمام روز انتخاب‌شده در تاریخ پایان است؛ «از ابتدا» بدون محدودیت زمانی درخواست می‌شود.</p>
     </section>
 
-    {accessBlocked && <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-7 text-amber-950"><ShieldAlert size={18} className="mb-2" /><b>اتصال زنده گزارش در این محیط فعال نیست.</b><p className="text-xs">در حالت Demo یا بدون نشست واقعی ادمین، هیچ درخواست داده‌ای ارسال نمی‌شود. کادرهای گزارش برای نمایش ساختار باقی می‌مانند، اما هیچ عدد یا نمودار ساختگی نمایش داده نمی‌شود.</p></div>}
+    {isDemoMode && <div className="rounded-2xl border border-sky-200 bg-sky-50 p-3 text-xs font-bold text-sky-900"><Database size={15} className="ml-2 inline"/> داده‌های نمایشی آزمایشگاهی؛ این اعداد واقعی نیستند و با اتصال گزارش زنده جایگزین می‌شوند.</div>}
+    {accessBlocked && !isDemoMode && <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-7 text-amber-950"><ShieldAlert size={18} className="mb-2"/><b>اتصال زنده گزارش در این محیط فعال نیست.</b><p className="text-xs">برای نمایش گزارش واقعی باید نشست معتبر ادمین و اتصال امن گزارش‌گیری فعال باشد.</p></div>}
     {!accessBlocked && loading && <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-600"><Activity size={18} className="animate-pulse" /> در حال دریافت آمار واقعی…</div>}
     {!accessBlocked && error && <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm leading-7 text-rose-900"><b>گزارش دریافت نشد</b><p className="text-xs">{error}</p></div>}
     {!accessBlocked && !loading && !error && !report && <NoData title="گزارشی برای نمایش دریافت نشده است" />}
     <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-12">
         <ChartPanel className="lg:col-span-8" title="روند چرخه بار و حمل" subtitle="تغییر روزانه ثبت بار، توافق، شروع حمل و لغو؛ مقادیر کل هر رویداد نیز پایین نمودار آمده است." source="private.analytics_events" formula="شمارش روزانه رویدادهای cargo.created، cargo.offer_accepted، shipment.created و cargo.cancelled.">
-          {!hasLiveReport ? <NoData title="آمار واقعی بار و حمل در این نشست در دسترس نیست" detail={accessBlocked ? "برای مشاهده داده واقعی، احراز هویت و اتصال امن گزارش‌گیری باید فعال باشد." : "در این بازه داده واقعی کافی دریافت نشده است."} /> : operations ? <TimelineArea rows={operations.cargo_shipment_timeline || []} /> : <PermissionMessage />}
+          {!hasReportData ? <NoData title="آمار واقعی بار و حمل در این نشست در دسترس نیست" detail={accessBlocked ? "برای مشاهده داده واقعی، احراز هویت و اتصال امن گزارش‌گیری باید فعال باشد." : "در این بازه داده واقعی کافی دریافت نشده است."} /> : operations ? <TimelineArea rows={operations.cargo_shipment_timeline || []} /> : <PermissionMessage />}
         </ChartPanel>
 
         <UnavailableAnalysis title="قیف تبدیل بار تا تکمیل حمل" detail="برای محاسبه معتبر قیف، باید مراحل هر بار با شناسه مشترک و تعریف cohort یکسان ثبت شوند. read-model فعلی این خروجی را ندارد؛ بنابراین نرخ تبدیل تخمینی نمایش داده نمی‌شود." />
 
         <ChartPanel className="lg:col-span-5" title="نقشه حرارتی فعالیت کاربران" subtitle="تراکم رویدادهای ثبت‌نام و استفاده در روزهای بازه انتخابی." source="private.analytics_events" formula="جمع رویدادهای account.registered، app.opened و app.session_started به تفکیک روز.">
-          {!hasLiveReport ? <NoData title="آمار فعالیت کاربران در این نشست در دسترس نیست" detail={accessBlocked ? "برای مشاهده داده واقعی، احراز هویت و اتصال امن گزارش‌گیری باید فعال باشد." : "در این بازه داده واقعی کافی دریافت نشده است."} /> : operations ? <ActivityHeatmap rows={operations.account_activity_timeline || []} /> : <PermissionMessage />}
+          {!hasReportData ? <NoData title="آمار فعالیت کاربران در این نشست در دسترس نیست" detail={accessBlocked ? "برای مشاهده داده واقعی، احراز هویت و اتصال امن گزارش‌گیری باید فعال باشد." : "در این بازه داده واقعی کافی دریافت نشده است."} /> : operations ? <ActivityHeatmap rows={operations.account_activity_timeline || []} /> : <PermissionMessage />}
         </ChartPanel>
 
         <ChartPanel className="lg:col-span-7" title="پرتکرارترین مسیرهای بار" subtitle="رتبه مسیرها بر اساس تعداد بار یکتا؛ این داده به‌تنهایی نماینده تقاضای جستجوی رانندگان نیست." source="private.cargo_route_snapshots" formula="شمارش آخرین نسخه snapshot هر cargo بر اساس مبدأ و مقصد؛ بدون GPS.">
-          {!hasLiveReport ? <NoData title="آمار مسیرها در این نشست در دسترس نیست" detail={accessBlocked ? "برای مشاهده داده واقعی، احراز هویت و اتصال امن گزارش‌گیری باید فعال باشد." : "در این بازه داده واقعی کافی دریافت نشده است."} /> : operations ? <RouteTiles rows={operations.popular_routes || []} /> : <PermissionMessage />}
+          {!hasReportData ? <NoData title="آمار مسیرها در این نشست در دسترس نیست" detail={accessBlocked ? "برای مشاهده داده واقعی، احراز هویت و اتصال امن گزارش‌گیری باید فعال باشد." : "در این بازه داده واقعی کافی دریافت نشده است."} /> : operations ? <RouteTiles rows={operations.popular_routes || []} /> : <PermissionMessage />}
         </ChartPanel>
 
         <ChartPanel className="lg:col-span-4" title="ترکیب مبدأهای بار" subtitle="سهم نسبی شهرهای پرتکرار از کل مبدأهای ثبت‌شده." source="private.cargo_route_snapshots" formula="تعداد cargo یکتا به تفکیک origin_city_key.">
-          {!hasLiveReport ? <NoData title="آمار مبدأها در این نشست در دسترس نیست" detail={accessBlocked ? "برای مشاهده داده واقعی، احراز هویت و اتصال امن گزارش‌گیری باید فعال باشد." : "در این بازه داده واقعی کافی دریافت نشده است."} /> : operations ? <Treemap rows={operations.cargo_origins || []} /> : <PermissionMessage />}
+          {!hasReportData ? <NoData title="آمار مبدأها در این نشست در دسترس نیست" detail={accessBlocked ? "برای مشاهده داده واقعی، احراز هویت و اتصال امن گزارش‌گیری باید فعال باشد." : "در این بازه داده واقعی کافی دریافت نشده است."} /> : operations ? <Treemap rows={operations.cargo_origins || []} /> : <PermissionMessage />}
         </ChartPanel>
 
         <ChartPanel className="lg:col-span-4" title="توزیع مقصدهای بار" subtitle="سهم مقصدهای اصلی؛ حلقه مجموع بارهای شهرهای پرتکرار را نشان می‌دهد." source="private.cargo_route_snapshots" formula="تعداد cargo یکتا به تفکیک destination_city_key؛ شش مقصد نخست.">
-          {!hasLiveReport ? <NoData title="آمار مقصدها در این نشست در دسترس نیست" detail={accessBlocked ? "برای مشاهده داده واقعی، احراز هویت و اتصال امن گزارش‌گیری باید فعال باشد." : "در این بازه داده واقعی کافی دریافت نشده است."} /> : operations ? <DestinationDonut rows={operations.cargo_destinations || []} /> : <PermissionMessage />}
+          {!hasReportData ? <NoData title="آمار مقصدها در این نشست در دسترس نیست" detail={accessBlocked ? "برای مشاهده داده واقعی، احراز هویت و اتصال امن گزارش‌گیری باید فعال باشد." : "در این بازه داده واقعی کافی دریافت نشده است."} /> : operations ? <DestinationDonut rows={operations.cargo_destinations || []} /> : <PermissionMessage />}
         </ChartPanel>
 
         <ChartPanel className="lg:col-span-4" title="کیفیت جستجوی رانندگان" subtitle="تعداد جستجو، راننده یکتا، نتیجه صفر و سهم تکرار." source="private.analytics_events" formula="رویدادهای صریح driver.search_executed؛ تکرار = اجرا منهای راننده یکتا.">
-          {!hasLiveReport ? <NoData title="آمار جستجو در این نشست در دسترس نیست" detail={accessBlocked ? "برای مشاهده داده واقعی، احراز هویت و اتصال امن گزارش‌گیری باید فعال باشد." : "در این بازه داده واقعی کافی دریافت نشده است."} /> : operations?.driver_search_summary ? <SearchQuality summary={operations.driver_search_summary} /> : operations ? <NoData title="جستجوی راننده در این بازه ثبت نشده است" /> : <PermissionMessage />}
+          {!hasReportData ? <NoData title="آمار جستجو در این نشست در دسترس نیست" detail={accessBlocked ? "برای مشاهده داده واقعی، احراز هویت و اتصال امن گزارش‌گیری باید فعال باشد." : "در این بازه داده واقعی کافی دریافت نشده است."} /> : operations?.driver_search_summary ? <SearchQuality summary={operations.driver_search_summary} /> : operations ? <NoData title="جستجوی راننده در این بازه ثبت نشده است" /> : <PermissionMessage />}
         </ChartPanel>
 
         <ChartPanel className="lg:col-span-7" title="خرید موفق اشتراک و مبلغ" subtitle="مقایسه تعداد خرید و مبلغ به تفکیک نوع خریدار و مدت اشتراک." source="private.subscription_purchases" formula="شمارش و جمع amount_toman؛ فقط پرداخت‌های تأییدشده و ثبت‌شده.">
-          {!hasLiveReport ? <NoData title="آمار خرید اشتراک در این نشست در دسترس نیست" detail={accessBlocked ? "برای مشاهده داده واقعی، احراز هویت و اتصال امن گزارش‌گیری باید فعال باشد." : "در این بازه داده واقعی کافی دریافت نشده است."} /> : finance ? <PurchaseMatrix rows={finance.successful_subscription_purchases || []} /> : <PermissionMessage />}
+          {!hasReportData ? <NoData title="آمار خرید اشتراک در این نشست در دسترس نیست" detail={accessBlocked ? "برای مشاهده داده واقعی، احراز هویت و اتصال امن گزارش‌گیری باید فعال باشد." : "در این بازه داده واقعی کافی دریافت نشده است."} /> : finance ? <PurchaseMatrix rows={finance.successful_subscription_purchases || []} /> : <PermissionMessage />}
         </ChartPanel>
 
         <ChartPanel className="lg:col-span-5" title="محبوبیت مدت اشتراک" subtitle="رتبه‌بندی بر اساس تعداد خرید موفق، نه مبلغ فروش." source="private.subscription_purchases" formula="شمارش خریدهای موفق به تفکیک subscription_months.">
-          {!hasLiveReport ? <NoData title="رتبه‌بندی اشتراک در این نشست در دسترس نیست" detail={accessBlocked ? "برای مشاهده داده واقعی، احراز هویت و اتصال امن گزارش‌گیری باید فعال باشد." : "در این بازه داده واقعی کافی دریافت نشده است."} /> : finance ? <PlanPodium rows={finance.popular_subscription_durations || []} /> : <PermissionMessage />}
+          {!hasReportData ? <NoData title="رتبه‌بندی اشتراک در این نشست در دسترس نیست" detail={accessBlocked ? "برای مشاهده داده واقعی، احراز هویت و اتصال امن گزارش‌گیری باید فعال باشد." : "در این بازه داده واقعی کافی دریافت نشده است."} /> : finance ? <PlanPodium rows={finance.popular_subscription_durations || []} /> : <PermissionMessage />}
         </ChartPanel>
 
         <UnavailableAnalysis title="عرضه در برابر تقاضای جستجوی مسیر" detail="رویداد جستجوی فعلی شهر جستجو را ثبت می‌کند، نه جفت مبدأ و مقصد؛ مقایسه عرضه و تقاضا برای مسیر یکسان تا افزودن داده معتبر مسیر جستجو غیرفعال می‌ماند." />
