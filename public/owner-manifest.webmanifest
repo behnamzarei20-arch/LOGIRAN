@@ -6,7 +6,7 @@
   "lang": "fa",
   "dir": "rtl",
   "start_url": "/LOGIRAN/owner",
-  "scope": "/LOGIRAN/",
+  "scope": "/LOGIRAN/owner",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#A6A6A6",
