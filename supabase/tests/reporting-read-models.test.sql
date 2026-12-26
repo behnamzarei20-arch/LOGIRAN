@@ -78,7 +78,7 @@ BEGIN
     OR v_operations_report #>> '{operations,driver_search_summary,unique_drivers}' <> '1'
     OR v_operations_report #>> '{operations,driver_search_summary,repeat_executions}' <> '1'
     OR v_operations_report #>> '{operations,driver_search_summary,zero_result_executions}' <> '1' THEN
-    RAISE EXCEPTION 'driver search aggregates do not distinguish executions, unique drivers, repeats and zero results';
+    RAISE EXCEPTION 'driver search aggregates mismatch: %', v_operations_report #> '{operations,driver_search_summary}';
   END IF;
   IF jsonb_array_length(v_operations_report #> '{operations,driver_search_timeline}') <> 1 THEN
     RAISE EXCEPTION 'driver search timeline must group executions by day';
