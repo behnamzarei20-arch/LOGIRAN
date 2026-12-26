@@ -61,6 +61,7 @@ DECLARE
   v_timeline jsonb;
   v_identity_timeline jsonb;
   v_search_summary jsonb;
+  v_search_timeline jsonb;
   v_search_places jsonb;
   v_origins jsonb;
   v_destinations jsonb;
@@ -113,6 +114,7 @@ BEGIN
       'executions', count(*)::bigint,
       'unique_drivers', count(DISTINCT event.actor_user_id)::bigint,
       'zero_result_executions', count(*) FILTER (WHERE event.result_count = 0)::bigint,
+      'repeat_executions', (count(*) - count(DISTINCT event.actor_user_id))::bigint,
       'results_total', COALESCE(sum(event.result_count), 0)::bigint
     )
     INTO v_search_summary
@@ -121,6 +123,32 @@ BEGIN
       AND event.user_initiated = true
       AND (p_from IS NULL OR event.occurred_at >= p_from)
       AND (p_to IS NULL OR event.occurred_at < p_to);
+
+    SELECT COALESCE(
+      jsonb_agg(
+        jsonb_build_object(
+          'day', q.day_key,
+          'executions', q.execution_count,
+          'unique_drivers', q.driver_count,
+          'zero_result_executions', q.zero_result_count
+        )
+        ORDER BY q.day_key
+      ),
+      '[]'::jsonb
+    )
+    INTO v_search_timeline
+    FROM (
+      SELECT date_trunc('day', event.occurred_at)::date AS day_key,
+             count(*)::bigint AS execution_count,
+             count(DISTINCT event.actor_user_id)::bigint AS driver_count,
+             count(*) FILTER (WHERE event.result_count = 0)::bigint AS zero_result_count
+      FROM private.analytics_events AS event
+      WHERE event.event_name = 'driver.search_executed'
+        AND event.user_initiated = true
+        AND (p_from IS NULL OR event.occurred_at >= p_from)
+        AND (p_to IS NULL OR event.occurred_at < p_to)
+      GROUP BY 1
+    ) AS q;
 
     SELECT COALESCE(
       jsonb_agg(
@@ -271,6 +299,7 @@ BEGIN
         'account_activity_timeline', v_account_timeline,
         'cargo_shipment_timeline', v_timeline,
         'driver_search_summary', v_search_summary,
+        'driver_search_timeline', v_search_timeline,
         'driver_search_places', v_search_places,
         'cargo_origins', v_origins,
         'cargo_destinations', v_destinations,
