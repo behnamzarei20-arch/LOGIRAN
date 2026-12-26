@@ -234,18 +234,31 @@ img, svg, video, canvas {
 }
 
 
-/* Driver PWA only: use the complete device viewport instead of any web-shell width. */
-html[data-logiran-app="driver-pwa"],
-html[data-logiran-app="driver-pwa"] body,
+/* Driver PWA only: make the app shell occupy the device viewport.
+   Use percentage sizing (not 100vw) to avoid mobile browser viewport/scrollbar overflow. */
+html[data-logiran-app="driver-pwa"] {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+  overflow-x: clip;
+}
+html[data-logiran-app="driver-pwa"] body {
+  width: 100%;
+  min-width: 0;
+  min-height: 100dvh;
+  margin: 0;
+  overflow-x: clip;
+  background: #FFFFFF;
+}
 html[data-logiran-app="driver-pwa"] #root,
 html[data-logiran-app="driver-pwa"] #root > * {
-  width: 100vw !important;
-  max-width: 100vw !important;
-  min-width: 0 !important;
-  margin-inline: 0 !important;
-}
-html[data-logiran-app="driver-pwa"] body,
-html[data-logiran-app="driver-pwa"] #root {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
   min-height: 100dvh;
-  background: #FFFFFF;
+  margin-inline: 0;
+}
+html[data-logiran-app="driver-pwa"] #root > * {
+  display: flow-root;
 }
