@@ -10,7 +10,7 @@ type RouteRow = { origin_city: string; destination_city: string; origin_province
 type SearchDay = { day: string; executions: number; unique_drivers: number; zero_result_executions: number };
 type PurchaseRow = { subscription_months: number; buyer_role: 'driver' | 'shipper'; purchase_count: number; revenue_toman: number };
 type PopularPlan = { subscription_months: number; purchase_count: number };
-type InfrastructureDay = { day: string; api_requests: number; inbound_mb: number; outbound_mb: number; avg_response_ms: number; p95_response_ms: number; errors: number; crashes: number };
+type InfrastructureDay = { day: string; api_requests: number; inbound_mb: number; outbound_mb: number; bandwidth_mbps: number; avg_response_ms: number; p95_response_ms: number; errors: number; outages: number; crashes: number; background_jobs: number };
 type AdminAnalyticsReport = {
   error?: string;
   schema_version: number;
@@ -101,11 +101,21 @@ const demoInfrastructure: InfrastructureDay[] = demoDays.map((day, i) => ({
   api_requests: [8200, 9100, 8750, 10300, 11200, 10800, 12400, 13100, 12700, 14500, 15200, 14800, 16600, 17800][i],
   inbound_mb: [420, 455, 438, 510, 548, 532, 590, 624, 610, 680, 712, 695, 760, 815][i],
   outbound_mb: [780, 830, 805, 920, 980, 955, 1080, 1140, 1110, 1230, 1290, 1260, 1380, 1460][i],
+  bandwidth_mbps: [18, 19, 18, 22, 24, 23, 26, 28, 27, 31, 33, 32, 36, 39][i],
   avg_response_ms: [185, 178, 192, 174, 169, 181, 165, 158, 162, 151, 148, 153, 142, 138][i],
   p95_response_ms: [420, 405, 438, 398, 386, 410, 372, 358, 365, 341, 332, 346, 318, 305][i],
   errors: [34, 29, 37, 31, 28, 35, 26, 24, 27, 22, 20, 23, 18, 16][i],
+  outages: [1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0][i],
   crashes: [3, 2, 4, 3, 2, 3, 2, 1, 2, 1, 1, 2, 1, 1][i],
+  background_jobs: [620, 655, 642, 710, 748, 730, 805, 842, 820, 910, 948, 930, 1015, 1080][i],
 }));
+
+const demoInfrastructureBreakdown = [
+  { app: 'اپ راننده', service: 'API بار و پیشنهاد', version: '2.4.0', requests: 68500, traffic: 4280 },
+  { app: 'اپ صاحب کالا', service: 'API اعلام بار', version: '2.3.1', requests: 52400, traffic: 3610 },
+  { app: 'پنل ادمین', service: 'سرویس گزارش', version: '1.8.0', requests: 12800, traffic: 940 },
+  { app: 'سرویس مرکزی', service: 'پردازش پس‌زمینه', version: 'worker-1', requests: 9400, traffic: 1210 },
+];
 
 const number = (value: number) => new Intl.NumberFormat('fa-IR').format(value || 0);
 const compact = (value: number) => new Intl.NumberFormat('fa-IR', { notation: 'compact', maximumFractionDigits: 1 }).format(value || 0);
@@ -304,6 +314,9 @@ function InfrastructureChart({ rows }: { rows: InfrastructureDay[] }) {
       <div className="rounded-xl bg-slate-50 p-3"><p className="text-[10px] text-slate-500">صدک ۹۵ پاسخ</p><b className="mt-1 block text-lg text-slate-800">{number(latest.p95_response_ms)} ms</b></div>
       <div className="rounded-xl bg-slate-50 p-3"><p className="text-[10px] text-slate-500">خطاهای ثبت‌شده</p><b className="mt-1 block text-lg text-slate-800">{number(latest.errors)}</b></div>
       <div className="rounded-xl bg-slate-50 p-3"><p className="text-[10px] text-slate-500">Crash</p><b className="mt-1 block text-lg text-slate-800">{number(latest.crashes)}</b></div>
+      <div className="rounded-xl bg-slate-50 p-3"><p className="text-[10px] text-slate-500">قطعی سرویس</p><b className="mt-1 block text-lg text-slate-800">{number(latest.outages)}</b></div>
+      <div className="rounded-xl bg-slate-50 p-3"><p className="text-[10px] text-slate-500">پردازش پس‌زمینه</p><b className="mt-1 block text-lg text-slate-800">{number(latest.background_jobs)}</b></div>
+      <div className="rounded-xl bg-slate-50 p-3"><p className="text-[10px] text-slate-500">پهنای‌باند</p><b className="mt-1 block text-lg text-slate-800">{number(latest.bandwidth_mbps)} Mbps</b></div>
       <div className="rounded-xl bg-slate-50 p-3"><p className="text-[10px] text-slate-500">ترافیک روزانه</p><b className="mt-1 block text-lg text-slate-800">{number(latest.inbound_mb + latest.outbound_mb)} MB</b></div>
     </div>
     <div>
@@ -314,6 +327,10 @@ function InfrastructureChart({ rows }: { rows: InfrastructureDay[] }) {
       <p className="mb-2 text-xs font-black text-slate-700">حجم داده ورودی و خروجی (MB)</p>
       <div className="flex h-24 items-end gap-1 rounded-xl bg-slate-50 px-2 pt-2">{rows.map(row => <div key={row.day} title={dayLabel(row.day) + ': ' + number(row.inbound_mb + row.outbound_mb) + ' MB'} className="flex min-w-0 flex-1 items-end gap-px"><div className="w-1/2 rounded-t bg-violet-600" style={{ height: (row.inbound_mb / maxTraffic * 100) + '%' }} /><div className="w-1/2 rounded-t bg-emerald-600" style={{ height: (row.outbound_mb / maxTraffic * 100) + '%' }} /></div>)}</div>
       <div className="mt-2 flex gap-4 text-[10px] text-slate-500"><span><i className="ml-1 inline-block h-2 w-2 rounded-sm bg-violet-600" />ورودی</span><span><i className="ml-1 inline-block h-2 w-2 rounded-sm bg-emerald-600" />خروجی</span></div>
+    </div>
+    <div className="overflow-x-auto rounded-xl border border-slate-100">
+      <p className="border-b border-slate-100 bg-slate-50 px-3 py-2 text-xs font-black text-slate-700">تفکیک مصرف بر اساس اپ، سرویس و نسخه</p>
+      <table className="w-full min-w-[420px] text-right text-[10px]"><thead className="text-slate-500"><tr><th className="px-3 py-2">اپ / سرویس</th><th className="px-2 py-2">نسخه</th><th className="px-2 py-2">درخواست</th><th className="px-2 py-2">ترافیک MB</th></tr></thead><tbody>{demoInfrastructureBreakdown.map(item => <tr key={item.app + item.service} className="border-t border-slate-100"><td className="px-3 py-2 font-bold text-slate-700">{item.app}<span className="block font-normal text-slate-500">{item.service}</span></td><td className="px-2 py-2 text-slate-600">{item.version}</td><td className="px-2 py-2 tabular-nums text-slate-700">{number(item.requests)}</td><td className="px-2 py-2 tabular-nums text-slate-700">{number(item.traffic)}</td></tr>)}</tbody></table>
     </div>
     <p className="text-[10px] font-bold text-amber-700">تمام شاخص‌های این نمودار نمایشی‌اند؛ تا اتصال telemetry میزبان، هیچ‌کدام گزارش واقعی محسوب نمی‌شوند.</p>
   </div>;
@@ -443,7 +460,7 @@ export default function AdminReportsPage() {
         {!hasReportData ? <NoData title="داده مالی در دسترس نیست" /> : finance ? <SubscriptionChart rows={finance.successful_subscription_purchases || []} popularPlans={finance.popular_subscription_durations || []} /> : <PermissionMessage />}
       </ChartPanel>
 
-      <ChartPanel className="lg:col-span-5" title="۸. آمار شبکه و زیرساخت" subtitle="ترافیک، درخواست‌های API، زمان پاسخ، خطا و Crash سرویس." source="Demo: داده آزمایشگاهی؛ نسخه زنده باید از telemetry میزبان و سرویس‌ها تغذیه شود." formula="درخواست و ترافیک روزانه، میانگین و P95 زمان پاسخ، تعداد خطا و Crash در هر روز.">
+      <ChartPanel className="lg:col-span-5" title="۸. آمار شبکه و زیرساخت" subtitle="ترافیک، درخواست‌های API، زمان پاسخ، خطا و Crash سرویس." source="Demo: داده آزمایشگاهی؛ نسخه زنده باید از telemetry میزبان و سرویس‌ها تغذیه شود." formula="درخواست API، ترافیک ورودی/خروجی، پهنای‌باند، تفکیک اپ/سرویس/نسخه، میانگین و P95 پاسخ، خطا، قطعی، Crash و پردازش پس‌زمینه.">
         {isDemoMode ? <InfrastructureChart rows={demoInfrastructure} /> : report?.technical?.available ? <NoData title="Telemetry هنوز به گزارش متصل نشده است" /> : <NoData title="منبع واقعی آمار زیرساخت موجود نیست" detail="در read-model فعلی داده فنی عمداً تخمین زده نمی‌شود؛ برای گزارش واقعی باید telemetry میزبان متصل شود." />}
       </ChartPanel>
     </div>
