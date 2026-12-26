@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Activity, CalendarDays, Database, RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { ADMIN_DEMO_MODE } from '@/features/admin/demoMode';
 import { hasSupabaseConfig, supabase } from '@/lib/supabase';
 
 type RangeKey = 'today' | 'week' | 'month' | 'all' | 'custom';
@@ -337,7 +338,8 @@ function InfrastructureChart({ rows }: { rows: InfrastructureDay[] }) {
 }
 
 export default function AdminReportsPage() {
-  const { session, profile, isDemoMode } = useAuth();
+  const { session, profile, isDemoMode: authDemoMode } = useAuth();
+  const isDemoMode = ADMIN_DEMO_MODE || authDemoMode;
   const [range, setRange] = useState<RangeKey>('month');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
