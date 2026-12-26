@@ -14,3 +14,4 @@ for migration in supabase/migrations/*.sql; do
   psql -v ON_ERROR_STOP=1 -f "$migration"
 done
 psql -v ON_ERROR_STOP=1 -f supabase/tests/private-foundation.test.sql
+psql -v ON_ERROR_STOP=1 -f supabase/tests/reporting-read-models.test.sql
