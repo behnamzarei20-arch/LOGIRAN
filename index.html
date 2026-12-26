@@ -19,6 +19,14 @@
         icon.type = 'image/svg+xml';
         icon.href = isOwnerApp ? '/LOGIRAN/owner-icon.svg' : '/LOGIRAN/icon.svg';
         document.head.appendChild(icon);
+        if (isOwnerApp) {
+          const themeColor = document.querySelector('meta[name="theme-color"]');
+          themeColor?.setAttribute('content', '#A6A6A6');
+          const appleIcon = document.createElement('link');
+          appleIcon.rel = 'apple-touch-icon';
+          appleIcon.href = '/LOGIRAN/owner-icon.svg';
+          document.head.appendChild(appleIcon);
+        }
       })();
     </script>
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
