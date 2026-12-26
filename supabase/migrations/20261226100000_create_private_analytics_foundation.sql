@@ -92,7 +92,7 @@ CREATE TABLE IF NOT EXISTS private.analytics_events (
   CONSTRAINT analytics_search_is_explicit CHECK (
     event_name <> 'driver.search_executed'
     OR (actor_role = 'driver' AND actor_user_id IS NOT NULL AND user_initiated = true
-      AND interaction_type IN ('search','refresh') AND result_count IS NOT NULL)
+      AND interaction_type IS NOT NULL AND interaction_type IN ('search','refresh') AND result_count IS NOT NULL)
   ),
   CONSTRAINT analytics_geo_snapshot_consistency CHECK (
     (city_key IS NULL AND city_name IS NULL AND province_id IS NULL
@@ -194,12 +194,13 @@ CREATE TABLE IF NOT EXISTS private.subscription_purchases (
   subscription_months smallint NOT NULL CHECK (subscription_months IN (1,2,3)),
   amount_toman numeric(14,0) NOT NULL CHECK (amount_toman > 0),
   payment_provider text NOT NULL CHECK (length(payment_provider) BETWEEN 1 AND 80),
-  provider_reference text NOT NULL UNIQUE CHECK (length(provider_reference) BETWEEN 1 AND 180),
+  provider_reference text NOT NULL CHECK (length(provider_reference) BETWEEN 1 AND 180),
   idempotency_key text NOT NULL UNIQUE CHECK (length(idempotency_key) BETWEEN 1 AND 160),
   purchased_at timestamptz NOT NULL,
   provider_confirmed_at timestamptz NOT NULL,
   recorded_at timestamptz NOT NULL DEFAULT now(),
-  correlation_id uuid NOT NULL DEFAULT gen_random_uuid()
+  correlation_id uuid NOT NULL DEFAULT gen_random_uuid(),
+  UNIQUE (payment_provider, provider_reference)
 );
 CREATE INDEX IF NOT EXISTS subscription_purchases_time_idx ON private.subscription_purchases (purchased_at DESC);
 CREATE INDEX IF NOT EXISTS subscription_purchases_plan_time_idx ON private.subscription_purchases (subscription_months, purchased_at DESC);

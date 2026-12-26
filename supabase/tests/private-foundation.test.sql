@@ -140,6 +140,30 @@ BEGIN
     NULL;
   END;
 
+  BEGIN
+    INSERT INTO private.analytics_events (
+      event_name, actor_user_id, actor_role, idempotency_key, source,
+      occurred_at, user_initiated, interaction_type, result_count
+    ) VALUES (
+      'driver.search_executed', v_driver, 'driver', 'test-null-search-type',
+      'android', now(), true, NULL, 0
+    );
+    RAISE EXCEPTION 'driver search without an interaction type was accepted';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+
+  BEGIN
+    INSERT INTO private.analytics_events (
+      event_name, actor_user_id, actor_role, idempotency_key, source, occurred_at, metadata
+    ) VALUES (
+      'cargo.created', v_shipper, 'shipper', 'test-cargo-created-1', 'system', now(), '{}'::jsonb
+    );
+    RAISE EXCEPTION 'duplicate analytics idempotency key was accepted';
+  EXCEPTION WHEN unique_violation THEN
+    NULL;
+  END;
+
   INSERT INTO private.subscription_purchases (
     buyer_user_id, buyer_role, subscription_months, amount_toman,
     payment_provider, provider_reference, idempotency_key,

@@ -117,6 +117,7 @@ CREATE TABLE IF NOT EXISTS private.support_case_events (
   visibility text NOT NULL DEFAULT 'internal' CHECK (visibility IN ('internal','reporter')),
   message text CHECK (message IS NULL OR length(message) <= 12000),
   correlation_id uuid NOT NULL DEFAULT gen_random_uuid(),
+  idempotency_key text NOT NULL UNIQUE CHECK (length(idempotency_key) BETWEEN 1 AND 160),
   created_at timestamptz NOT NULL DEFAULT now(),
   CHECK ((event_type = 'feedback_converted_to_ticket' AND related_case_id IS NOT NULL)
       OR (event_type <> 'feedback_converted_to_ticket' AND related_case_id IS NULL))
@@ -139,7 +140,8 @@ CREATE TABLE IF NOT EXISTS private.support_contact_events (
   internal_summary text CHECK (internal_summary IS NULL OR length(internal_summary) <= 4000),
   occurred_at timestamptz NOT NULL,
   recorded_at timestamptz NOT NULL DEFAULT now(),
-  correlation_id uuid NOT NULL DEFAULT gen_random_uuid()
+  correlation_id uuid NOT NULL DEFAULT gen_random_uuid(),
+  idempotency_key text NOT NULL UNIQUE CHECK (length(idempotency_key) BETWEEN 1 AND 160)
 );
 CREATE INDEX IF NOT EXISTS support_contact_user_time_idx
   ON private.support_contact_events (subject_user_id, occurred_at DESC) WHERE subject_user_id IS NOT NULL;
@@ -154,6 +156,7 @@ CREATE TABLE IF NOT EXISTS private.admin_audit_events (
   target_id uuid,
   case_id uuid REFERENCES private.support_cases(id) ON DELETE SET NULL,
   correlation_id uuid NOT NULL DEFAULT gen_random_uuid(),
+  idempotency_key text NOT NULL UNIQUE CHECK (length(idempotency_key) BETWEEN 1 AND 160),
   occurred_at timestamptz NOT NULL DEFAULT now(),
   metadata jsonb NOT NULL DEFAULT '{}'::jsonb
     CHECK (jsonb_typeof(metadata) = 'object')
