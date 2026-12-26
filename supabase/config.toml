@@ -5,3 +5,6 @@ verify_jwt = true
 
 [functions.cargo-operations]
 verify_jwt = true
+
+[functions.admin-analytics]
+verify_jwt = true

@@ -1,207 +1,354 @@
-import { useMemo, useState } from 'react';
-import { Activity, CalendarDays, Database, Eye, EyeOff, Info, ShieldCheck } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Activity, CalendarDays, Database, RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
+import { hasSupabaseConfig, supabase } from '@/lib/supabase';
 
 type RangeKey = 'today' | 'week' | 'month' | 'all' | 'custom';
-type Series = { name: string; color: string; values: number[] };
-type ChartFrameProps = {
-  title: string;
-  eyebrow: string;
-  description: string;
-  source: string;
-  formula: string;
-  demo: boolean;
-  className?: string;
-  children: React.ReactNode;
+type TimelineRow = { day: string; event: string; count?: number; event_count?: number; unique_actors?: number };
+type PlaceRow = { city_key: string; city: string; province: string; cargo_count: number };
+type RouteRow = { origin_city: string; destination_city: string; origin_province: string; destination_province: string; cargo_count: number };
+type SearchSummary = { executions: number; unique_drivers: number; zero_result_executions: number; repeat_executions: number; results_total: number };
+type PurchaseRow = { subscription_months: number; buyer_role: 'driver' | 'shipper'; purchase_count: number; revenue_toman: number };
+type PopularPlan = { subscription_months: number; purchase_count: number };
+type AdminAnalyticsReport = {
+  schema_version: number;
+  from: string | null;
+  to: string | null;
+  operations?: {
+    account_activity_timeline?: TimelineRow[];
+    cargo_shipment_timeline?: TimelineRow[];
+    driver_search_summary?: SearchSummary;
+    driver_search_timeline?: Array<{ day: string; executions: number; unique_drivers: number; zero_result_executions: number }>;
+    driver_search_places?: Array<{ city: string; province: string; searches: number; unique_drivers: number; zero_result_searches: number }>;
+    cargo_origins?: PlaceRow[];
+    cargo_destinations?: PlaceRow[];
+    popular_routes?: RouteRow[];
+  };
+  finance?: {
+    successful_subscription_purchases?: PurchaseRow[];
+    popular_subscription_durations?: PopularPlan[];
+    subscription_purchase_timeline?: Array<{ day: string; purchase_count: number; revenue_toman: number }>;
+  };
 };
 
-const axis = '#dce5ee';
-const muted = '#718096';
+const number = (value: number) => new Intl.NumberFormat('fa-IR').format(value || 0);
+const money = (value: number) => new Intl.NumberFormat('fa-IR', { notation: 'compact', maximumFractionDigits: 1 }).format(value || 0) + ' تومان';
+const dayLabel = (value: string) => {
+  const date = new Date(value + 'T00:00:00');
+  return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat('fa-IR', { month: 'short', day: 'numeric' }).format(date);
+};
 
-function ChartFrame({ title, eyebrow, description, source, formula, demo, className = '', children }: ChartFrameProps) {
-  return (
-    <section className={'min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_3px_18px_rgba(13,44,84,.045)] ' + className}>
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-5">
-        <div className="min-w-0">
-          <p className="text-[10px] font-black tracking-wide text-slate-400">{eyebrow}</p>
-          <h2 className="mt-1 text-base font-black text-[#173653] sm:text-lg">{title}</h2>
-          <p className="mt-1 max-w-2xl text-xs leading-6 text-slate-500">{description}</p>
-        </div>
-        {demo && <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[10px] font-black text-amber-800"><Activity size={12}/> داده نمایشی</span>}
-      </div>
-      <div className="min-w-0 px-3 py-4 sm:px-5 sm:py-5">
-        {children}
-      </div>
-      <div className="grid gap-2 border-t border-slate-100 bg-slate-50/70 px-4 py-3 text-[10px] leading-5 text-slate-500 sm:grid-cols-2 sm:px-5">
-        <p><b className="text-slate-700">منبع:</b> {source}</p>
-        <p><b className="text-slate-700">مبنای محاسبه:</b> {formula}</p>
-      </div>
-    </section>
-  );
+function ChartPanel({ title, subtitle, source, formula, className = '', children }: {
+  title: string; subtitle: string; source: string; formula: string; className?: string; children: React.ReactNode;
+}) {
+  return <section className={'min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_3px_18px_rgba(13,44,84,.045)] ' + className}>
+    <header className="border-b border-slate-100 px-4 py-4 sm:px-5">
+      <h2 className="text-base font-black text-[#173653] sm:text-lg">{title}</h2>
+      <p className="mt-1 text-xs leading-5 text-slate-500">{subtitle}</p>
+    </header>
+    <div className="min-w-0 px-3 py-4 sm:px-5 sm:py-5">{children}</div>
+    <footer className="grid gap-1 border-t border-slate-100 bg-slate-50/70 px-4 py-3 text-[10px] leading-5 text-slate-500 sm:px-5">
+      <p><b className="text-slate-700">منبع داده:</b> {source}</p>
+      <p><b className="text-slate-700">محاسبه:</b> {formula}</p>
+    </footer>
+  </section>;
 }
 
-function EmptyChart({ title }: { title: string }) {
-  return (
-    <div className="flex min-h-[220px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-5 py-8 text-center">
-      <Database size={25} className="text-slate-400"/>
-      <p className="mt-3 text-sm font-black text-slate-700">داده واقعی برای «{title}» در دسترس نیست</p>
-      <p className="mt-1 max-w-md text-xs leading-6 text-slate-500">حالت نمایش دادهٔ آزمایشی خاموش است. پس از اتصال سرویس مجاز گزارش‌گیری، نمودار با دادهٔ واقعی پر می‌شود.</p>
-    </div>
-  );
+function NoData({ title, detail = 'در بازه انتخاب‌شده داده معتبر کافی ثبت نشده است.' }: { title: string; detail?: string }) {
+  return <div className="flex min-h-[190px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-5 py-7 text-center">
+    <Database size={24} className="text-slate-400" />
+    <p className="mt-3 text-sm font-black text-slate-700">{title}</p>
+    <p className="mt-1 max-w-md text-xs leading-6 text-slate-500">{detail}</p>
+  </div>;
 }
 
-function Legend({ items }: { items: { name: string; color: string }[] }) {
-  return <div className="mb-3 flex flex-wrap gap-x-4 gap-y-2">{items.map(item => <span key={item.name} className="inline-flex items-center gap-1.5 text-[10px] font-bold text-slate-600"><i className="h-2 w-2 rounded-full" style={{ backgroundColor: item.color }}/>{item.name}</span>)}</div>;
+function PermissionMessage() {
+  return <NoData title="دسترسی این بخش برای حساب شما فعال نیست" detail="این بخش فقط برای ادمین کل یا ادمین دارای مجوز مربوطه نمایش داده می‌شود." />;
 }
 
-function LineChart({ labels, series }: { labels: string[]; series: Series[] }) {
-  const width = 720, height = 230, left = 38, right = 12, top = 12, bottom = 34;
-  const max = Math.max(10, ...series.flatMap(s => s.values)) * 1.15;
-  const x = (i: number) => left + i * (width - left - right) / Math.max(1, labels.length - 1);
-  const y = (v: number) => top + (height - top - bottom) * (1 - v / max);
-  return (
-    <div className="min-w-0">
-      <Legend items={series.map(s => ({ name: s.name, color: s.color }))}/>
-      <svg viewBox={'0 0 ' + width + ' ' + height} role="img" aria-label="نمودار خطی روند شاخص‌ها" className="h-auto w-full overflow-visible">
-        {[0, .25, .5, .75, 1].map(t => <g key={t}><line x1={left} x2={width-right} y1={top+(height-top-bottom)*t} y2={top+(height-top-bottom)*t} stroke={axis} strokeDasharray="3 5"/><text x={left-8} y={top+(height-top-bottom)*t+4} textAnchor="end" fontSize="10" fill={muted}>{Math.round(max*(1-t))}</text></g>)}
-        {series.map(s => <g key={s.name}><polyline points={s.values.map((v,i)=>x(i)+','+y(v)).join(' ')} fill="none" stroke={s.color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>{s.values.map((v,i)=><circle key={i} cx={x(i)} cy={y(v)} r="3.5" fill="white" stroke={s.color} strokeWidth="2"/>)}</g>)}
-        {labels.map((label,i)=><text key={label} x={x(i)} y={height-8} textAnchor="middle" fontSize="10" fill={muted}>{label}</text>)}
+function TimelineArea({ rows }: { rows: TimelineRow[] }) {
+  const names = [
+    { key: 'cargo.created', label: 'ثبت بار', color: '#087E8B' },
+    { key: 'cargo.offer_accepted', label: 'توافق', color: '#6B4EFF' },
+    { key: 'shipment.created', label: 'شروع حمل', color: '#D97706' },
+    { key: 'cargo.cancelled', label: 'لغو', color: '#D14343' },
+  ];
+  const days = [...new Set(rows.map(row => row.day))].sort();
+  if (!days.length) return <NoData title="رویداد بار و حمل ثبت نشده است" />;
+  const max = Math.max(1, ...rows.map(row => row.count || 0));
+  const width = 720, height = 250, left = 44, right = 12, top = 18, bottom = 38;
+  const x = (index: number) => left + index * (width - left - right) / Math.max(1, days.length - 1);
+  const y = (value: number) => top + (height - top - bottom) * (1 - value / max);
+  return <div>
+    <div className="mb-4 flex flex-wrap gap-x-4 gap-y-2">{names.map(item => <span key={item.key} className="inline-flex items-center gap-2 text-[11px] font-bold text-slate-600"><i className="h-2.5 w-2.5 rounded-full" style={{ background: item.color }} />{item.label}</span>)}</div>
+    <svg viewBox={`0 0 ${width} ${height}`} className="h-auto w-full" role="img" aria-label="روند روزانه رویدادهای چرخه بار و حمل">
+      {[0, .25, .5, .75, 1].map(t => <g key={t}><line x1={left} x2={width-right} y1={top+(height-top-bottom)*t} y2={top+(height-top-bottom)*t} stroke="#E5EAF0" strokeDasharray="3 5" /><text x={left-8} y={top+(height-top-bottom)*t+4} textAnchor="end" fontSize="10" fill="#718096">{Math.round(max*(1-t))}</text></g>)}
+      {names.map(item => {
+        const points = days.map((day, index) => {
+          const value = rows.filter(row => row.day === day && row.event === item.key).reduce((sum, row) => sum + (row.count || 0), 0);
+          return x(index) + ',' + y(value);
+        }).join(' ');
+        return <polyline key={item.key} points={points} fill="none" stroke={item.color} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />;
+      })}
+      {days.filter((_, index) => index % Math.max(1, Math.ceil(days.length / 8)) === 0).map(day => <text key={day} x={x(days.indexOf(day))} y={height-8} textAnchor="middle" fontSize="10" fill="#718096">{dayLabel(day)}</text>)}
+    </svg>
+    <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">{names.map(item => {
+      const total = rows.filter(row => row.event === item.key).reduce((sum, row) => sum + (row.count || 0), 0);
+      return <div key={item.key} className="rounded-xl bg-slate-50 p-3"><p className="text-[10px] font-bold text-slate-500">{item.label}</p><p className="mt-1 text-lg font-black tabular-nums text-slate-800">{number(total)}</p></div>;
+    })}</div>
+  </div>;
+}
+
+function ActivityHeatmap({ rows }: { rows: TimelineRow[] }) {
+  const totals = new Map<string, number>();
+  rows.forEach(row => totals.set(row.day, (totals.get(row.day) || 0) + (row.event_count || 0)));
+  const days = [...totals.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  if (!days.length) return <NoData title="رویداد فعالیت کاربران ثبت نشده است" />;
+  const max = Math.max(1, ...days.map(([, value]) => value));
+  return <div>
+    <div className="grid grid-cols-7 gap-1.5 sm:gap-2">{days.map(([day, value]) => {
+      const intensity = value / max;
+      return <div key={day} title={dayLabel(day) + ' · ' + number(value) + ' رویداد'} className="flex aspect-square min-w-0 flex-col items-center justify-center rounded-lg border border-emerald-100 p-1" style={{ backgroundColor: 'rgba(5,150,105,' + (0.08 + intensity * 0.78) + ')' }}>
+        <span className="text-[9px] font-bold text-emerald-950">{new Date(day + 'T00:00:00').getDate()}</span>
+        <span className="mt-0.5 hidden text-[9px] tabular-nums text-emerald-950 sm:block">{number(value)}</span>
+      </div>;
+    })}</div>
+    <div className="mt-4 flex items-center justify-between text-[10px] text-slate-500"><span>فعالیت کمتر</span><div className="flex gap-1">{[.12,.3,.5,.72,.9].map(v => <i key={v} className="h-3 w-5 rounded-sm" style={{ backgroundColor: 'rgba(5,150,105,' + v + ')' }} />)}</div><span>فعالیت بیشتر</span></div>
+    <p className="mt-3 text-xs text-slate-500">مجموع رویدادهای ثبت‌شده: <b className="text-slate-800">{number(days.reduce((sum, [, value]) => sum + value, 0))}</b></p>
+  </div>;
+}
+
+function Treemap({ rows }: { rows: PlaceRow[] }) {
+  const sorted = rows.filter(row => row.cargo_count > 0).sort((a, b) => b.cargo_count - a.cargo_count).slice(0, 12);
+  if (!sorted.length) return <NoData title="داده مبدأ معتبر موجود نیست" />;
+  const palette = ['#155E75','#0F766E','#4338CA','#6D28D9','#9D174D','#9A3412','#3F6212','#1D4ED8','#7C2D12','#0E7490','#4C1D95','#166534'];
+  return <div className="flex min-h-[220px] flex-wrap gap-1.5">
+    {sorted.map((row, index) => <div key={row.city_key} className="flex min-w-[92px] flex-1 flex-col justify-between rounded-xl p-3 text-white" style={{ flexBasis: Math.max(20, row.cargo_count / sorted[0].cargo_count * 48) + '%', background: palette[index % palette.length] }}>
+      <span className="text-xs font-black">{row.city}</span><span className="mt-3 text-lg font-black tabular-nums">{number(row.cargo_count)}</span><span className="text-[10px] opacity-80">{row.province}</span>
+    </div>)}
+  </div>;
+}
+
+function DestinationDonut({ rows }: { rows: PlaceRow[] }) {
+  const sorted = rows.filter(row => row.cargo_count > 0).sort((a, b) => b.cargo_count - a.cargo_count).slice(0, 6);
+  const total = sorted.reduce((sum, row) => sum + row.cargo_count, 0);
+  if (!total) return <NoData title="داده مقصد معتبر موجود نیست" />;
+  const colors = ['#7C3AED','#DB2777','#EA580C','#0891B2','#65A30D','#475569'];
+  let offset = 0;
+  const circumference = 2 * Math.PI * 68;
+  return <div className="flex flex-col items-center gap-5 sm:flex-row sm:justify-around">
+    <div className="relative h-48 w-48 shrink-0">
+      <svg viewBox="0 0 180 180" className="h-full w-full -rotate-90" role="img" aria-label="سهم مقصدهای پرتکرار">
+        <circle cx="90" cy="90" r="68" fill="none" stroke="#F1F5F9" strokeWidth="22" />
+        {sorted.map((row, index) => {
+          const length = row.cargo_count / total * circumference;
+          const circle = <circle key={row.city_key} cx="90" cy="90" r="68" fill="none" stroke={colors[index]} strokeWidth="22" strokeDasharray={length + ' ' + (circumference - length)} strokeDashoffset={-offset} />;
+          offset += length;
+          return circle;
+        })}
       </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center"><b className="text-2xl font-black text-slate-800">{number(total)}</b><span className="text-[10px] text-slate-500">بار مقصد</span></div>
     </div>
-  );
+    <div className="w-full space-y-2">{sorted.map((row, index) => <div key={row.city_key} className="flex items-center justify-between gap-3 text-xs"><span className="inline-flex min-w-0 items-center gap-2 font-bold text-slate-700"><i className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: colors[index] }} />{row.city}</span><span className="shrink-0 tabular-nums text-slate-600">{number(row.cargo_count)} · {number(Math.round(row.cargo_count / total * 100))}٪</span></div>)}</div>
+  </div>;
 }
 
-function BarChart({ labels, series }: { labels: string[]; series: Series[] }) {
-  const width = 640, height = 220, left = 38, right = 10, top = 12, bottom = 38;
-  const max = Math.max(10, ...series.flatMap(s => s.values)) * 1.18;
-  const group = (width-left-right)/labels.length;
-  const barW = Math.min(24, group/(series.length+1));
-  const y = (v: number) => top + (height-top-bottom)*(1-v/max);
-  return (
-    <div className="min-w-0">
-      <Legend items={series.map(s=>({name:s.name,color:s.color}))}/>
-      <svg viewBox={'0 0 '+width+' '+height} role="img" aria-label="نمودار ستونی مقایسه‌ای" className="h-auto w-full">
-        {[0,.25,.5,.75,1].map(t=><g key={t}><line x1={left} x2={width-right} y1={top+(height-top-bottom)*t} y2={top+(height-top-bottom)*t} stroke={axis} strokeDasharray="3 5"/><text x={left-7} y={top+(height-top-bottom)*t+4} textAnchor="end" fontSize="10" fill={muted}>{Math.round(max*(1-t))}</text></g>)}
-        {labels.map((label,i)=><g key={label}>{series.map((s,j)=>{const value=s.values[i]||0;const bx=left+i*group+group/2+(j-(series.length-1)/2)*barW-barW/2;return <rect key={s.name} x={bx} y={y(value)} width={barW-3} height={height-bottom-y(value)} rx="4" fill={s.color}/>})}<text x={left+i*group+group/2} y={height-10} textAnchor="middle" fontSize="10" fill={muted}>{label}</text></g>)}
-      </svg>
+function SearchQuality({ summary }: { summary: SearchSummary }) {
+  const zeroRate = summary.executions ? summary.zero_result_executions / summary.executions : 0;
+  const repeatRate = summary.executions ? summary.repeat_executions / summary.executions : 0;
+  if (!summary.executions) return <NoData title="جستجوی صریحی در این بازه ثبت نشده است" />;
+  return <div className="space-y-5">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      {[['کل اجراها', summary.executions],['رانندگان یکتا', summary.unique_drivers],['بدون نتیجه', summary.zero_result_executions],['نتایج نمایش‌داده‌شده', summary.results_total]].map(([label, value]) => <div key={label} className="rounded-xl bg-rose-50 p-3"><p className="text-[10px] font-bold text-rose-700">{label}</p><p className="mt-1 text-xl font-black tabular-nums text-rose-950">{number(Number(value))}</p></div>)}
     </div>
-  );
+    <div className="space-y-3">
+      <div><div className="mb-1.5 flex justify-between text-xs"><b className="text-slate-700">نرخ جستجوی بی‌نتیجه</b><span className="font-black text-rose-700">{number(Math.round(zeroRate * 100))}٪</span></div><div className="h-3 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-[#E11D48]" style={{ width: zeroRate * 100 + '%' }} /></div></div>
+      <div><div className="mb-1.5 flex justify-between text-xs"><b className="text-slate-700">سهم اجرای تکراری</b><span className="font-black text-orange-700">{number(Math.round(repeatRate * 100))}٪</span></div><div className="h-3 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-[#EA580C]" style={{ width: repeatRate * 100 + '%' }} /></div></div>
+    </div>
+  </div>;
 }
 
-function FunnelChart() {
-  const steps = [{label:'ثبت بار',value:100,color:'#1d557e'},{label:'دریافت پیشنهاد',value:76,color:'#397aa3'},{label:'توافق',value:48,color:'#65a2bd'},{label:'شروع حمل',value:34,color:'#83b8c8'},{label:'تکمیل حمل',value:27,color:'#a2c9d2'}];
-  return <div className="space-y-3 py-1">{steps.map(step=><div key={step.label} className="grid grid-cols-[82px_1fr_34px] items-center gap-2"><span className="text-[11px] font-bold text-slate-600">{step.label}</span><div className="h-7 overflow-hidden rounded-md bg-slate-100"><div className="flex h-full items-center justify-end rounded-md px-2 text-[10px] font-black text-white" style={{width:step.value+'%',background:step.color}}>{step.value}%</div></div><span className="text-left text-[10px] tabular-nums text-slate-500">{step.value}</span></div>)}</div>;
+function RouteTiles({ rows }: { rows: RouteRow[] }) {
+  const sorted = rows.filter(row => row.cargo_count > 0).sort((a, b) => b.cargo_count - a.cargo_count).slice(0, 10);
+  if (!sorted.length) return <NoData title="مسیر پرتکراری در این بازه ثبت نشده است" />;
+  const max = sorted[0].cargo_count;
+  return <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+    {sorted.map((row, index) => <div key={row.origin_city + row.destination_city} className="flex items-center gap-3 rounded-xl border border-orange-100 bg-orange-50/70 p-3">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-orange-600 text-xs font-black text-white">{index + 1}</span>
+      <div className="min-w-0 flex-1"><p className="truncate text-xs font-black text-orange-950">{row.origin_city} ← {row.destination_city}</p><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-orange-100"><div className="h-full rounded-full bg-orange-600" style={{ width: row.cargo_count / max * 100 + '%' }} /></div></div>
+      <b className="shrink-0 text-sm tabular-nums text-orange-900">{number(row.cargo_count)}</b>
+    </div>)}
+  </div>;
 }
 
-function HorizontalBars({ rows, suffix = '' }: { rows: { label: string; value: number }[]; suffix?: string }) {
-  const max = Math.max(1,...rows.map(row=>row.value));
-  return <div className="space-y-3">{rows.map(row=><div key={row.label} className="grid grid-cols-[minmax(75px,1fr)_2fr_48px] items-center gap-2"><span className="truncate text-[11px] font-bold text-slate-600">{row.label}</span><div className="h-2.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-[#397aa3]" style={{width:(row.value/max*100)+'%'}}/></div><span className="text-left text-[10px] tabular-nums text-slate-500">{row.value.toLocaleString('fa-IR')}{suffix}</span></div>)}</div>;
+function PurchaseMatrix({ rows }: { rows: PurchaseRow[] }) {
+  if (!rows.length) return <NoData title="خرید موفق اشتراکی در این بازه ثبت نشده است" />;
+  const roles = [{ key: 'driver', label: 'راننده' }, { key: 'shipper', label: 'صاحب کالا' }] as const;
+  const plans = [1, 2, 3];
+  const max = Math.max(1, ...rows.map(row => row.purchase_count));
+  return <div className="space-y-3">
+    <div className="grid grid-cols-[90px_repeat(3,minmax(0,1fr))] gap-2 text-center text-[10px] font-black text-slate-500"><span className="text-right">نوع خریدار</span>{plans.map(plan => <span key={plan}>{number(plan)} ماهه</span>)}</div>
+    {roles.map(role => <div key={role.key} className="grid grid-cols-[90px_repeat(3,minmax(0,1fr))] items-stretch gap-2">
+      <div className="flex items-center text-xs font-black text-slate-700">{role.label}</div>
+      {plans.map(plan => {
+        const row = rows.find(item => item.buyer_role === role.key && item.subscription_months === plan);
+        const count = row?.purchase_count || 0;
+        return <div key={plan} className="flex min-h-[90px] flex-col items-center justify-center rounded-xl border border-amber-200 p-2 text-center" style={{ background: 'rgba(217,119,6,' + (0.05 + count / max * 0.28) + ')' }}>
+          <b className="text-lg font-black tabular-nums text-amber-950">{number(count)}</b>
+          <span className="mt-1 text-[9px] text-amber-900">{row ? money(Number(row.revenue_toman)) : 'بدون خرید'}</span>
+        </div>;
+      })}
+    </div>)}
+  </div>;
 }
 
-function Metric({ label, value, note }: { label: string; value: string; note: string }) {
-  return <div className="rounded-xl border border-slate-100 bg-slate-50/80 p-3"><p className="text-[10px] font-bold text-slate-500">{label}</p><p className="mt-1 text-xl font-black tabular-nums text-[#173653]">{value}</p><p className="mt-1 text-[10px] text-slate-400">{note}</p></div>;
+function PlanPodium({ rows }: { rows: PopularPlan[] }) {
+  const sorted = [...rows].sort((a, b) => b.purchase_count - a.purchase_count);
+  if (!sorted.length || !sorted.some(row => row.purchase_count > 0)) return <NoData title="رتبه‌بندی اشتراک‌ها هنوز داده‌ای ندارد" />;
+  const max = Math.max(1, sorted[0].purchase_count);
+  const heights = [76, 100, 64];
+  const colors = ['#0E7490', '#0F766E', '#155E75'];
+  return <div className="flex min-h-[220px] items-end justify-center gap-3 border-b-2 border-cyan-100 px-3 pb-3">
+    {sorted.slice(0, 3).map((row, index) => <div key={row.subscription_months} className="flex w-1/3 max-w-[130px] flex-col items-center justify-end">
+      <b className="mb-2 text-sm font-black tabular-nums text-cyan-950">{number(row.purchase_count)}</b>
+      <div className="flex w-full flex-col items-center justify-center rounded-t-xl px-2 text-white" style={{ height: Math.max(54, heights[index] * row.purchase_count / max) + 'px', background: colors[index] }}>
+        <span className="text-xl font-black">{number(index + 1)}</span><span className="text-[10px]">{number(row.subscription_months)} ماهه</span>
+      </div>
+    </div>)}
+  </div>;
+}
+
+function UnavailableAnalysis({ title, detail }: { title: string; detail: string }) {
+  return <ChartPanel title={title} subtitle={detail} source="مدل داده فعلی این شاخص را تولید نمی‌کند." formula="تا ایجاد منبع معتبر، هیچ مقدار یا نمودار تخمینی نمایش داده نمی‌شود."><NoData title="قابل محاسبه نیست" detail={detail} /></ChartPanel>;
 }
 
 export default function AdminReportsPage() {
+  const { session, profile, isDemoMode } = useAuth();
   const [range, setRange] = useState<RangeKey>('month');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
-  const [demoEnabled, setDemoEnabled] = useState(true);
+  const [report, setReport] = useState<AdminAnalyticsReport | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
+  const requestedRange = useMemo(() => {
+    const now = new Date();
+    if (range === 'all') return { from: null, to: null, invalid: '' };
+    if (range === 'custom') {
+      if (!fromDate || !toDate) return { from: null, to: null, invalid: 'برای بازه دلخواه، تاریخ شروع و پایان را مشخص کنید.' };
+      const start = new Date(fromDate + 'T00:00:00');
+      const end = new Date(toDate + 'T00:00:00');
+      if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || start > end) {
+        return { from: null, to: null, invalid: 'بازه انتخاب‌شده معتبر نیست.' };
+      }
+      end.setDate(end.getDate() + 1);
+      return { from: start.toISOString(), to: end.toISOString(), invalid: '' };
+    }
+    const start = new Date(now);
+    start.setHours(0, 0, 0, 0);
+    if (range === 'week') start.setDate(start.getDate() - 6);
+    if (range === 'month') start.setDate(start.getDate() - 29);
+    return { from: start.toISOString(), to: now.toISOString(), invalid: '' };
+  }, [range, fromDate, toDate]);
+
+  useEffect(() => {
+    if (isDemoMode || !hasSupabaseConfig || !session || profile?.role !== 'admin' || requestedRange.invalid) {
+      setReport(null);
+      setError('');
+      setLoading(false);
+      return;
+    }
+    let active = true;
+    setLoading(true);
+    setError('');
+    void supabase.functions.invoke<AdminAnalyticsReport>('admin-analytics', {
+      body: { from: requestedRange.from, to: requestedRange.to },
+    }).then(({ data, error: invokeError }) => {
+      if (!active) return;
+      if (invokeError || !data || data.error) {
+        setReport(null);
+        setError(data?.error === 'ANALYTICS_SCHEMA_NOT_READY'
+          ? 'زیرساخت گزارش‌گیری هنوز روی محیط متصل آماده نشده است.'
+          : data?.error === 'ANALYTICS_PERMISSION_REQUIRED'
+            ? 'مجوز مشاهده گزارش‌ها برای این حساب فعال نیست.'
+            : 'دریافت گزارش واقعی انجام نشد. وضعیت اتصال و مجوز حساب را بررسی کنید.');
+        return;
+      }
+      setReport(data);
+    }).catch(() => {
+      if (active) {
+        setReport(null);
+        setError('ارتباط با سرویس گزارش‌گیری برقرار نشد.');
+      }
+    }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [isDemoMode, session, profile?.role, requestedRange]);
+
+  const operations = report?.operations;
+  const finance = report?.finance;
   const ranges: { id: RangeKey; label: string }[] = [
-    { id: 'today', label: 'امروز' }, { id: 'week', label: 'هفته' }, { id: 'month', label: 'ماه' },
+    { id: 'today', label: 'امروز' }, { id: 'week', label: '۷ روز' }, { id: 'month', label: '۳۰ روز' },
     { id: 'all', label: 'از ابتدا' }, { id: 'custom', label: 'بازه دلخواه' },
   ];
 
-  const demoNotice = useMemo(() => demoEnabled
-    ? 'اعداد و نمودارهای قابل مشاهده در این صفحه صرفاً دادهٔ ساختگی برای ارزیابی چیدمان و نوع نمودار هستند؛ هیچ‌کدام آمار واقعی LOGIRAN نیستند.'
-    : 'نمایش دادهٔ آزمایشی خاموش است؛ در حال حاضر منبع دادهٔ واقعی از طریق این رابط کاربری متصل نشده است.', [demoEnabled]);
+  const accessBlocked = isDemoMode || !hasSupabaseConfig || !session || profile?.role !== 'admin';
 
-  const trend: Series[] = [
-    { name: 'ثبت بار', color: '#245b82', values: [18,24,21,34,31,43,48,42,57,62,58,74] },
-    { name: 'توافق', color: '#4f9a91', values: [8,12,10,17,18,23,26,24,31,35,34,42] },
-    { name: 'حمل آغازشده', color: '#d49b48', values: [5,7,8,11,12,15,18,17,21,25,24,30] },
-    { name: 'لغو', color: '#bd7474', values: [2,3,2,4,3,5,4,6,5,7,6,8] },
-  ];
+  return <div dir="rtl" className="min-w-0 space-y-5">
+    <header className="flex flex-wrap items-start justify-between gap-3">
+      <div><p className="text-xs font-black text-slate-400">تحلیل عملکرد شبکه</p><h1 className="mt-1 text-xl font-black text-[#173653] sm:text-2xl">گزارش‌ها و تحلیل‌های LOGIRAN</h1><p className="mt-2 max-w-3xl text-xs leading-6 text-slate-500">گزارش فقط از داده‌های ثبت‌شده و مجاز؛ بدون عدد نمایشی یا برآورد ساختگی.</p></div>
+      <button type="button" onClick={() => { setRange(current => current); setReport(null); }} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-black text-slate-700 hover:bg-slate-50"><RefreshCw size={14} /> تازه‌سازی گزارش</button>
+    </header>
 
-  return (
-    <div dir="rtl" className="min-w-0 space-y-5">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-black text-slate-400">تحلیل عملکرد شبکه</p>
-          <h1 className="mt-1 text-xl font-black text-[#173653] sm:text-2xl">گزارش‌ها و نمودارهای عملکرد</h1>
-          <p className="mt-2 max-w-3xl text-xs leading-6 text-slate-500 sm:text-sm">نمای یکپارچه روند بار، فعالیت کاربران، جغرافیای مسیرها، جستجو و خرید اشتراک.</p>
-        </div>
-        <button type="button" onClick={()=>setDemoEnabled(v=>!v)} aria-pressed={demoEnabled}
-          className={'inline-flex items-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-black transition '+(demoEnabled?'border-amber-300 bg-amber-50 text-amber-900':'border-slate-200 bg-white text-slate-600 hover:bg-slate-50')}>
-          {demoEnabled?<Eye size={15}/>:<EyeOff size={15}/>}
-          {demoEnabled?'داده نمایشی: روشن':'داده نمایشی: خاموش'}
-        </button>
-      </header>
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+      <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-800"><CalendarDays size={17} /> بازه زمانی مشترک همه تحلیل‌ها</div>
+      <div className="flex flex-wrap gap-2">{ranges.map(item => <button key={item.id} type="button" onClick={() => setRange(item.id)} className={'rounded-xl border px-3 py-2 text-xs font-bold transition ' + (range === item.id ? 'border-[#173653] bg-[#173653] text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50')}>{item.label}</button>)}</div>
+      {range === 'custom' && <div className="mt-4 grid gap-3 sm:grid-cols-2"><label className="text-xs font-bold text-slate-600">از تاریخ<input type="date" value={fromDate} onChange={event => setFromDate(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 p-2.5 text-sm" /></label><label className="text-xs font-bold text-slate-600">تا تاریخ<input type="date" value={toDate} onChange={event => setToDate(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 p-2.5 text-sm" /></label></div>}
+      {requestedRange.invalid && <p className="mt-3 text-xs font-bold text-amber-700">{requestedRange.invalid}</p>}
+      <p className="mt-3 text-[10px] leading-5 text-slate-400">بازه دلخواه شامل تمام روز انتخاب‌شده در تاریخ پایان است؛ «از ابتدا» بدون محدودیت زمانی درخواست می‌شود.</p>
+    </section>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-        <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-800"><CalendarDays size={17}/> بازه زمانی مشترک همه نمودارها</div>
-        <div className="flex flex-wrap gap-2">
-          {ranges.map(item=><button key={item.id} type="button" onClick={()=>setRange(item.id)} className={'rounded-xl border px-3 py-2 text-xs font-bold transition '+(range===item.id?'border-[#173653] bg-[#173653] text-white':'border-slate-200 bg-white text-slate-600 hover:bg-slate-50')}>{item.label}</button>)}
-        </div>
-        {range==='custom'&&<div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <label className="text-xs font-bold text-slate-600">از تاریخ<input type="date" value={fromDate} onChange={e=>setFromDate(e.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 p-2.5 text-sm"/></label>
-          <label className="text-xs font-bold text-slate-600">تا تاریخ<input type="date" value={toDate} onChange={e=>setToDate(e.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 p-2.5 text-sm"/></label>
-        </div>}
-        <p className="mt-3 text-[10px] leading-5 text-slate-400">فیلتر زمانی در نسخه فعلی روی دادهٔ نمایشی اعمال نمی‌شود؛ پس از اتصال endpoint مجاز گزارش‌گیری، همین بازه مبنای درخواست دادهٔ واقعی خواهد بود.</p>
-      </section>
+    {accessBlocked ? <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-7 text-amber-950"><ShieldAlert size={18} className="mb-2" /><b>گزارش زنده در این نشست قابل دسترسی نیست.</b><p className="text-xs">این صفحه در حالت Demo یا بدون احراز هویت واقعی ادمین، هیچ درخواست داده‌ای ارسال نمی‌کند. داده‌های نمونه نیز نمایش داده نمی‌شوند.</p></div>
+      : loading ? <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-600"><Activity size={18} className="animate-pulse" /> در حال دریافت آمار واقعی…</div>
+      : error ? <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm leading-7 text-rose-900"><b>گزارش دریافت نشد</b><p className="text-xs">{error}</p></div>
+      : !report ? <NoData title="گزارشی برای نمایش دریافت نشده است" />
+      : <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-12">
+        <ChartPanel className="lg:col-span-8" title="روند چرخه بار و حمل" subtitle="تغییر روزانه ثبت بار، توافق، شروع حمل و لغو؛ مقادیر کل هر رویداد نیز پایین نمودار آمده است." source="private.analytics_events" formula="شمارش روزانه رویدادهای cargo.created، cargo.offer_accepted، shipment.created و cargo.cancelled.">
+          {operations ? <TimelineArea rows={operations.cargo_shipment_timeline || []} /> : <PermissionMessage />}
+        </ChartPanel>
 
-      <div className={'flex items-start gap-2 rounded-xl border px-4 py-3 text-xs leading-6 '+(demoEnabled?'border-amber-200 bg-amber-50 text-amber-950':'border-slate-200 bg-slate-50 text-slate-600')}>
-        <Info size={16} className="mt-0.5 shrink-0"/>
-        <p>{demoNotice}</p>
-      </div>
+        <UnavailableAnalysis title="قیف تبدیل بار تا تکمیل حمل" detail="برای محاسبه معتبر قیف، باید مراحل هر بار با شناسه مشترک و تعریف cohort یکسان ثبت شوند. read-model فعلی این خروجی را ندارد؛ بنابراین نرخ تبدیل تخمینی نمایش داده نمی‌شود." />
 
-      <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-12">
-        <ChartFrame className="lg:col-span-8" eyebrow="بار و حمل" title="روند ثبت بار و چرخه حمل" description="مقایسه روند ثبت بار، توافق، شروع حمل و لغو در طول دوره." source="رویدادهای معتبر چرخه عمر بار و حمل در private.analytics_events؛ در نسخه فعلی به UI متصل نیست." formula="شمارش رویدادهای روزانه cargo.created، cargo.offer_accepted، shipment.created و cargo.cancelled." demo={demoEnabled}>
-          {demoEnabled?<LineChart labels={['۱','۲','۳','۴','۵','۶','۷','۸','۹','۱۰','۱۱','۱۲']} series={trend}/>:<EmptyChart title="روند بار و حمل"/>}
-        </ChartFrame>
+        <ChartPanel className="lg:col-span-5" title="نقشه حرارتی فعالیت کاربران" subtitle="تراکم رویدادهای ثبت‌نام و استفاده در روزهای بازه انتخابی." source="private.analytics_events" formula="جمع رویدادهای account.registered، app.opened و app.session_started به تفکیک روز.">
+          {operations ? <ActivityHeatmap rows={operations.account_activity_timeline || []} /> : <PermissionMessage />}
+        </ChartPanel>
 
-        <ChartFrame className="lg:col-span-4" eyebrow="قیف عملیات" title="تبدیل بار تا تکمیل حمل" description="نمایش افت نسبی در مراحل اصلی چرخه عملیات." source="رویدادهای معتبر cargo و shipment؛ نیازمند تعریف cohort و اتصال منبع." formula="تعداد هر مرحله تقسیم بر تعداد ثبت بار در همان cohort؛ درصدها صرفاً نمونه‌اند." demo={demoEnabled}>
-          {demoEnabled?<FunnelChart/>:<EmptyChart title="قیف عملیات"/>}
-        </ChartFrame>
+        <ChartPanel className="lg:col-span-7" title="پرتکرارترین مسیرهای بار" subtitle="رتبه مسیرها بر اساس تعداد بار یکتا؛ این داده به‌تنهایی نماینده تقاضای جستجوی رانندگان نیست." source="private.cargo_route_snapshots" formula="شمارش آخرین نسخه snapshot هر cargo بر اساس مبدأ و مقصد؛ بدون GPS.">
+          {operations ? <RouteTiles rows={operations.popular_routes || []} /> : <PermissionMessage />}
+        </ChartPanel>
 
-        <ChartFrame className="lg:col-span-5" eyebrow="رشد کاربران" title="ثبت‌نام و فعالیت کاربران" description="تفکیک حساب جدید از بازشدن برنامه و شروع نشست." source="رویدادهای account.registered، app.opened و app.session_started." formula="شمارش رویداد و actor یکتا در هر روز؛ نشست با کاربر یکتا یکی نیست." demo={demoEnabled}>
-          {demoEnabled?<BarChart labels={['هفته ۱','هفته ۲','هفته ۳','هفته ۴']} series={[{name:'ثبت‌نام',color:'#245b82',values:[42,58,51,76]},{name:'کاربر فعال',color:'#4f9a91',values:[110,138,129,174]}]}/>:<EmptyChart title="رشد و فعالیت کاربران"/>}
-        </ChartFrame>
+        <ChartPanel className="lg:col-span-4" title="ترکیب مبدأهای بار" subtitle="سهم نسبی شهرهای پرتکرار از کل مبدأهای ثبت‌شده." source="private.cargo_route_snapshots" formula="تعداد cargo یکتا به تفکیک origin_city_key.">
+          {operations ? <Treemap rows={operations.cargo_origins || []} /> : <PermissionMessage />}
+        </ChartPanel>
 
-        <ChartFrame className="lg:col-span-7" eyebrow="عرضه و تقاضا" title="مقایسه مسیرهای پرتکرار" description="مقایسه بارهای ثبت‌شده با جستجوهای صریح رانندگان برای مسیرهای یکسان." source="cargo_route_snapshots در کنار driver.search_executed؛ در قرارداد جستجو باید مبدأ و مقصد هم‌زمان موجود باشد." formula="تعداد بار یکتا در برابر جستجوی مسیر در بازه و نسخه کاتالوگ یکسان؛ نمونهٔ فعلی داده واقعی نیست." demo={demoEnabled}>
-          {demoEnabled?<BarChart labels={['تهران–مشهد','تهران–اصفهان','کرج–تبریز','قم–بندرعباس']} series={[{name:'عرضه بار',color:'#245b82',values:[64,52,31,24]},{name:'تقاضای جستجو',color:'#d49b48',values:[92,68,44,38]}]}/>:<EmptyChart title="عرضه و تقاضای مسیرها"/>}
-        </ChartFrame>
+        <ChartPanel className="lg:col-span-4" title="توزیع مقصدهای بار" subtitle="سهم مقصدهای اصلی؛ حلقه مجموع بارهای شهرهای پرتکرار را نشان می‌دهد." source="private.cargo_route_snapshots" formula="تعداد cargo یکتا به تفکیک destination_city_key؛ شش مقصد نخست.">
+          {operations ? <DestinationDonut rows={operations.cargo_destinations || []} /> : <PermissionMessage />}
+        </ChartPanel>
 
-        <ChartFrame className="lg:col-span-4" eyebrow="جغرافیای بار" title="مبدأهای پرتکرار" description="شهرهایی که بیشترین بار از آن‌ها ثبت شده است." source="آخرین نسخه private.cargo_route_snapshots برای هر cargo." formula="شمارش cargo یکتا بر اساس origin_city_key؛ بدون GPS." demo={demoEnabled}>
-          {demoEnabled?<HorizontalBars rows={[{label:'تهران',value:184},{label:'اصفهان',value:126},{label:'مشهد',value:98},{label:'تبریز',value:76},{label:'شیراز',value:61}]}/>:<EmptyChart title="مبدأهای پرتکرار"/>}
-        </ChartFrame>
+        <ChartPanel className="lg:col-span-4" title="کیفیت جستجوی رانندگان" subtitle="تعداد جستجو، راننده یکتا، نتیجه صفر و سهم تکرار." source="private.analytics_events" formula="رویدادهای صریح driver.search_executed؛ تکرار = اجرا منهای راننده یکتا.">
+          {operations?.driver_search_summary ? <SearchQuality summary={operations.driver_search_summary} /> : operations ? <NoData title="جستجوی راننده در این بازه ثبت نشده است" /> : <PermissionMessage />}
+        </ChartPanel>
 
-        <ChartFrame className="lg:col-span-4" eyebrow="جغرافیای بار" title="مقصدهای پرتکرار" description="شهرهایی که بیشترین بار به آن‌ها ارسال می‌شود." source="آخرین نسخه private.cargo_route_snapshots برای هر cargo." formula="شمارش cargo یکتا بر اساس destination_city_key؛ بدون GPS." demo={demoEnabled}>
-          {demoEnabled?<HorizontalBars rows={[{label:'مشهد',value:153},{label:'تهران',value:137},{label:'بندرعباس',value:91},{label:'اصفهان',value:82},{label:'رشت',value:59}]}/>:<EmptyChart title="مقصدهای پرتکرار"/>}
-        </ChartFrame>
+        <ChartPanel className="lg:col-span-7" title="خرید موفق اشتراک و مبلغ" subtitle="مقایسه تعداد خرید و مبلغ به تفکیک نوع خریدار و مدت اشتراک." source="private.subscription_purchases" formula="شمارش و جمع amount_toman؛ فقط پرداخت‌های تأییدشده و ثبت‌شده.">
+          {finance ? <PurchaseMatrix rows={finance.successful_subscription_purchases || []} /> : <PermissionMessage />}
+        </ChartPanel>
 
-        <ChartFrame className="lg:col-span-4" eyebrow="جستجوی رانندگان" title="کیفیت جستجو" description="نمای کلی اجرای جستجوی دستی، راننده یکتا و جستجوی بی‌نتیجه." source="رویداد driver.search_executed پس از Search یا Pull-to-Refresh صریح." formula="تعداد اجرا، actor یکتا، تکرار مازاد بر اولین جستجوی هر راننده و result_count = 0؛ اعداد زیر نمونه‌اند." demo={demoEnabled}>
-          {demoEnabled?<div className="grid grid-cols-2 gap-2"><Metric label="اجرای جستجو" value="۲٬۴۸۰" note="مجموع اجراها"/><Metric label="راننده یکتا" value="۱٬۳۲۰" note="actor متمایز"/><Metric label="اجرای تکراری" value="۱٬۱۶۰" note="مازاد بر اولین اجرا"/><Metric label="بدون نتیجه" value="۱۸۶" note="نتیجه صفر"/></div>:<EmptyChart title="کیفیت جستجوی رانندگان"/>}
-        </ChartFrame>
+        <ChartPanel className="lg:col-span-5" title="محبوبیت مدت اشتراک" subtitle="رتبه‌بندی بر اساس تعداد خرید موفق، نه مبلغ فروش." source="private.subscription_purchases" formula="شمارش خریدهای موفق به تفکیک subscription_months.">
+          {finance ? <PlanPodium rows={finance.popular_subscription_durations || []} /> : <PermissionMessage />}
+        </ChartPanel>
 
-        <ChartFrame className="lg:col-span-7" eyebrow="اشتراک و مالی" title="خرید موفق اشتراک به تفکیک مدت" description="تعداد خرید و مبلغ خرید موفق؛ بدون بازپرداخت و تراکنش ناموفق." source="private.subscription_purchases پس از تأیید پرداخت سمت سرور." formula="تعداد خرید و جمع amount_toman به تفکیک subscription_months و buyer_role." demo={demoEnabled}>
-          {demoEnabled?<BarChart labels={['۱ ماهه','۲ ماهه','۳ ماهه']} series={[{name:'راننده',color:'#245b82',values:[132,94,58]},{name:'صاحب کالا',color:'#4f9a91',values:[88,61,37]}]}/>:<EmptyChart title="خرید اشتراک"/>}
-        </ChartFrame>
+        <UnavailableAnalysis title="عرضه در برابر تقاضای جستجوی مسیر" detail="رویداد جستجوی فعلی شهر جستجو را ثبت می‌کند، نه جفت مبدأ و مقصد؛ مقایسه عرضه و تقاضا برای مسیر یکسان تا افزودن داده معتبر مسیر جستجو غیرفعال می‌ماند." />
+      </div>}
 
-        <ChartFrame className="lg:col-span-5" eyebrow="محبوبیت اشتراک" title="محبوب‌ترین مدت اشتراک" description="رتبه‌بندی فقط بر اساس تعداد خرید موفق." source="private.subscription_purchases." formula="شمارش خرید موفق هر مدت اشتراک؛ مرتب‌سازی نزولی بر اساس تعداد، نه مبلغ فروش." demo={demoEnabled}>
-          {demoEnabled?<HorizontalBars rows={[{label:'۱ ماهه',value:220},{label:'۲ ماهه',value:155},{label:'۳ ماهه',value:95}]} suffix=" خرید"/>:<EmptyChart title="محبوب‌ترین مدت اشتراک"/>}
-        </ChartFrame>
-      </div>
-
-      <section className="rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
-        <div className="flex items-start gap-3">
-          <ShieldCheck size={18} className="mt-0.5 shrink-0 text-slate-500"/>
-          <div>
-            <h2 className="text-sm font-black text-slate-800">مرز داده و دسترسی</h2>
-            <p className="mt-1 text-xs leading-6 text-slate-600">گزارش واقعی باید از endpoint سمت سرور با بررسی مجوز ادمین دریافت شود. تابع read-model فعلی فقط برای service_role مجاز است و نباید مستقیماً از مرورگر فراخوانی شود. telemetry ترافیک، تأخیر API، P95، خطا و Crash نیز فقط از منبع واقعی میزبان و سرویس‌ها قابل گزارش است؛ این شاخص‌ها از رویدادهای عادی اپ استنتاج نمی‌شوند.</p>
-          </div>
-        </div>
-      </section>
-    </div>
-  );
+    <section className="rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5"><div className="flex items-start gap-3"><ShieldCheck size={18} className="mt-0.5 shrink-0 text-slate-500" /><div><h2 className="text-sm font-black text-slate-800">امنیت و حدود گزارش</h2><p className="mt-1 text-xs leading-6 text-slate-600">درخواست فقط با نشست معتبر Supabase ارسال می‌شود. Edge Function نقش حساب را بررسی می‌کند و read-model مجوز هر حوزه را مستقل می‌سنجد. کلید service_role هرگز به مرورگر ارسال نمی‌شود. اطلاعات فنی مانند latency، P95، خطا و Crash تا اتصال telemetry واقعی میزبان نمایش داده نمی‌شوند.</p></div></div></section>
+  </div>;
 }

@@ -424,3 +424,26 @@ REVOKE ALL ON FUNCTION private.reporting_actor_has_permission(uuid, text) FROM P
 REVOKE ALL ON FUNCTION private.get_admin_analytics_report(uuid, timestamptz, timestamptz) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION private.reporting_actor_has_permission(uuid, text) TO service_role;
 GRANT EXECUTE ON FUNCTION private.get_admin_analytics_report(uuid, timestamptz, timestamptz) TO service_role;
+
+
+-- PostgREST-facing wrapper: executable only by service_role. The Edge Function
+-- authenticates the user first, then passes that verified id to the private
+-- read-model. No authenticated browser role can execute this wrapper.
+CREATE OR REPLACE FUNCTION public.get_admin_analytics_report(
+  p_actor_user_id uuid,
+  p_from timestamptz DEFAULT NULL,
+  p_to timestamptz DEFAULT NULL
+)
+RETURNS jsonb
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = ''
+AS $wrapper$
+  SELECT private.get_admin_analytics_report(p_actor_user_id, p_from, p_to);
+$wrapper$;
+
+REVOKE ALL ON FUNCTION public.get_admin_analytics_report(uuid, timestamptz, timestamptz)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.get_admin_analytics_report(uuid, timestamptz, timestamptz)
+  TO service_role;
