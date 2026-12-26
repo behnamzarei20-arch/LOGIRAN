@@ -1,0 +1,22 @@
+{
+  "id": "/LOGIRAN/owner",
+  "name": "LOGIRAN | صاحب کالا",
+  "short_name": "صاحب کالا",
+  "description": "اپلیکیشن صاحب کالا لوجیران",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "/LOGIRAN/owner",
+  "scope": "/LOGIRAN/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#A6A6A6",
+  "theme_color": "#A6A6A6",
+  "icons": [
+    {
+      "src": "/LOGIRAN/owner-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
