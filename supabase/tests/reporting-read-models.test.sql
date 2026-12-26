@@ -93,8 +93,10 @@ BEGIN
     RAISE EXCEPTION 'finance staff must receive only the finance report scope';
   END IF;
   IF jsonb_array_length(v_finance_report #> '{finance,successful_subscription_purchases}') <> 1
-    OR v_finance_report #>> '{finance,successful_subscription_purchases,0,revenue_toman}' <> '85000' THEN
-    RAISE EXCEPTION 'finance report must aggregate successful subscription purchases and revenue';
+    OR v_finance_report #>> '{finance,successful_subscription_purchases,0,revenue_toman}' <> '85000'
+    OR v_finance_report #>> '{finance,popular_subscription_durations,0,subscription_months}' <> '3'
+    OR v_finance_report #>> '{finance,popular_subscription_durations,0,purchase_count}' <> '1' THEN
+    RAISE EXCEPTION 'finance report must aggregate purchases and rank subscription durations by purchase count';
   END IF;
 
   IF NOT (v_report ? 'identity') THEN
