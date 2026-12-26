@@ -46,6 +46,8 @@ jobs:
             exit 1
           fi
       - name: Build isolated driver shortcut
+        env:
+          VITE_AUTH_MODE: demo
         run: npm run build -- --base=/LOGIRAN/driver/ --outDir dist/driver
       - name: Prepare isolated driver shortcut
         shell: bash
@@ -76,7 +78,8 @@ jobs:
           html = html.replace(/<link rel="manifest"[^>]*>\s*/i, '<link rel="manifest" href="/LOGIRAN/driver/manifest.webmanifest" />\n');
           html = html.replace('navigator.serviceWorker.register("/LOGIRAN/sw.js", {', 'navigator.serviceWorker.register("/LOGIRAN/driver/sw.js", {');
           html = html.replace('scope: "/LOGIRAN/",', 'scope: "/LOGIRAN/driver/",');
-          if (!html.includes('/LOGIRAN/driver/manifest.webmanifest') || !html.includes('/LOGIRAN/driver/sw.js') || !html.includes('scope: "/LOGIRAN/driver/"')) {
+          html = html.replace(/<link rel="icon"[^>]*>/i, '<link rel="icon" type="image/svg+xml" href="/LOGIRAN/driver/driver-icon.svg" />\\n<link rel="apple-touch-icon" href="/LOGIRAN/driver/driver-icon-192.png" />');
+          if (!html.includes('/LOGIRAN/driver/manifest.webmanifest') || !html.includes('/LOGIRAN/driver/sw.js') || !html.includes('scope: "/LOGIRAN/driver/"') || !html.includes('/LOGIRAN/driver/driver-icon-192.png')) {
             throw new Error('Driver shortcut is missing its isolated manifest or service-worker scope.');
           }
           await writeFile(htmlPath, html);
@@ -104,7 +107,7 @@ jobs:
             ]
           }, null, 2));
 
-          await writeFile('dist/driver/sw.js', `const CACHE_NAME = "logiran-driver-v2";
+          await writeFile('dist/driver/sw.js', `const CACHE_NAME = "logiran-driver-v3";
           const DRIVER_SCOPE = "/LOGIRAN/driver/";
           self.addEventListener("install", (event) => {
             event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll([DRIVER_SCOPE, DRIVER_SCOPE + "index.html"])));
@@ -154,10 +157,15 @@ jobs:
                   assert image.size == (size, size)
                   image.verify()
           html = (root / 'index.html').read_text()
+          worker = (root / 'sw.js').read_text()
           assert '/LOGIRAN/driver/manifest.webmanifest' in html
           assert '/LOGIRAN/driver/sw.js' in html
           assert 'scope: "/LOGIRAN/driver/"' in html
-          print('Driver PWA manifest, scope, service worker and PNG icons validated.')
+          assert '/LOGIRAN/driver/driver-icon-192.png' in html
+          assert 'apple-mobile-web-app-capable' in html
+          assert 'const DRIVER_SCOPE = "/LOGIRAN/driver/";' in worker
+          assert 'logiran-driver-v3' in worker
+          print('Driver PWA manifest, isolated scope, service worker, Apple icon and PNG icons validated.')
           PY
       - name: Build isolated cargo owner app
         run: npm run build -- --base=/LOGIRAN/owner/ --outDir dist/owner
