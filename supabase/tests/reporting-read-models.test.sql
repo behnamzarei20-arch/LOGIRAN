@@ -121,3 +121,90 @@ BEGIN
   END;
 END;
 $$;
+
+-- Complete the admin analytics authorization matrix: root authority, support,
+-- technical, and inactive/revoked membership must be enforced server-side.
+DO $$
+DECLARE
+  v_root uuid := '00000000-0000-0000-0000-000000000108';
+  v_support uuid := '00000000-0000-0000-0000-000000000109';
+  v_technical uuid := '00000000-0000-0000-0000-000000000110';
+  v_inactive_staff uuid := '00000000-0000-0000-0000-000000000111';
+  v_inactive_root uuid := '00000000-0000-0000-0000-000000000112';
+  v_report jsonb;
+BEGIN
+  INSERT INTO auth.users (id, raw_user_meta_data, raw_app_meta_data) VALUES
+    (v_root, '{}'::jsonb, '{}'::jsonb),
+    (v_support, '{}'::jsonb, '{}'::jsonb),
+    (v_technical, '{}'::jsonb, '{}'::jsonb),
+    (v_inactive_staff, '{}'::jsonb, '{}'::jsonb),
+    (v_inactive_root, '{}'::jsonb, '{}'::jsonb)
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO private.root_authorities (user_id, reason, is_active) VALUES
+    (v_root, 'Test root authority', true),
+    (v_inactive_root, 'Inactive test root authority', false)
+  ON CONFLICT (user_id) DO NOTHING;
+
+  INSERT INTO private.admin_memberships (user_id, staff_role, is_active) VALUES
+    (v_support, 'support', true),
+    (v_technical, 'technical', true),
+    (v_inactive_staff, 'identity', false)
+  ON CONFLICT (user_id) DO NOTHING;
+
+  IF has_function_privilege('authenticated',
+      'private.reporting_actor_has_permission(uuid,text)', 'EXECUTE')
+    OR has_function_privilege('anon',
+      'private.reporting_actor_has_permission(uuid,text)', 'EXECUTE')
+    OR has_function_privilege('authenticated',
+      'public.get_admin_analytics_report(uuid,timestamp with time zone,timestamp with time zone)', 'EXECUTE')
+    OR has_function_privilege('anon',
+      'public.get_admin_analytics_report(uuid,timestamp with time zone,timestamp with time zone)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'client roles must not execute analytics permission helpers or wrappers';
+  END IF;
+
+  IF NOT has_function_privilege('service_role',
+      'private.reporting_actor_has_permission(uuid,text)', 'EXECUTE')
+    OR NOT has_function_privilege('service_role',
+      'public.get_admin_analytics_report(uuid,timestamp with time zone,timestamp with time zone)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'service role must execute the analytics permission helper and wrapper';
+  END IF;
+
+  v_report := private.get_admin_analytics_report(v_root, NULL, NULL);
+  IF NOT (v_report ? 'operations')
+    OR NOT (v_report ? 'identity')
+    OR NOT (v_report ? 'finance')
+    OR NOT (v_report ? 'support')
+    OR NOT (v_report ? 'technical') THEN
+    RAISE EXCEPTION 'active root authority must receive every analytics domain';
+  END IF;
+
+  v_report := private.get_admin_analytics_report(v_support, NULL, NULL);
+  IF NOT (v_report ? 'support')
+    OR v_report ? 'operations' OR v_report ? 'identity'
+    OR v_report ? 'finance' OR v_report ? 'technical' THEN
+    RAISE EXCEPTION 'support staff must receive only the support analytics scope';
+  END IF;
+
+  v_report := private.get_admin_analytics_report(v_technical, NULL, NULL);
+  IF NOT (v_report ? 'technical')
+    OR v_report ? 'operations' OR v_report ? 'identity'
+    OR v_report ? 'finance' OR v_report ? 'support' THEN
+    RAISE EXCEPTION 'technical staff must receive only the technical analytics scope';
+  END IF;
+
+  BEGIN
+    PERFORM private.get_admin_analytics_report(v_inactive_staff, NULL, NULL);
+    RAISE EXCEPTION 'inactive staff membership was allowed to read analytics';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+
+  BEGIN
+    PERFORM private.get_admin_analytics_report(v_inactive_root, NULL, NULL);
+    RAISE EXCEPTION 'inactive root authority was allowed to read analytics';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+END;
+$$;
