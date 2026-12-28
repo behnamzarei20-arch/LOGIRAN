@@ -3,9 +3,9 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 
 const html = await readFile('index.html', 'utf8');
-const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)]
-  .filter((match) => !/\\bsrc\\s*=/.test(match[1]))
-  .filter((match) => !/\\btype\\s*=\\s*["']application\\//i.test(match[1]));
+const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+  .filter((match) => !/\bsrc\s*=/.test(match[1]))
+  .filter((match) => !/\btype\s*=\s*["']application\//i.test(match[1]));
 
 assert.ok(scripts.length > 0, 'No inline JavaScript entrypoint scripts were found.');
 for (const [index, match] of scripts.entries()) {
