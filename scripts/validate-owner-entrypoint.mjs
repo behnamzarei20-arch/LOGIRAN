@@ -33,7 +33,7 @@ function runOwnerBootstrap(pathname) {
   return { links, appended };
 }
 
-for (const pathname of ['/LOGIRAN/owner', '/LOGIRAN/owner/']) {
+for (const pathname of ['/LOGIRAN/owner', '/LOGIRAN/owner/', '/LOGIRAN/owner///']) {
   const { links, appended } = runOwnerBootstrap(pathname);
   assert.equal(links.manifest.attributes.href, '/LOGIRAN/owner-manifest.webmanifest');
   assert.equal(links.icon.attributes.href, '/LOGIRAN/owner-icon.svg');

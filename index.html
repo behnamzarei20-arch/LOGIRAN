@@ -11,7 +11,7 @@
     <link rel="icon" type="image/svg+xml" href="/LOGIRAN/icon.svg" />
     <script>
       (() => {
-        const isOwnerApp = window.location.pathname.replace(/\\/+$/, '').endsWith('/owner');
+        const isOwnerApp = window.location.pathname.replace(/\/+$/, '').endsWith('/owner');
         if (isOwnerApp) {
           document.querySelector('link[rel="manifest"]')?.setAttribute('href', '/LOGIRAN/owner-manifest.webmanifest');
           document.querySelector('link[rel="icon"]')?.setAttribute('href', '/LOGIRAN/owner-icon.svg');
