@@ -120,6 +120,7 @@
 - PR #251 در 2026-12-23 با کامیت ادغام `c7eca778c50047a226fe8a91de0cf2085d2cceb9` بسته و Merge شده است؛ تغییر آن فقط در `AdminWorkspace.tsx` بوده. وضعیت قبلی دفتر که آن را باز تلقی می‌کرد، اصلاح شد.
 - PR #208 در بازبینی جاری همچنان Open · Draft، با `mergeable=false` و ۱۶۵ commit / ۳۸ فایل تغییرکرده است. run شماره 965 برای کنترل‌های Admin Preview شامل `migration-smoke` و `validate` موفق بوده؛ run شماره 140 مربوط به Gemini PR Review به‌علت اتمام سهمیه API سرویس Gemini با خطای 429 شکست خورده و نتیجه بازبینی کد تولید نشده است؛ این شکست، ایراد کد را اثبات نمی‌کند اما بازبینی خودکار را نیز انجام‌شده محسوب نمی‌کند. سبز بودن run شماره 965، ناسازگاری Migrationهای قبلاً ثبت‌شده، نبود آزمون upgrade دیتابیس موجود، E2E باقی‌مانده و نیاز به بازبینی انسانی را رفع نمی‌کند. Merge ممنوع باقی می‌ماند.
 - PR #220 هنوز Draft و بر پایه شاخه `feat/admin-zero-data-section-previews` است، نه `main`؛ Mergeability گزارش‌شده true به معنی آماده‌بودن زنجیره نیست.
+- PR #205 و #212 هر دو Open و غیر Draft اما در GitHub با `mergeable=false` گزارش شده‌اند. هر دو شاخه از `main` واگرا و به‌ترتیب ۱۹۷ و ۱۹۳ commit از main عقب‌اند؛ پیش از هر Merge باید اختلاف با main به‌صورت کنترل‌شده حل و CI روی head جدید اجرا شود. برای #205 کنترل Admin Preview موفق بوده ولی Gemini Review به‌علت سهمیه Free Tier شکست خورده؛ برای #212 کنترل Admin Preview روی head فعلی موفق است، اما CI سبز تعارض/قدیمی‌بودن شاخه را برطرف نمی‌کند.
 - هیچ تغییری در Supabase Production انجام نشده است.
 
 | PR | موضوع | وضعیت GitHub در بازبینی جاری | حوزه | یادداشت تصمیم |
@@ -130,10 +131,10 @@
 | [#217](https://github.com/behnamzarei20-arch/LOGIRAN/pull/217) | فهرست فقط‌خواندنی بار و حمل | Open · Draft | پنل/بار | زنجیره وابسته به #216؛ workflow روی base شاخه‌ای باید جداگانه بررسی شود. |
 | [#216](https://github.com/behnamzarei20-arch/LOGIRAN/pull/216) | فهرست فقط‌خواندنی راننده و صاحب کالا | Open · Draft | پنل/حساب‌ها | فهرست محدود است؛ پرونده کامل راننده/صاحب کالا را پوشش نمی‌دهد. |
 | [#215](https://github.com/behnamzarei20-arch/LOGIRAN/pull/215) | شمارنده صف احراز | Open · Draft | پنل/احراز | نیازمند اتصال به مدل مجوز جدید و تست سرور است. |
-| [#212](https://github.com/behnamzarei20-arch/LOGIRAN/pull/212) | لودر جستجوی اطراف | Open | اپ راننده/UX | پیش از Merge، CI و عدم تغییر منطق جستجو و تجربه کاربر بررسی شود. |
+| [#212](https://github.com/behnamzarei20-arch/LOGIRAN/pull/212) | لودر جستجوی اطراف | Open · mergeable=false | اپ راننده/UX | Admin Preview CI روی head فعلی موفق؛ شاخه ۱۹۳ commit از main عقب و واگراست؛ ابتدا همگام‌سازی کنترل‌شده و CI مجدد. |
 | [#211](https://github.com/behnamzarei20-arch/LOGIRAN/pull/211) | آزمایشگاه مستقل حرکت آیکون | Open · Draft | آزمایشگاه | خارج از محصول اصلی بماند مگر درخواست مستقل. |
 | [#208](https://github.com/behnamzarei20-arch/LOGIRAN/pull/208) | زیرساخت احراز، چرخه بار و RPC امن | Open · Draft · mergeable=false | زیرساخت/احراز/بار | ناسازگاری Migration و مسیر upgrade، runtime role source و E2E باید رفع و بازبینی شوند؛ Merge ممنوع. |
-| [#205](https://github.com/behnamzarei20-arch/LOGIRAN/pull/205) | انتقال بازبینی خودکار PR به Groq | Open | CI | تغییر workflow؛ نتیجه واقعی runها و امنیت workflow بررسی شود. |
+| [#205](https://github.com/behnamzarei20-arch/LOGIRAN/pull/205) | انتقال بازبینی خودکار PR به Groq | Open · mergeable=false | CI | Admin Preview CI موفق؛ Gemini Review به‌علت سهمیه API شکست خورد؛ شاخه ۱۹۷ commit از main عقب و واگراست؛ همگام‌سازی و آزمون workflow لازم است. |
 | [#192](https://github.com/behnamzarei20-arch/LOGIRAN/pull/192) | تشخیص موقت Pull-to-Refresh | Open · Draft | QA موقت | پس از استخراج نتیجه نباید در محصول نهایی باقی بماند. |
 
 ## ترتیب پیشنهادی اجرا
