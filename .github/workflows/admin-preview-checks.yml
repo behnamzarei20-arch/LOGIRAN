@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, "feat/**"]
+    branches: [main, "feat/**", "fix/**"]
   workflow_dispatch:
 
 permissions:
@@ -23,6 +23,12 @@ jobs:
           node-version: 20
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check admin analytics Edge Function
+        run: deno check --node-modules-dir=none supabase/functions/admin-analytics/index.ts
       - name: TypeScript typecheck
         run: npm run typecheck
       - name: Validate offline distance location catalogue

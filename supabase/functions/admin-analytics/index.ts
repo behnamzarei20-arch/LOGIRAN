@@ -75,19 +75,21 @@ Deno.serve(async (request: Request) => {
 
     const { data: profile, error: profileError } = await admin
       .from("profiles")
-      .select("id, role, status")
+      .select("id, status")
       .eq("id", authData.user.id)
       .maybeSingle();
 
     if (profileError) throw new HttpError(503, "ACCOUNT_CHECK_UNAVAILABLE");
-    if (!profile || profile.status !== "active" || profile.role !== "admin") {
-      throw new HttpError(403, "ADMIN_ACCOUNT_REQUIRED");
+    if (!profile || profile.status !== "active") {
+      throw new HttpError(403, "ACTIVE_ACCOUNT_REQUIRED");
     }
 
     const range = await readRange(request);
-    // The SQL read-model performs the final per-domain permission check using
-    // root_authorities/admin_memberships. Only this server-side service client
-    // can execute the public wrapper; the browser never receives its key.
+    // Authorization is derived from the server-managed root_authorities and
+    // admin_memberships tables inside the SQL read model. Do not gate this
+    // endpoint on the legacy profiles.role column: it is not an authority source.
+    // Only this server-side service client can execute the public wrapper; the
+    // browser never receives its key.
     const { data, error } = await admin.rpc("get_admin_analytics_report", {
       p_actor_user_id: authData.user.id,
       p_from: range.from,
