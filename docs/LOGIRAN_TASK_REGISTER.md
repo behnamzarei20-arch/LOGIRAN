@@ -1,6 +1,6 @@
 # دفتر مرکزی وظایف LOGIRAN
 
-- نسخه: 0.3 — بازبینی جاری PRها و اصلاح وضعیت PR #251
+- نسخه: 0.4 — به‌روزرسانی شواهد CI و وضعیت PR #263
 - تاریخ بررسی: 2026-12-28
 - وضعیت: زنده؛ این سند مرجع طبقه‌بندی و پیگیری است، نه تأیید آمادگی انتشار.
 - محدوده ایمنی: این ثبت وظایف به‌تنهایی مجوز Merge، انتشار، اجرای Migration یا تغییر Supabase Production نیست.
@@ -115,7 +115,7 @@
 
 ## فهرست PRهای باز و تاریخچه بررسی
 
-- بازبینی جاری: 2026-12-28؛ ۱۱ PR باز در GitHub.
+- بازبینی جاری: 2026-12-28؛ ۱۱ PR باز در GitHub. در PR #263، آخرین head `cd6c0fae5fe8f87cb94a29aaca7725d43236b5e5` هر دو workflow مرتبط را با موفقیت گذرانده است: Admin preview quality checks (run 1377؛ شامل Deno check، typecheck و production build) و Validate Supabase migration chain (run 25؛ شامل PostgreSQL disposable migration test و Edge Function contract tests). PR همچنان Draft و ادغام‌نشده است.
 - بازخوانی مستقل refs در همین نوبت: #208 روی main با base SHA `a97229cacb005706daa288127375e8b3d1b8bf55` و head SHA `e622d3ed2835d56fffec07ceebf8b47afe0fe697` باز و Draft است؛ #205 نیز همین base را دارد و #212 با base SHA `e8e3952a1621ebd0548be0c3ecccafd4a8c156c0` باز و غیرقابل‌ادغام گزارش شده‌اند. وضعیت mergeability فعلی #208/#205/#212 برابر false است.
 - زنجیره وابستگی پنل در refs فعلی صریح است: #215 از headِ #208 ساخته شده؛ #216 از #215؛ #217 از #216؛ #218 از #217؛ #219 از #218؛ و #220 از #219. هر شش PR باز و Draft هستند و mergeable=true گزارش‌شدن #215 تا #220 فقط به معنی نبود تعارض فوری با base شاخه‌ای خودشان است، نه آمادگی ادغام به main. این زنجیره باید به‌ترتیب و پس از تثبیت زیرساخت و اجرای CI روی base نهایی بررسی شود.
 - #211 روی base قدیمی `8e0c89ec62e4adcf7860eda1c851bc449ecff8d6` قرار دارد و آزمایشگاه مستقل است؛ #192 نیز با base قدیمی `3f688a303d45c5028908d314237d5da56fdd32e5` باز و mergeable=false است. این دو PR نباید بدون بازبینی مستقل وارد محصول شوند.
@@ -138,7 +138,7 @@
 | [#212](https://github.com/behnamzarei20-arch/LOGIRAN/pull/212) | لودر جستجوی اطراف | Open · mergeable=false | اپ راننده/UX | Admin Preview CI روی head فعلی موفق؛ شاخه ۱۹۳ commit از main عقب و واگراست؛ ابتدا همگام‌سازی کنترل‌شده و CI مجدد. |
 | [#211](https://github.com/behnamzarei20-arch/LOGIRAN/pull/211) | آزمایشگاه مستقل حرکت آیکون | Open · Draft | آزمایشگاه | خارج از محصول اصلی بماند مگر درخواست مستقل. |
 | [#208](https://github.com/behnamzarei20-arch/LOGIRAN/pull/208) | زیرساخت احراز، چرخه بار و RPC امن | Open · Draft · mergeable=false | زیرساخت/احراز/بار | ناسازگاری Migration و مسیر upgrade، runtime role source و E2E باید رفع و بازبینی شوند؛ Merge ممنوع. |
-| [#263](https://github.com/behnamzarei20-arch/LOGIRAN/pull/263) | حذف role قدیمی از مجوز Analytics ادمین | Open · Draft · mergeability pending | اصلاح محدود INF-02 | query فقط وضعیت فعال حساب را بررسی می‌کند؛ مجوز هر حوزه در SQL از root_authorities/admin_memberships کنترل می‌شود. مقایسه شاخه با main بدون عقب‌ماندگی است؛ GitHub پس از آخرین push مقدار mergeable=false برگردانده و CI هنوز run/status ثبت نکرده؛ Merge انجام نشود. |
+| [#263](https://github.com/behnamzarei20-arch/LOGIRAN/pull/263) | حذف role قدیمی از مجوز Analytics ادمین | Open · Draft · mergeable=true · CI سبز | اصلاح محدود INF-02 | head `cd6c0fa` پنج کامیت جلو و بدون عقب‌ماندگی از main؛ Admin preview quality checks و Validate Supabase migration chain هر دو موفق؛ Deno check، TypeScript، build، PostgreSQL migration chain و Edge Function contract tests موفق. PR همچنان Draft است؛ بازبینی نهایی و تعیین تکلیف INF-01/runtime و E2E پیش از هر Merge لازم است. |
 | [#205](https://github.com/behnamzarei20-arch/LOGIRAN/pull/205) | انتقال بازبینی خودکار PR به Groq | Open · mergeable=false | CI | Admin Preview CI موفق؛ Gemini Review به‌علت سهمیه API شکست خورد؛ شاخه ۱۹۷ commit از main عقب و واگراست؛ همگام‌سازی و آزمون workflow لازم است. |
 | [#192](https://github.com/behnamzarei20-arch/LOGIRAN/pull/192) | تشخیص موقت Pull-to-Refresh | Open · Draft · mergeable=false | QA موقت | ۳ کامیت اختصاصی و ۲۲۳ کامیت عقب از main؛ پس از استخراج نتیجه نباید در محصول نهایی باقی بماند. |
 
