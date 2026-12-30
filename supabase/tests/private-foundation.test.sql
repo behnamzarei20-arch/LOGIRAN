@@ -317,6 +317,25 @@ BEGIN
     RAISE EXCEPTION 'identical event retry was not idempotent';
   END IF;
 
+  -- A multi-role account with a driver compatibility mirror must still be
+  -- authorized for shipper operations by its active shipper membership.
+  v_result := public.execute_cargo_operation(
+    v_driver, 'create_cargo', 'rpc-multi-role-cargo', repeat('1',64),
+    jsonb_build_object(
+      'title','Multi-role RPC cargo',
+      'origin_city_key',v_origin,
+      'destination_city_key',v_destination,
+      'cargo_type','general',
+      'loading_type','manual',
+      'pickup_date',current_date::text,
+      'weight_kg',500,
+      'price_toman',125000
+    )
+  );
+  IF (v_result->>'entity_id') IS NULL OR coalesce((v_result->>'duplicate')::boolean,true) THEN
+    RAISE EXCEPTION 'multi-role shipper membership was not honored by cargo RPC';
+  END IF;
+
   v_result := public.execute_cargo_operation(
     v_shipper, 'create_cargo', 'rpc-cargo-create-1', repeat('c',64),
     jsonb_build_object(
