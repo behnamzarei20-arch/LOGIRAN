@@ -89,10 +89,11 @@ export async function sha256Hex(value: string): Promise<string> {
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-export type AuthenticatedAccount = {
-  userId: string;
-  role: "driver" | "shipper";
-};
+export type AccountRole = "driver" | "shipper";
+export type AuthenticatedAccount = { userId: string; roles: AccountRole[] };
+export function accountHasRole(account: AuthenticatedAccount, role: AccountRole): boolean {
+  return account.roles.includes(role);
+}
 
 export async function authenticateAccount(request: Request): Promise<AuthenticatedAccount> {
   const authorization = request.headers.get("authorization") ?? "";
@@ -109,17 +110,25 @@ export async function authenticateAccount(request: Request): Promise<Authenticat
 
   const { data: profile, error: profileError } = await admin
     .from("profiles")
-    .select("id,role,status")
+    .select("id,status")
     .eq("id", authData.user.id)
     .maybeSingle();
 
   if (profileError) throw new HttpError(503, "ACCOUNT_CHECK_UNAVAILABLE");
   if (!profile || profile.status !== "active") throw new HttpError(403, "ACTIVE_ACCOUNT_REQUIRED");
-  if (profile.role !== "driver" && profile.role !== "shipper") {
-    throw new HttpError(403, "SUPPORTED_ACCOUNT_ROLE_REQUIRED");
-  }
 
-  return { userId: authData.user.id, role: profile.role };
+  const { data: memberships, error: membershipError } = await admin
+    .from("user_role_memberships")
+    .select("role")
+    .eq("user_id", authData.user.id)
+    .eq("status", "active");
+
+  if (membershipError) throw new HttpError(503, "ROLE_MEMBERSHIP_CHECK_UNAVAILABLE");
+  const roles = [...new Set((memberships ?? [])
+    .map((membership) => membership.role)
+    .filter((role): role is AccountRole => role === "driver" || role === "shipper"))];
+  if (roles.length === 0) throw new HttpError(403, "SUPPORTED_ACCOUNT_ROLE_REQUIRED");
+  return { userId: authData.user.id, roles };
 }
 
 export function responseForError(error: unknown): Response {

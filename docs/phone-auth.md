@@ -21,5 +21,6 @@ The source-controlled migration `20261226100400_harden_phone_auth_profile_provis
 - A shipper role is accepted only from server-managed `raw_app_meta_data`, never client-editable `raw_user_meta_data`.
 - Administrative roles are not provisioned by public signup.
 - Profile insertion is idempotent and uses the Auth user's phone field.
+- The incremental INF-01 stage B1 migration also creates the matching driver/shipper membership and append-only provisioning event atomically; active membership is the server authorization source while `profiles.role` remains a compatibility mirror.
 
 The migration is part of the repository only. It has not been applied to Supabase Production. Apply it only after a separate production review and explicit authorization. Do not set `VITE_AUTH_ENABLED=true` before that migration and SMS provider configuration are complete.

@@ -9,6 +9,11 @@ INSERT INTO auth.users (id, raw_user_meta_data, raw_app_meta_data) VALUES
   ('00000000-0000-0000-0000-000000000105', '{"role":"shipper"}'::jsonb, '{}'::jsonb)
 ON CONFLICT (id) DO NOTHING;
 
+-- A driver can independently hold an active shipper membership as well.
+INSERT INTO public.user_role_memberships (user_id, role, status)
+VALUES ('00000000-0000-0000-0000-000000000101', 'shipper', 'active')
+ON CONFLICT (user_id, role) DO NOTHING;
+
 DO $$
 BEGIN
   IF NOT EXISTS (
@@ -34,6 +39,11 @@ $$;
 
 DO $$
 BEGIN
+  IF NOT private.has_active_user_role('00000000-0000-0000-0000-000000000101', 'driver')
+    OR NOT private.has_active_user_role('00000000-0000-0000-0000-000000000101', 'shipper') THEN
+    RAISE EXCEPTION 'active multi-role account was not authorized by membership';
+  END IF;
+
   IF has_table_privilege('authenticated', 'private.geo_places', 'SELECT')
     OR has_table_privilege('anon', 'private.geo_places', 'SELECT') THEN
     RAISE EXCEPTION 'client roles must not read the private geo catalogue directly';

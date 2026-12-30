@@ -2,11 +2,22 @@
 INSERT INTO auth.users (id, raw_user_meta_data, raw_app_meta_data)
 VALUES
   ('00000000-0000-0000-0000-000000000501', '{"full_name":"Membership test driver"}'::jsonb, '{"role":"driver"}'::jsonb),
-  ('00000000-0000-0000-0000-000000000502', '{"full_name":"Membership test shipper"}'::jsonb, '{"role":"shipper"}'::jsonb)
+  ('00000000-0000-0000-0000-000000000502', '{"full_name":"Membership test shipper"}'::jsonb, '{"role":"shipper"}'::jsonb),
+  ('00000000-0000-0000-0000-000000000503', '{}'::jsonb, '{"role":"driver"}'::jsonb),
+  ('00000000-0000-0000-0000-000000000504', '{}'::jsonb, '{"role":"shipper"}'::jsonb),
+  ('00000000-0000-0000-0000-000000000505', '{}'::jsonb, '{"role":"driver"}'::jsonb)
 ON CONFLICT (id) DO NOTHING;
 
-DO $$
+DO $
 BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.user_role_memberships
+      WHERE user_id = '00000000-0000-0000-0000-000000000501' AND role = 'driver' AND status = 'active')
+    OR NOT EXISTS (SELECT 1 FROM public.user_role_membership_events
+      WHERE user_id = '00000000-0000-0000-0000-000000000501'
+        AND source = 'system' AND reason_code = 'auth_signup_provisioning') THEN
+    RAISE EXCEPTION 'Auth signup did not atomically provision membership and history';
+  END IF;
+
   IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.user_role_memberships'::regclass)
     OR NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.user_role_membership_events'::regclass) THEN
     RAISE EXCEPTION 'RLS must be enabled on both membership tables';
@@ -34,19 +45,35 @@ $$;
 
 SET ROLE service_role;
 INSERT INTO public.user_role_memberships (user_id, role, status)
-VALUES
-  ('00000000-0000-0000-0000-000000000501', 'driver', 'active'),
-  ('00000000-0000-0000-0000-000000000502', 'shipper', 'active')
+VALUES ('00000000-0000-0000-0000-000000000501', 'shipper', 'active')
 ON CONFLICT (user_id, role) DO NOTHING;
-
 INSERT INTO public.user_role_membership_events (
-  user_id, role, event_type, source, idempotency_key
-)
-VALUES
-  ('00000000-0000-0000-0000-000000000501', 'driver', 'activated', 'system', 'membership-test-driver-activated'),
-  ('00000000-0000-0000-0000-000000000502', 'shipper', 'activated', 'system', 'membership-test-shipper-activated')
-ON CONFLICT (idempotency_key) DO NOTHING;
+  user_id, role, event_type, source, reason_code, idempotency_key
+) VALUES (
+  '00000000-0000-0000-0000-000000000501', 'shipper', 'activated', 'system',
+  'test_multi_role', 'membership-test-driver-shipper'
+) ON CONFLICT (idempotency_key) DO NOTHING;
+UPDATE public.user_role_memberships SET status = 'suspended'
+WHERE user_id = '00000000-0000-0000-0000-000000000503' AND role = 'driver';
+UPDATE public.user_role_memberships SET status = 'revoked'
+WHERE user_id = '00000000-0000-0000-0000-000000000504' AND role = 'shipper';
+DELETE FROM public.user_role_memberships
+WHERE user_id = '00000000-0000-0000-0000-000000000505';
 RESET ROLE;
+
+DO $
+BEGIN
+  IF NOT private.has_active_user_role('00000000-0000-0000-0000-000000000501', 'driver')
+    OR NOT private.has_active_user_role('00000000-0000-0000-0000-000000000501', 'shipper') THEN
+    RAISE EXCEPTION 'active multiple roles were not recognized';
+  END IF;
+  IF private.has_active_user_role('00000000-0000-0000-0000-000000000503', 'driver')
+    OR private.has_active_user_role('00000000-0000-0000-0000-000000000504', 'shipper')
+    OR private.has_active_user_role('00000000-0000-0000-0000-000000000505', 'driver') THEN
+    RAISE EXCEPTION 'suspended, revoked, or missing membership granted access';
+  END IF;
+END;
+$;
 
 DO $$
 BEGIN
@@ -76,10 +103,10 @@ BEGIN
   SELECT count(*) INTO v_other_events FROM public.user_role_membership_events
   WHERE user_id = '00000000-0000-0000-0000-000000000502';
 
-  IF v_own_memberships <> 1 OR v_other_memberships <> 0 THEN
+  IF v_own_memberships <> 2 OR v_other_memberships <> 0 THEN
     RAISE EXCEPTION 'membership RLS did not restrict reads to the current user';
   END IF;
-  IF v_own_events <> 1 OR v_other_events <> 0 THEN
+  IF v_own_events <> 2 OR v_other_events <> 0 THEN
     RAISE EXCEPTION 'membership event RLS did not restrict reads to the current user';
   END IF;
 
