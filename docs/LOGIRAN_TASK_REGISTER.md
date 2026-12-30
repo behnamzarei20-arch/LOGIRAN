@@ -1,7 +1,7 @@
 # دفتر مرکزی وظایف LOGIRAN
 
-- نسخه: 0.5 — ثبت تکمیل CI و بازبینی کد امنیتی PR #263
-- تاریخ بررسی: 2026-12-28
+- نسخه: 0.6 — ثبت ممیزی INF-01 و طراحی مهاجرت نقش‌ها
+- تاریخ بررسی: 2026-12-30
 - وضعیت: زنده؛ این سند مرجع طبقه‌بندی و پیگیری است، نه تأیید آمادگی انتشار.
 - محدوده ایمنی: این ثبت وظایف به‌تنهایی مجوز Merge، انتشار، اجرای Migration یا تغییر Supabase Production نیست.
 
@@ -133,6 +133,9 @@
 
 - در 2026-12-30 سند پیشنهادی `docs/INF-01_ROLE_MIGRATION_DESIGN.md` افزوده شد. سند فقط معماری و ماتریس پذیرش را تثبیت می‌کند؛ Migration، کد احراز، RLS یا Supabase Production را تغییر نمی‌دهد. تا بازبینی سند و پیاده‌سازی تست upgrade، INF-01 همچنان ناقص و P0 است.
 
+
+- PR #264 در 2026-12-30 با squash merge commit `5ff021d944acbfb0d8a0f81d30a8430adbf1af33` ادغام شد؛ فقط دفتر مرکزی وظایف برای ثبت وضعیت تازه PRها و ممیزی Migration به‌روزرسانی شد. PR #265 نیز در 2026-12-30 با squash merge commit `8ba054074ba8bd820a4abeed442da6bdb6270615` ادغام شد؛ سند طراحی `docs/INF-01_ROLE_MIGRATION_DESIGN.md` و ارجاع آن در دفتر وظایف اضافه شد. هر دو PR مستنداتی بودند؛ هیچ کد اجرایی یا Migration SQL تغییر نکرد و هیچ Supabase Production لمس نشد.
+
 | PR | موضوع | وضعیت GitHub در بازبینی جاری | حوزه | یادداشت تصمیم |
 |---|---|---|---|---|
 | [#220](https://github.com/behnamzarei20-arch/LOGIRAN/pull/220) | پوسته جامع پنل ادمین کل | Open · Draft | پنل/معماری | base شاخه پیش‌نمایش است؛ وابستگی‌ها، مجوزها و سازگاری با تصمیم‌های داشبورد باید بررسی شوند. |
@@ -144,6 +147,8 @@
 | [#212](https://github.com/behnamzarei20-arch/LOGIRAN/pull/212) | لودر جستجوی اطراف | Open · mergeable=false | اپ راننده/UX | مقایسه 2026-12-30: ۳ کامیت جلو و ۲۰۲ کامیت عقب از main؛ واگرا. ابتدا همگام‌سازی کنترل‌شده و CI مجدد. |
 | [#211](https://github.com/behnamzarei20-arch/LOGIRAN/pull/211) | آزمایشگاه مستقل حرکت آیکون | Open · Draft | آزمایشگاه | مقایسه 2026-12-30: ۱۸۶ کامیت جلو و ۲۰۶ کامیت عقب؛ diverged و وابسته به base قدیمی؛ فقط آزمایشگاه بماند. |
 | [#208](https://github.com/behnamzarei20-arch/LOGIRAN/pull/208) | زیرساخت احراز، چرخه بار و RPC امن | Open · Draft · mergeable=false · diverged | زیرساخت/احراز/بار | مقایسه 2026-12-30: ۱۶۵ کامیت جلو و ۲۰۶ کامیت عقب از main؛ وابستگی‌های `profiles.role` در Migrationهای 1000/1002/1004، helperها و RLS قدیمی و `runtime.ts` هنوز مانع‌اند. Migration افزایشی، اصلاح مصرف‌کنندگان، تست fresh-install/upgrade و E2E لازم است؛ Merge ممنوع. |
+| [#265](https://github.com/behnamzarei20-arch/LOGIRAN/pull/265) | طراحی مهاجرت افزایشی نقش‌ها (INF-01) | Closed · Merged · squash `8ba0540` | مستندات معماری | سند طراحی و ماتریس پذیرش اضافه شد؛ هیچ Migration یا کد اجرایی تغییر نکرد. |
+| [#264](https://github.com/behnamzarei20-arch/LOGIRAN/pull/264) | تازه‌سازی ممیزی Migration و PRها | Closed · Merged · squash `5ff021d` | دفتر وظایف | ممیزی 2026-12-30، وضعیت ۱۱ PR و خلأ تست upgrade ثبت شد. |
 | [#263](https://github.com/behnamzarei20-arch/LOGIRAN/pull/263) | حذف role قدیمی از مجوز Analytics ادمین | Closed · Merged · squash `0b0095b` | اصلاح محدود INF-02 | ادغام در 2026-12-28 پس از CI سبز روی head نهایی؛ تست SQL مجوزها و Migration chain روی PostgreSQL موقت موفق؛ پس از ادغام نیز Admin Preview run 1396 و Migration chain run 35 سبز شدند. GitHub Pages run 1352 cancelled شد و انتشار وب تأیید نشده است. ساخت APK run 1169 در زمان ثبت در حال اجرا بود. فقط Analytics Edge Function و تست‌ها/CI/دفتر وظایف تغییر کردند. ورود Demo، `runtime.ts` و سایر مسیرهای احراز همچنان وظایف جداگانه‌اند. هیچ Supabase Production تغییری نکرد. |
 | [#205](https://github.com/behnamzarei20-arch/LOGIRAN/pull/205) | انتقال بازبینی خودکار PR به Groq | Open · mergeable=false | CI | مقایسه 2026-12-30: ۲ کامیت جلو و ۲۰۶ کامیت عقب از main؛ واگرا. همگام‌سازی و آزمون workflow لازم است. |
 | [#192](https://github.com/behnamzarei20-arch/LOGIRAN/pull/192) | تشخیص موقت Pull-to-Refresh | Open · Draft · mergeable=false | QA موقت | مقایسه 2026-12-30: ۳ کامیت جلو و ۲۳۰ کامیت عقب؛ diverged. پس از استخراج نتیجه نباید در محصول نهایی باقی بماند. |
