@@ -1,6 +1,6 @@
 # دفتر مرکزی وظایف LOGIRAN
 
-- نسخه: 0.7 — ثبت PRهای مستنداتی و تازه‌سازی واگرایی شاخه‌ها
+- نسخه: 0.8 — ثبت نهایی PR ممیزی و تأیید دفتر مرکزی
 - تاریخ بررسی: 2026-12-30
 - وضعیت: زنده؛ این سند مرجع طبقه‌بندی و پیگیری است، نه تأیید آمادگی انتشار.
 - محدوده ایمنی: این ثبت وظایف به‌تنهایی مجوز Merge، انتشار، اجرای Migration یا تغییر Supabase Production نیست.
@@ -139,6 +139,9 @@
 
 - PR #266 در 2026-12-30 با squash merge commit `749b5b0fba7ebe6ce6d1866b5b76b1dea30c6b5d` ادغام شد؛ نسخه دفتر به 0.7 ارتقا یافت و SHAهای merge مربوط به #264/#265 ثبت شدند. مقایسه مستقیم همه ۱۱ PR باز با main جدید دوباره انجام شد؛ تمام شاخه‌های #192، #205، #208، #211، #212 و زنجیره #215 تا #220 همچنان diverged هستند. هیچ PR عملیاتی در این مرحله ادغام نشد.
 
+
+- PR #267 در 2026-12-30 با squash merge commit `6b53cbfb5462fec0508bbc52446c1c162ec10d6e` ادغام شد؛ آخرین ممیزی مستقیم ۱۱ PR باز نسبت به main در دفتر نسخه 0.7 ثبت و پس از Merge دوباره از main خوانده شد. این PR فقط دفتر وظایف را تغییر داد و هیچ کد اجرایی یا Migration SQL تغییر نکرد.
+
 | PR | موضوع | وضعیت GitHub در بازبینی جاری | حوزه | یادداشت تصمیم |
 |---|---|---|---|---|
 | [#220](https://github.com/behnamzarei20-arch/LOGIRAN/pull/220) | پوسته جامع پنل ادمین کل | Open · Draft | پنل/معماری | base شاخه پیش‌نمایش است؛ وابستگی‌ها، مجوزها و سازگاری با تصمیم‌های داشبورد باید بررسی شوند. |
@@ -150,6 +153,7 @@
 | [#212](https://github.com/behnamzarei20-arch/LOGIRAN/pull/212) | لودر جستجوی اطراف | Open · mergeable=false | اپ راننده/UX | مقایسه 2026-12-30: ۳ کامیت جلو و ۲۰۵ کامیت عقب از main؛ واگرا. ابتدا همگام‌سازی کنترل‌شده و CI مجدد. |
 | [#211](https://github.com/behnamzarei20-arch/LOGIRAN/pull/211) | آزمایشگاه مستقل حرکت آیکون | Open · Draft | آزمایشگاه | مقایسه 2026-12-30: ۱۸۶ کامیت جلو و ۲۰۹ کامیت عقب؛ diverged و وابسته به base قدیمی؛ فقط آزمایشگاه بماند. |
 | [#208](https://github.com/behnamzarei20-arch/LOGIRAN/pull/208) | زیرساخت احراز، چرخه بار و RPC امن | Open · Draft · mergeable=false · diverged | زیرساخت/احراز/بار | مقایسه 2026-12-30: ۱۶۵ کامیت جلو و ۲۰۹ کامیت عقب از main؛ وابستگی‌های `profiles.role` در Migrationهای 1000/1002/1004، helperها و RLS قدیمی و `runtime.ts` هنوز مانع‌اند. Migration افزایشی، اصلاح مصرف‌کنندگان، تست fresh-install/upgrade و E2E لازم است؛ Merge ممنوع. |
+| [#267](https://github.com/behnamzarei20-arch/LOGIRAN/pull/267) | نهایی‌سازی دفتر ممیزی INF-01 | Closed · Merged · squash `6b53cbf` | دفتر وظایف | ثبت آخرین ممیزی ۱۱ PR باز و نسخه 0.7. |
 | [#266](https://github.com/behnamzarei20-arch/LOGIRAN/pull/266) | ثبت نهایی ممیزی INF-01 | Closed · Merged · squash `749b5b0` | دفتر وظایف | نسخه 0.7 و وضعیت تازه واگرایی همه PRهای باز ثبت شد. |
 | [#265](https://github.com/behnamzarei20-arch/LOGIRAN/pull/265) | طراحی مهاجرت افزایشی نقش‌ها (INF-01) | Closed · Merged · squash `8ba0540` | مستندات معماری | سند طراحی و ماتریس پذیرش اضافه شد؛ هیچ Migration یا کد اجرایی تغییر نکرد. |
 | [#264](https://github.com/behnamzarei20-arch/LOGIRAN/pull/264) | تازه‌سازی ممیزی Migration و PRها | Closed · Merged · squash `5ff021d` | دفتر وظایف | ممیزی 2026-12-30، وضعیت ۱۱ PR و خلأ تست upgrade ثبت شد. |
