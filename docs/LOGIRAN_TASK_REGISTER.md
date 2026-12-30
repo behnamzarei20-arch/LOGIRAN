@@ -675,7 +675,7 @@
 
 **تطبیق مالک SECURITY DEFINER و RLS:**
 - نقش `logiran_owner` در Production فاقد LOGIN، SUPERUSER، BYPASSRLS، CREATEROLE و CREATEDB است؛ پس نباید آن را با نقش superuser یا service_role یکی دانست.
-- با این حال این نقش روی جداول عملیاتی بررسی‌شده مجوزهای کامل DML/DDL-table-level متعارف از جمله SELECT/INSERT/UPDATE/DELETE دارد و policyهای `logiran_owner_access` برای چند جدول `FOR ALL USING (true) WITH CHECK (true)` هستند. در نتیجه، برای توابع SECURITY DEFINER متعلق به این role، guardهای داخل بدنه تابع مرز اصلی مجوزدهی هستند؛ RLS به‌تنهایی محدودکننده actor نیست. این نکته دلیل بررسی دقیق هر بدنه است، نه اثبات دورزدن مجوز از سوی کاربر عادی.
+- با این حال این نقش روی جداول عملیاتی بررسی‌شده مجوزهای کامل table-level از جمله SELECT/INSERT/UPDATE/DELETE/TRUNCATE/TRIGGER/REFERENCES دارد و policyهای `logiran_owner_access` برای چند جدول `FOR ALL USING (true) WITH CHECK (true)` هستند. در نتیجه، برای توابع SECURITY DEFINER متعلق به این role، guardهای داخل بدنه تابع مرز اصلی مجوزدهی هستند؛ RLS به‌تنهایی محدودکننده actor نیست. این نکته دلیل بررسی دقیق هر بدنه است، نه اثبات دورزدن مجوز از سوی کاربر عادی.
 - ۱۳ تابع عمومی SECURITY DEFINER بررسی‌شده برای authenticated قابل اجرا و برای anon غیرقابل اجرا هستند و `search_path` خالی دارند. هشدار Advisor به‌تنهایی exploit نیست؛ EXECUTE عمومی/ناشناس در این snapshot مشاهده نشد.
 
 **مغایرت Production با معماری main:**
