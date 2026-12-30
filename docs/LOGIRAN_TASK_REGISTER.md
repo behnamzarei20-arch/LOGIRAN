@@ -212,3 +212,5 @@
 - PR #272 در 2026-12-30 به‌عنوان PR تکراری بدون Merge بسته و با PR #273 جایگزین شد؛ تنها مرجع فعال پیگیری مرحله B2c، PR #273 است.
 
 - CI نهایی PR #273 روی head `f5c3ab68df66714277b27b437f34149d6b97236d` در 2026-12-30 سبز شد: Admin preview quality checks run 1485، Driver PWA build check run 16 و isolated admin preview validation run 62 همگی موفق‌اند. بررسی TypeScript، ESLint، production build با Demo غیرفعال و کنترل نبود credentialهای Demo موفق است. آخرین تغییر پس از اجرای این workflowها فقط ثبت وضعیت در همین دفتر وظایف است؛ هیچ فایل اجرایی پس از CI تغییر نکرده است.
+
+- پس از ثبت نتیجه CI، دفتر وظایف در commit `722c8f3cb4a32e2e5a9f6f598006114763cd9bb9` اصلاح شد؛ مقایسه با commit آزمایش‌شده `f5c3ab68df66714277b27b437f34149d6b97236d` نشان می‌دهد تنها فایل تغییرکرده `docs/LOGIRAN_TASK_REGISTER.md` است. PR #273 با main در SHA `50c31f7bd42ed0543a3744d152e857be5b293f3d` قابل ادغام گزارش شده، اما به‌دلیل تکمیل‌نشدن ثبت بار و onboarding نقش shipper همچنان Draft و غیرقابل‌ادغام نگه داشته می‌شود.
