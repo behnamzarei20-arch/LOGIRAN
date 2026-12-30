@@ -217,34 +217,6 @@ export default function OwnerApp(){
   const go=(next:typeof page)=>{setPage(next);window.scrollTo({top:0,behavior:'smooth'})};
   const back=()=>go('home');
   const publish=async()=>{
-    if(publishing)return;
-    if(!phone.trim()||!/^09\d{9}$/.test(phone.trim())){setNotice('شماره تماس معتبر وارد کنید.');return}
-    if(!from.trim()||!to.trim()||!goods.trim()||!weight||(!freeWeight&&Number(weight)<=0)||!price||Number(price)<=0){setNotice('مبدأ، مقصد، کالا، وزن و کرایه را کامل کنید.');return}
-    if(!fromLocationId||!toLocationId){setNotice('مبدأ و مقصد را از فهرست شهرهای بانک مسافت انتخاب کنید.');return}
-    if(fromLocationId===toLocationId){setNotice('شهر مبدأ و مقصد باید متفاوت باشند.');return}
-    const originPlace=getCanonicalGeoPlace(fromLocationId);
-    const destinationPlace=getCanonicalGeoPlace(toLocationId);
-    if(!originPlace||!destinationPlace||
-      originPlace.cityName!==from||destinationPlace.cityName!==to){
-      setNotice('شناسه مبدأ یا مقصد با فهرست شهرهای معتبر هماهنگ نیست.');
-      return;
-    }
-    setPublishing(true);
-    let routeDistance=0;
-    try {
-      routeDistance=await getRoadDistanceKm(fromLocationId,toLocationId);
-    } catch {
-      setPublishing(false);
-      setNotice('ثبت اعلام بار انجام نشد. لطفاً دوباره تلاش کنید.');
-      return;
-    }
-    if(!Number.isFinite(routeDistance)||routeDistance<0){
-      setPublishing(false);
-      setNotice('برای این مسیر مسافت معتبر پیدا نشد؛ بار ثبت نشد.');
-      return;
-    }
-    setPublishing(false);
-    // Keep the form intact until the server schema can persist every field it collects.
     setNotice('ثبت آنلاین اعلام بار تا تکمیل قرارداد امن داده‌ها موقتاً غیرفعال است. اطلاعات فرم ثبت نشد.');
   };
   const cancelCargo=async(id:string)=>{
