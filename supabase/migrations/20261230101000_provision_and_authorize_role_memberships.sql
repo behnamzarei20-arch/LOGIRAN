@@ -68,7 +68,7 @@ ALTER TABLE private.analytics_events
 
 -- This is the only RPC exposed to user-facing Edge Functions for low-risk app events.
 -- The Edge Function authenticates the JWT; this function derives role from profiles
--- and revalidates the event contract before writing.
+-- and revalidates the event contract against active role memberships before writing.
 CREATE OR REPLACE FUNCTION public.record_client_event(
   p_actor_user_id uuid,
   p_event_name text,
@@ -106,7 +106,11 @@ BEGIN
   END IF;
 
   IF p_event_name = 'driver.search_executed' THEN
-    IF NOT private.has_active_user_role(p_actor_user_id, 'driver') THEN
+    IF NOT private.has_active_user_role(p_actor_user_id, 'driver')
+      OR NOT EXISTS (
+        SELECT 1 FROM public.profiles AS profile
+        WHERE profile.id = p_actor_user_id AND profile.status = 'active'
+      ) THEN
       RAISE EXCEPTION 'ACTIVE_ACCOUNT_REQUIRED' USING ERRCODE = 'P0001';
     END IF;
     v_role := 'driver';
