@@ -339,3 +339,55 @@
 - SEC-01B/01C/01D و SEC-02A: طراحی اصلاحات باید با فایل‌ها/توابع دقیق، اثرات جانبی و تست‌های مثبت/منفی آماده و پیش از هر تغییر اجرایی برای تأیید صریح ارائه شود.
 
 **نتیجه ایمنی:** این ثبت فقط مستندات ممیزی را به‌روز می‌کند. در این فعالیت هیچ تغییر Production، Migration، Edge deploy، Storage mutation یا تغییر کد اجرایی انجام نشده است. موارد فوق یافته‌های read-only هستند و تا زمان پیاده‌سازی و اجرای تست‌های قابل‌اثبات، هیچ‌یک به‌عنوان اصلاح‌شده یا تأیید امنیت نهایی تلقی نمی‌شوند.
+
+
+## مرحله تطبیق خواندنی Migration و schema زنده — 2026-12-30
+
+**دامنه:** ادامه مرحله قبل فقط با خواندن GitHub main و queryهای SELECT/catalog در Supabase Production انجام شد. هیچ DDL/DML، Migration، deploy، تغییر Storage، تغییر کد اجرایی یا تنظیمات پروژه انجام نشد.
+
+### ۱. زنجیره Migration
+- فهرست main شامل ۱۱ فایل Migration است:
+  - `20260907222648_create_brah_core_schema.sql`
+  - `20261016090000_manual_identity_verification_mvp.sql`
+  - `20261226100000_create_private_analytics_foundation.sql`
+  - `20261226100100_create_private_operations_foundation.sql`
+  - `20261226100200_server_write_boundary.sql`
+  - `20261226100300_seed_private_geo_places.sql`
+  - `20261226100400_harden_phone_auth_profile_provisioning.sql`
+  - `20261226100500_create_admin_analytics_read_model.sql`
+  - `20261230100000_create_user_role_memberships.sql`
+  - `20261230101000_provision_and_authorize_role_memberships.sql`
+  - `20261230102000_membership_authorize_subscription_purchase.sql`
+- `supabase_migrations.schema_migrations` در Production ده رکورد دارد. دو نام نخست با دو Migration پایه main تطبیق اسمی دارند؛ هشت نام دیگر عبارت‌اند از `20261217110000_logiran_public_schema_privilege_hardening`، `20261217111000_logiran_trigger_function_execute_hardening`، `logiran_identity_secret_and_access_audit`، `logiran_hide_legacy_national_id_columns`، `logiran_identity_access_audit_policy`، `logiran_notifications_user_access`، `logiran_mark_notification_read_acl` و `logiran_mark_notification_read_acl_owner`. جست‌وجوی GitHub main برای این نام‌ها فایل/نتیجه‌ای برنگرداند.
+- نسخه‌های ثبت‌شده در جدول Production برای این رکوردها با timestampهای `2026121707...` ذخیره شده‌اند؛ این‌ها با timestampهای filenameهای main یکسان نیستند. صرف تطبیق نام دو Migration پایه، ترتیب یا محتوای کامل اجرا را اثبات نمی‌کند.
+- نتیجه: Production دارای migration lineage متفاوت/بازسازی‌شده نسبت به زنجیره فعلی main است. تا بازیابی محتوای دقیق هشت Migration سفارشی یا اثبات معادل بودن اثرشان، اجرای زنجیره main روی Production ایمن و مجاز نیست.
+
+### ۲. اختلاف ساختاری قابل اثبات
+- inventory تمام schemaهای غیرسیستمی Production، schema با نام `private` را نشان نداد. schemaهای برنامه‌ای موجود شامل `public`، `auth`، `storage`، `realtime`، `extensions`، `supabase_migrations` و `vault` بودند.
+- در main، Migrationهای `20261226100000` و `20261226100100` صراحتاً schema خصوصی `private`، جدول‌های analytics/idempotency/geo/subscription و مدل ادمین شامل `private.admin_memberships` و `private.root_authorities` را ایجاد می‌کنند. نبود schema خصوصی در Production یعنی این دسته از اشیای source-controlled در schema زنده موجود نیستند؛ این اختلاف باید پیش از هر اجرای Migration به‌صورت مستقل reconcile شود.
+- در main، Migration `20261226100200` و `20261230101000` مرز نوشتن سرور و توابع `public.execute_cargo_operation` و `public.record_client_event` را تعریف می‌کنند؛ هر دو تابع در Production inventory نشدند.
+- در مقابل، Production جدول‌های `public.user_role_memberships` و `public.user_role_membership_events` و چند جدول عملیاتی مانند `idempotency_records`، `driver_profiles`، `shipper_profiles` و `vehicle_verification_events` را دارد. وجود این اشیا به‌تنهایی برابری schema یا اجرای Migrationهای main را ثابت نمی‌کند.
+- جدول `public.identity_verification_access_events` نیز در Production موجود است، درحالی‌که تعریف/تاریخچه دقیق آن در زنجیره جاری main از روی نام Migrationهای موجود قابل ردیابی نشد؛ این مورد به lineage سفارشی مربوط است و باید منبع ایجاد آن پیدا شود.
+
+### ۳. اختلاف مجوز ادمین و توابع عملیاتی
+- Production تابع‌های `public.has_active_role(text)` و `public.is_admin()` را دارد؛ `is_admin()` به `has_active_role('admin')` متکی است. توابع `review_identity_verification`، `review_vehicle` و شاخه مدیریتی `transition_shipment` نیز از عضویت عمومی `user_role_memberships` با role برابر `admin` استفاده می‌کنند.
+- این رفتار با مدل جاری main که اختیار ادمین را در `private.root_authorities` و `private.admin_memberships` نگه می‌دارد هم‌راستا نیست. این اختلاف در مسیرهای تصمیم‌گیری ادمین، P0 است و قبل از فعال‌سازی مسیرهای مدیریتی باید با مدل واحد و تست نقش root/ادمین محدود حل شود.
+- inventory توابع Production شامل ۱۶ تابع SECURITY DEFINER در public در محدوده بررسی‌شده بود؛ ۱۳ مورد در ACL به `authenticated` EXECUTE دارند و سه مورد بررسی‌شده فقط برای مالک/سرویس محدود بودند. فهرست و بدنه توابع باید موردبه‌مورد با source و call-site تطبیق داده شود؛ شمارش advisor به‌تنهایی معیار امنیت نیست.
+- تابع `review_identity_verification` در Production، یادداشت بازبین را در همان ردیف submission می‌نویسد؛ در عین حال authenticated برای SELECT همه ستون‌های همان ردیفِ مجاز تحت RLS دسترسی دارد. جداسازی ستونی/نمای خواندن کاربر همچنان P0 است.
+- مجوز ستون‌های `profiles` در Production نشان داد authenticated می‌تواند `full_name`، `avatar_url` و `city` را UPDATE کند، اما `status` را نمی‌تواند. در main مسیر مستقیم شناخته‌شده فقط `avatar_url` است؛ قبل از حذف مجوزهای دیگر باید همه مصرف‌کننده‌ها و UI بررسی شوند.
+
+### ۴. قاعده انتخاب خودرو و snapshot پیشنهاد
+- تابع Production به نام `create_offer` خودرو را از بین خودروهای `status='active'` با `ORDER BY created_at ASC LIMIT 1` انتخاب می‌کند؛ بنابراین قدیمی‌ترین خودروی فعال انتخاب می‌شود، نه خودرویی که راننده به‌عنوان خودروی فعال فعلی انتخاب کرده باشد.
+- `offers.vehicle_id` در Production اجباری (NOT NULL) است و تابع آن را هنگام ساخت پیشنهاد پر می‌کند؛ این الزام، به‌تنهایی قاعده «یک خودروی فعال انتخاب‌شده توسط راننده» را پیاده نمی‌کند.
+- تابع `review_vehicle` وضعیت تأیید/فعال بودن را تغییر می‌دهد، اما تابع مستقلی برای انتخاب خودروی فعال توسط راننده در inventory دیده نشد. وضعیت تأیید خودرو باید از انتخاب خودروی فعال جدا شود؛ پیشنهاد باید snapshot خودروی انتخاب‌شده در همان لحظه را نگه دارد.
+- هر تغییر باید هم‌زمان قرارداد RPC، مدل داده، قیود یکتا/هم‌زمانی، فرم پیشنهاد بدون انتخابگر خودرو و آزمون رقابت دو درخواست را پوشش دهد.
+
+### ۵. ترتیب ادامه و معیار توقف
+1. بازیابی/تعیین منشأ هشت Migration سفارشی Production؛ اگر فایل‌های دقیق در مخزن یا تاریخچه قابل دسترسی نباشند، lineage «نامشخص» باقی می‌ماند و نباید حدس زده شود.
+2. تهیه ماتریس شیءبه‌شیء main در برابر Production: schema/table/column/constraint/index/function/trigger/policy/grant/edge function/storage bucket؛ هر مورد با یکی از وضعیت‌های exact match، equivalent-but-different، production-only، main-only یا unknown.
+3. طراحی مسیر reconcile غیر Production روی PostgreSQL موقت رایگان و اجرای fresh-install/upgrade tests؛ این مرحله نباید به Supabase Preview پولی وابسته باشد.
+4. پس از اثبات مسیر upgrade، ارائه طرح دقیق فایل‌ها، اثرات جانبی و rollback برای تأیید جداگانه؛ تا آن زمان هیچ فایل اجرایی یا Production تغییر نکند.
+
+**تصحیح دقت ثبت قبلی:** inventory تازه، وجود جدول `public.identity_verification_access_events` در Production را نشان داد؛ بنابراین گزاره قبلی «جدول audit در schema قابل مشاهده نیست» باید محدود به عدم ردیابی منبع ایجاد آن در Migrationهای فعلی main تفسیر شود، نه عدم وجود جدول در Production. همچنین `storage` schema و جدول‌های آن موجودند؛ یافته قبلی صرفاً خالی‌بودن bucketها/سیاست‌های بررسی‌شده در query آن زمان را توصیف می‌کند، نه نبود schema یا جدول‌های Storage.
+
+**نتیجه ایمنی:** این مرحله فقط read-only بود. هیچ تغییر Production، Migration، deploy، Storage mutation یا تغییر کد اجرایی انجام نشد. این یافته‌ها مبنای طراحی و تطبیق بعدی‌اند، نه مجوز اجرای اصلاحات.
