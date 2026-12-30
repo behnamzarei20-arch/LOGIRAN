@@ -670,7 +670,7 @@
 - بدنه زنده `public.review_identity_verification` و `public.review_vehicle` هر دو برای actor، وجود عضویت `role='admin' AND status='active'` در همین جدول و پروفایل فعال را الزامی می‌کنند.
 - `public.is_admin()` فقط `public.has_active_role('admin')` را صدا می‌زند؛ تابع دوم نیز همان `user_role_memberships` را با پروفایل فعال بررسی می‌کند. شاخه ادمین در `public.transition_shipment` نیز به `public.is_admin()` متکی است.
 - بنابراین در snapshot فعلی، هیچ هویت کاربری با مدل مجوز موجود نمی‌تواند از مسیر این توابع به‌عنوان admin شناخته شود؛ بررسی مدارک از RPCهای قدیمی و override ادمین در انتقال/لغو حمل در این مدل غیرقابل‌دسترسی است. این نتیجه درباره همین مسیرهای RPC است و به‌تنهایی وضعیت هر رابط یا مسیر عملیاتی دیگر را اثبات نمی‌کند.
-- نقش `authenticated` روی `user_role_memberships` فقط SELECT دارد؛ INSERT/UPDATE/DELETE مستقیم ندارد. بدنه `request_role_membership` نیز فقط self-service برای `driver` و `shipper` را می‌پذیرد، نه admin.
+- نقش `authenticated` روی `user_role_memberships` فقط SELECT دارد؛ INSERT/UPDATE/DELETE مستقیم ندارد. بدنه `request_role_membership` نیز فقط self-service برای `driver` و `shipper` را می‌پذیرد، نه admin. تابع `bootstrap_admin(uuid)` تنها مسیر مشاهده‌شده برای ایجاد عضویت عمومی admin است و اجرای آن به JWT با نقش `service_role` محدود شده؛ تابع فقط برای پروفایل فعال عضویت می‌سازد. چون شمارش جدول صفر است، در snapshot بررسی‌شده این bootstrap هنوز عضویتی ایجاد نکرده است.
 - تابع `logiran_request_uid()` از `auth.uid()` و تابع `logiran_request_jwt()` از `auth.jwt()` استفاده می‌کنند؛ منبع actor در این دو helper از ورودی آزاد کلاینت گرفته نمی‌شود.
 
 **تطبیق مالک SECURITY DEFINER و RLS:**
