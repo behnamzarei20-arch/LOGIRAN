@@ -430,3 +430,28 @@
 - پیش از هر ویرایش کد، Migration، CI یا deploy، طرح دقیق فایل‌ها، اثرات جانبی، تست و rollback جداگانه برای تأیید صریح کاربر ارائه شود. Supabase Production بدون درخواست صریح کاربر تغییر نکند.
 
 **نتیجه ایمنی:** این مرحله صرفاً خواندن و ثبت شواهد بود. هیچ تغییر Production، کد اجرایی، Migration، deploy یا هزینه‌ای انجام نشد.
+
+
+## تطبیق دقیق‌تر قیود و ناسازگاری Membership/Provisioning — 2026-12-30
+
+### ناسازگاری ساختاری P0 در جدول‌های همنام Membership
+- Migration فعلی main در `20261230100000_create_user_role_memberships.sql`، جدول `public.user_role_memberships` را با کلید اصلی مرکب `(user_id, role)`، نقش‌های مجاز فقط `driver/shipper` و ستون‌های `granted_at` و `updated_at` تعریف می‌کند.
+- جدول Production با همین نام ساختار متفاوت دارد: ستون `id` و کلید اصلی `id`، قید یکتای جداگانه روی `(user_id, role)`، نقش‌های مجاز `driver/shipper/admin`، ستون `granted_by` و `created_at`؛ ستون‌های `granted_at` و `updated_at` در آن موجود نیستند. رفتار FK نیز متفاوت است: در main حذف کاربر CASCADE و برای granted_by در source، SET NULL تعریف شده؛ Production برای FKهای بررسی‌شده RESTRICT دارد.
+- جدول Production با نام `public.user_role_membership_events` نیز با main برابر نیست. main از `event_type`, `actor_user_id`, `source`, `reason_code`, `idempotency_key`, `occurred_at` استفاده می‌کند؛ Production از `membership_id`, `action`, `actor_id` و FK به شناسه membership استفاده می‌کند. قید role در Production شامل `admin` است، اما main فقط `driver/shipper` را مجاز می‌داند.
+- تابع provisioning در Migration `20261230101000_provision_and_authorize_role_memberships.sql` صراحتاً `granted_at` را درج می‌کند و در جدول events ستون‌های `event_type/source/reason_code/idempotency_key/occurred_at` را می‌نویسد. بنابراین این تابع با ساختار زنده Production سازگار نیست؛ چون جدول‌ها از قبل وجود دارند، `CREATE TABLE IF NOT EXISTS` آن‌ها را به ساختار main تبدیل نمی‌کند. اجرای مستقیم زنجیره main روی Production می‌تواند مسیر provisioning ثبت‌نام را با خطای ستون ناموجود متوقف کند. این یک خطر ناسازگاری اثبات‌شده در صورت اعمال Migration است؛ به‌معنی اثبات خرابی trigger فعلی Production نیست.
+- نتیجه تطبیق: این دو جدول باید `equivalent-but-different / production lineage unknown` طبقه‌بندی شوند، نه `exact match`. تا طراحی Migration سازگار و تست upgrade روی snapshot معتبر انجام نشده، اجرای Migrationهای مربوط روی Production ممنوع است.
+
+### قیود و روابط عملیاتی مهم در Production
+- `public.offers.vehicle_id` در Production NOT NULL است؛ در Migration پایه main nullable تعریف شده. Production قید FK مرکب `(vehicle_id, driver_id) -> vehicles(id, driver_id)` و قید یکتای متناظر `vehicles(id, driver_id)` دارد تا خودرو و راننده پیشنهاد با هم سازگار باشند.
+- Production روی `shipments.cargo_id` قید UNIQUE دارد؛ Migration main نیز ایندکس یکتای `shipments_one_per_cargo_uidx` را بدون شرط روی همان ستون تعریف می‌کند. این مورد از نظر اثر یکتایی معادل است، هرچند نام و شیوه ایجاد متفاوت است؛ lineage دقیق قید زنده همچنان به Migrationهای سفارشی مربوط است.
+- Production روی `shipments` و `offers` چند FK ترکیبی/سخت‌گیرانه با ON DELETE RESTRICT دارد؛ این‌ها با FKهای ساده‌تر و رفتار CASCADE/SET NULL در Migration پایه main یکسان نیستند. این اختلاف‌ها نباید با اجرای مجدد یا حذف/بازسازی FKها حل شوند؛ پیش از reconcile باید اثرشان بر تاریخچه حمل و حذف حساب/خودرو بررسی شود.
+- Production روی `identity_verification_submissions` قیود status/review consistency و indexهای pending/national-id را دارد؛ تعریف و رفتار دقیق همه این قیود باید با Migration پایه و SQLهای سفارشی تطبیق داده شود. `reviewer_note` همچنان در همان ردیف قابل خواندن توسط صاحب submission است.
+- `public.idempotency_records` در Production دارای کلید UUID و UNIQUE(actor_id, operation_name, idempotency_key) است؛ `private.operation_idempotency` در main کلید متنی، request hash و state/result جداگانه دارد. این دو ساختار هم‌معنی فرض نمی‌شوند و نباید جایگزین هم تلقی شوند.
+
+### بررسی سریع PRهای باز در main فعلی
+- در snapshot GitHub این نوبت ۱۰ PR باز دیده شد: #273، #220، #219، #218، #217، #216، #215، #212، #211 و #208. ۹ مورد Draft هستند؛ #212 Draft نیست.
+- PR #273 همچنان Draft است؛ سه فایل تغییرکرده دارد (`docs/LOGIRAN_TASK_REGISTER.md`, `src/main.tsx`, `src/pages/owner/OwnerApp.tsx`). سه بررسی ثبت‌شده روی head آن موفق‌اند: Admin preview quality checks، Validate isolated admin preview source و Driver PWA build check. با این حال نسبت به main فعلی diverged است (۱۲ commit جلو و ۱۲ commit عقب) و خود PR نیز ثبت کرده که ثبت بار و workflow درخواست عضویت هنوز عمداً غیرفعال/ناقص‌اند؛ بنابراین آماده Merge نیست.
+- PRهای قدیمی #208، #211، #215 تا #220 و #212 نیز نسبت به main فعلی diverged و به‌شدت عقب‌مانده‌اند (حدود ۲۳۰ تا ۲۳۴ commit عقب برای بیشتر زنجیره قدیمی). هیچ‌یک در این مرحله Merge یا بسته نشدند؛ پیش از هر تصمیم باید فایل‌ها، وابستگی زنجیره‌ای، CI روی head/base تازه و تعارض‌ها جداگانه بازبینی شوند. PR #219 نیز در مقایسه اولیه به‌علت ref اشتباه ابزار 404 داد؛ با ref واقعی بررسی شد و ۱۹۴ commit جلو/۲۳۴ commit عقب گزارش شد.
+- این بررسی اولیه جایگزین بازبینی کامل هر PR نیست. وضعیت تعیین تکلیف همه PRهای باز همچنان باز می‌ماند؛ هیچ PR خودکار Merge یا بسته نمی‌شود.
+
+**گام بعدی:** تکمیل ماتریس تعریف‌به‌تعریف برای FK/UNIQUE/INDEX و ACL جداول حساس، سپس طرح آزمایشگاه PostgreSQL رایگان و روش اجرای تست Migrationها. هیچ workflow dispatch قابل‌استفاده در ابزار GitHub فعلی پیدا نشد؛ بنابراین تست DB را اجراشده تلقی نکن. هرگونه تغییر اجرایی، Migration یا deploy نیازمند طرح دقیق و تأیید صریح جداگانه است.
