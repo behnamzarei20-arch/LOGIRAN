@@ -639,3 +639,23 @@
 
 **وضعیت این ثبت:** فقط اصلاح و تکمیل دفتر وظایف است؛ هیچ کد اجرایی، Migration، تنظیم CI، تنظیم GitHub، Edge Function یا منبع Production تغییر نکرده است.
 
+### پیگیری SEC-01A — تطبیق ACL زنده و نقشه call-siteها (2026-12-30)
+
+**دامنه:** این بررسی فقط خواندنی بود. دفتر در ابتدای فعالیت از main با blob `f842ada8605397c6c723e9c83dfbcf1031f79587` خوانده شد. فایل‌های جاری main نیز مستقیم خوانده شدند:
+- `src/lib/api.ts` blob: `efd6a606265e1c1bb08203aa97c5a7dbf8da893c`
+- `supabase/migrations/20260907222648_create_brah_core_schema.sql` blob: `f4fc69ac7b9fb8671bef3444f7f1eba42e938a1d`
+- `supabase/migrations/20261226100000_create_private_analytics_foundation.sql` blob: `890ceef70429086ce7dbcc9abdf619834faea56e`
+
+**نتایج تطبیق Supabase Production (queryهای catalog فقط خواندنی):**
+- توابع `public.create_notification(uuid,text,text,text,uuid)` و `public.create_shipment_event(uuid,text,text,text,text,uuid)` در Production وجود ندارند؛ بنابراین برای این دو تابع ACL/owner زنده قابل گزارش نیست. در Migration پایه main هر دو با `SECURITY DEFINER` تعریف شده‌اند و برایشان revoke/grant محدودکننده مشخصی در فایل‌های بررسی‌شده یافت نشد. خطر موجود در منبع Migration، به‌تنهایی اثبات امکان فراخوانی در Production نیست.
+- هر ۱۳ تابع عمومی SECURITY DEFINER که در Production برای authenticated قابل اجرا هستند، مالک `logiran_owner` دارند، `search_path` خالی/ثابت‌شده دارند، EXECUTE برای authenticated و service_role دارند و برای anon قابل اجرا نیستند: `accept_offer`, `close_cargo`, `create_offer`, `ensure_profile`, `has_active_role`, `is_admin`, `mark_notification_read`, `publish_cargo`, `register_vehicle`, `request_role_membership`, `review_identity_verification`, `review_vehicle`, `transition_shipment`. این inventory به‌معنی تأیید امنیت بدنه تک‌تک توابع نیست؛ بازبینی موردی guardها و call-siteهای مدیریتی همچنان لازم است.
+- در Production، برای نقش authenticated روی `shipments`، `shipment_events` و `notifications` فقط SELECT در table grants مشاهده شد؛ UPDATE/INSERT مستقیم این نقش در ACL جدول‌ها اعطا نشده است. با وجود policyهای RLS مربوط به UPDATE/INSERT، نبود GRANT لازم باعث می‌شود policy به‌تنهایی مجوز DML ایجاد نکند. `service_role` مجوزهای کامل دارد.
+- policy درج `shipment_events` برای طرفین حمل و admin تعریف شده، اما authenticated در حال حاضر GRANT مستقیم INSERT ندارد؛ بنابراین از مسیر مستقیم Data API قابل استفاده نیست. سیاست‌های `logiran_owner` با شرط true نیز در catalog دیده می‌شوند و باید همراه membership/role grants بررسی شوند، نه اینکه صرفاً از روی نامشان حذف شوند.
+- `src/lib/api.ts` همچنان helperهای `createNotification` و `createShipmentEvent` را به دو RPC legacy متصل می‌کند. `updateShipmentStatus` وضعیت shipment را مستقیم UPDATE می‌کند و سپس event/notification جداگانه می‌سازد؛ خطای helperهای رویداد/اعلان درون helperها catch می‌شود و به caller منتقل نمی‌شود، پس این مسیر اتمیک نیست.
+- جست‌وجوی سراسری main برای `updateShipmentStatus(`، `createNotification(` و `createShipmentEvent(` فقط تعریف و استفاده داخلی در همان فایل را نشان داد؛ مصرف‌کننده دیگری در کد جست‌وجوشده پیدا نشد. این یافته باید با build/test و در صورت نیاز جست‌وجوی دقیق‌تر تأیید شود؛ نبود call-site در جست‌وجو اثبات نبود استفاده پویا نیست.
+- تابع Production `public.transition_shipment` جایگزین سروری اتمیک موجود است: وضعیت shipment و cargo، رویداد و اعلان و idempotency record را در یک تراکنش تغییر می‌دهد؛ اما شاخه admin آن هنوز به `public.is_admin()` و مدل قدیمی متصل است. این مورد در SEC-01C پیگیری می‌شود، نه اینکه در SEC-01A بی‌بررسی تغییر داده شود.
+
+**نتیجه SEC-01A:** بخش اصلی تطبیق ACL/owner زنده و نقشه call-siteهای دو تابع legacy اکنون با query واقعی انجام شد؛ دو تابع در Production غایب‌اند و مسیر کلاینتی فعلی نیز مصرف‌کننده دیگری در جست‌وجوی مخزن ندارد. با این حال SEC-01A هنوز بسته نیست: تست‌های مثبت/منفی قابل اجرا برای مصرف‌کننده و اثبات build/runtime لازم است و inventory/بازبینی موردی سایر توابع حساس باید مطابق معیار وظیفه تکمیل شود. هیچ تست runtime در این نوبت اجرا نشد.
+
+**اقدام انجام‌نشده به‌عمد:** هیچ کد، Migration، SQL تغییردهنده، تنظیم Supabase یا داده Production تغییر نکرد. پیش از هر اصلاح اجرایی باید فایل‌های دقیق، قرارداد جایگزین، اثرات جانبی، تست و rollback ارائه و تأیید صریح جداگانه اخذ شود.
+
