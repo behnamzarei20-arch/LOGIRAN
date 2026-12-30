@@ -289,3 +289,53 @@
 - **وابستگی/تست:** هر دو تابع به جدول `notifications` یا `shipment_events` متکی‌اند. تست اختصاصی مثبت/منفی برای ACL، جعل گیرنده/actor، دسترسی غیرمشارکت‌کننده، جعل event/status و اتمیک‌بودن در مخزن یافت نشد. تست runtime یا Production اجرا نشد.
 - **وضعیت:** بخش ممیزی منبع کد SEC-01A انجام شد؛ معیار کامل SEC-01A هنوز برقرار نیست، زیرا ACL/owner زنده و تست‌های مصرف‌کننده قابل‌اجرا/قابل‌اثبات نشده‌اند. هیچ فایل اجرایی، Migration، SQL، Edge Function، تنظیم Supabase یا Production تغییر نکرد.
 - **گام بعدی:** طراحی قرارداد امن برای عملیات سروری اعلان و lifecycle حمل، همراه با تست‌های مجاز/غیرمجاز؛ پیش از هر تغییر اجرایی باید فایل‌های دقیق، دامنه و اثرات جانبی به کاربر ارائه و تأیید صریح گرفته شود.
+
+
+## ممیزی خواندنی Supabase Production — 2026-12-30 (تکمیل دسترسی DB)
+
+**دامنه و ایمنی:** این مرحله فقط خواندن catalogها، تنظیمات، metadata و شمارش ردیف‌ها از Supabase Production بود. هیچ SQL تغییردهنده، Migration، deploy، restore، تغییر Storage، تغییر داده یا تغییر GitHub اجرایی انجام نشد. پروژه `xbqqbybxipmbfifluixy` در منطقه `eu-central-1` و وضعیت `ACTIVE_HEALTHY` گزارش شد. اتصال خواندنی MCP پس از اجرای دستی query تشخیصی در SQL Editor برقرار شد؛ علت دقیق رفع خطای قبلی احراز اتصال مشخص نیست.
+
+### شواهد اتصال و وضعیت پایگاه داده
+- query تشخیصی، PostgreSQL `17.12`، پایگاه `postgres` و کاربر دیتابیس `postgres` را نشان داد.
+- پس از آن، ابزار متصل Supabase توانست queryهای read-only اجرا کند؛ وضعیت پروژه نیز `ACTIVE_HEALTHY` بود.
+- شمارش جدول‌های اصلی در زمان بررسی: `profiles=0`، `user_role_memberships=0`، `identity_verification_submissions=0`، `vehicles=0`، `cargo=0`، `offers=0` و `shipments=0`. بنابراین یافته‌های زیر مسیرهای مواجهه ساختاری/پیکربندی‌اند و در این جداول، ردیف واقعی برای اثبات افشای بالفعل مشاهده نشد.
+
+### اختلاف schema و Migration با main
+- schema خصوصی `private` و جدول‌های `private.root_authorities` و `private.admin_memberships` در Production مشاهده نشدند؛ `public.user_role_memberships` و `public.has_active_role(text)` وجود دارند. `private.has_admin_permission(text)` نیز یافت نشد.
+- دو تابع مرز نوشتن موجود در main یعنی `public.execute_cargo_operation(uuid,text,text,text,jsonb)` و `public.record_client_event(...)` در Production یافت نشدند.
+- تاریخچه `supabase_migrations.schema_migrations` ده رکورد دارد؛ فقط دو نام نخست با Migrationهای پایه موجود در main تطبیق دقیق دارند و هشت نام دیگر در فهرست فعلی Migrationهای main وجود ندارند. این اختلاف، نیازمند تطبیق و reconcile مستند schema/history است؛ اجرای کورکورانه Migrationهای main روی Production ممنوع است.
+- این تفاوت‌ها به‌تنهایی اثبات خرابی Production نیستند؛ باید lineage و وضعیت واقعی هر جزء پیش از هر تصمیم اجرایی مشخص شود.
+
+### Edge Functions و Storage
+- فهرست Production فقط `identity-verification` را با وضعیت ACTIVE و `verify_jwt=true` نشان داد؛ `cargo-operations` و `event-ingest` که در main وجود دارند، مستقر نیستند.
+- کد مستقر `identity-verification` از `public.user_role_memberships` با role برابر `admin` برای تشخیص ادمین استفاده می‌کند که با مدل جاری ادمین خصوصی در main هم‌راستا نیست.
+- CORS تابع wildcard `*` دارد و rate-limit مشخصی در کد مشاهده‌شده یافت نشد.
+- مسیر upload تابع در صورت نبود bucket آن را ایجاد می‌کند و در صورت تفاوت تنظیمات public/size آن‌ها را تغییر می‌دهد؛ این side effect درخواست عادی باید در طراحی اصلاحات آتی حذف و به استقرار/مهاجرت کنترل‌شده منتقل شود.
+- در query فعلی، `storage.buckets` و سیاست‌های `storage.objects` خالی بودند؛ بنابراین bucket احراز هویت در زمان بررسی مشاهده نشد. رفتار ساخت خودکار تابع در اولین upload، ریسک تغییر ناخواسته تنظیمات Storage را ایجاد می‌کند.
+- منبع تابع مستقر از مسیر ابزار متصل بازیابی شد؛ درخواست فایل از کاربر لازم نیست.
+
+### توابع، مجوزها و داده‌های هویتی
+- توابع legacy با نام‌های `public.create_notification` و `public.create_shipment_event` که در ممیزی منبع کد مطرح بودند، در Production یافت نشدند.
+- `public.transition_shipment` وجود دارد، مالک آن `logiran_owner` و از نوع SECURITY DEFINER است؛ ACL بررسی‌شده اجرای anon را نمی‌دهد و authenticated مجاز است. بدنه، مشارکت‌کننده/وضعیت را کنترل می‌کند؛ شاخه admin از مدل قدیمی membership عمومی با role برابر admin استفاده می‌کند و باید با مدل جاری تطبیق داده شود.
+- `public.submit_identity_verification` فقط برای `service_role` قابل اجرا گزارش شد. `public.review_identity_verification` وجود دارد و به بررسی دقیق ACL/بدنه و هم‌راستایی با مدل ادمین خصوصی نیاز دارد.
+- `profiles` دارای RLS است. نقش authenticated مجوز مستقیم UPDATE ستون `status` را ندارد؛ مجوزهای ستونی UPDATE برای `avatar_url`، `full_name` و `city` مشاهده شدند. در main تنها مسیر مستقیم profile update پیدا‌شده در `src/contexts/AuthContext.tsx` برای `avatar_url` است؛ مصرف واقعی دو ستون دیگر باید پیش از محدودسازی نهایی بررسی شود.
+- در جدول `identity_verification_submissions` ستون `reviewer_note` وجود دارد و authenticated برای SELECT همه ستون‌ها مجاز است؛ RLS ردیف را به صاحب همان submission محدود می‌کند، اما صاحب ردیف می‌تواند یادداشت داخلی همان ردیف را بخواند. یادداشت بازبین باید از مسیر خواندن کاربر جدا شود. ستون‌های fingerprint/last4 نیز در ساختار موجودند؛ در زمان بررسی هیچ submission واقعی وجود نداشت.
+- برای جدول‌های cargo، offers، shipments، shipment_events، vehicles، notifications و profiles، direct table DML برای authenticated عمدتاً محدود/بسته مشاهده شد؛ ارزیابی نهایی باید ACL، RLS و مسیرهای RPC/Edge را با هم در نظر بگیرد.
+- چهار سیاست permissive تکراری برای `logiran_owner` روی عملیات DELETE/INSERT/SELECT/UPDATE جدول `notifications` توسط advisor گزارش شد.
+
+### یافته مهم خودرو و پیشنهاد حمل — SEC-01D
+- در Production، ستون `vehicles.is_active` و ایندکس یکتای partial برای یک خودروی فعال به‌ازای هر راننده وجود ندارد؛ وضعیت فعلی با `status`هایی مانند pending_verification/active/inactive مدیریت می‌شود.
+- توابع `register_vehicle` و `review_vehicle` یافت شدند، اما تابعی برای انتخاب خودروی فعال توسط راننده مشاهده نشد.
+- `create_offer` در صورت وجود چند خودرو با status برابر active، قدیمی‌ترین خودرو را انتخاب می‌کند؛ این با تصمیم تثبیت‌شده LOGIRAN مغایر است: هر راننده در هر زمان فقط یک خودروی فعال داشته باشد، راننده بتواند خودروی دیگری از خودروهای ثبت‌شده خود را فعال کند، هر پیشنهاد snapshot خودروی فعال لحظه ارسال را نگه دارد، تغییر بعدی خودرو پیشنهادهای قبلی را تغییر ندهد و فرم پیشنهاد کادر انتخاب خودرو نداشته باشد.
+- اصلاح باید وضعیت تأیید خودرو را از انتخاب فعال تفکیک کند و snapshot پیشنهاد را اتمیک ثبت کند؛ پیش از هر تغییر، قراردادها، داده‌های قبلی، سازگاری و تست upgrade بررسی شوند.
+
+### Advisorها و کارهای باز
+- Security advisor تعداد ۱۳ تابع SECURITY DEFINER قابل اجرا برای authenticated را گزارش کرد؛ توابع حساس بررسی‌شده برای anon مجاز نبودند. این هشدارها نیازمند مرور موردبه‌مورد مالکیت، بدنه، ACL و مسیر فراخوانی‌اند و به‌تنهایی اثبات exploit نیستند.
+- Performance advisor: تعداد ۴۱ هشدار `auth_rls_initplan`، تعداد ۲۲ مورد `unindexed_foreign_keys`، تعداد ۲۵ مورد `unused_index` و چهار مورد `multiple_permissive_policies`. با خالی‌بودن جداول اصلی، ایندکس‌های unused فعلاً نباید صرفاً بر اساس advisor حذف شوند.
+- SEC-03: اجرای SAST، dependency scanning و secret scanning در CI هنوز اثبات نشده است.
+- SEC-04: branch protection و required checks هنوز برقرار/تأیید نشده است.
+- SEC-06: تست مستقل امنیت و بار/ظرفیت هنوز اجرا و مستند نشده است.
+- INF-01 و برنامه انتشار: به‌علت اختلاف تاریخچه Migration و schema زنده با main، قبل از هر اجرای Migration باید inventory کامل، تطبیق lineage و برنامه reconcile سازگار تهیه شود.
+- SEC-01B/01C/01D و SEC-02A: طراحی اصلاحات باید با فایل‌ها/توابع دقیق، اثرات جانبی و تست‌های مثبت/منفی آماده و پیش از هر تغییر اجرایی برای تأیید صریح ارائه شود.
+
+**نتیجه ایمنی:** این ثبت فقط مستندات ممیزی را به‌روز می‌کند. در این فعالیت هیچ تغییر Production، Migration، Edge deploy، Storage mutation یا تغییر کد اجرایی انجام نشده است. موارد فوق یافته‌های read-only هستند و تا زمان پیاده‌سازی و اجرای تست‌های قابل‌اثبات، هیچ‌یک به‌عنوان اصلاح‌شده یا تأیید امنیت نهایی تلقی نمی‌شوند.
