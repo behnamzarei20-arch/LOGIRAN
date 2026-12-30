@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useAuth } from '@/contexts/AuthContext';
+import { AuthPage } from '@/pages/auth/AuthPage';
+import { supabase } from '@/lib/supabase';
 import { iranDistanceLocations } from '@/data/iranDistanceLocations';
 import { getCanonicalGeoPlace } from '@/lib/geoCatalog';
 import { getRoadDistanceKm } from '@/lib/roadDistance';
@@ -9,12 +12,10 @@ import { ArrowRight, Bell, Headset, Home, PackagePlus, ClipboardList, UserRound,
 
 type OwnerLoad = {
   id:string; title:string; from:string; to:string; type:string; vehicle:string;
-  weight:number; price:number; pickup:string; delivery:string; status:'open'|'delivered';
+  weight:number; price:number; pickup:string; delivery:string; status:string;
   distance:number; routeDistance:number; fromLocationId?:string; toLocationId?:string; description:string; phone:string; publishedAt:number;
   isNew:boolean; isUrgent?:boolean; publisherType?:string; publisherRating?:number; rubari:boolean; barbari:boolean; freeCall:boolean; priceIndex:number; priceMode:'سرویسی'|'تنی'; acceptOffers:boolean;
 };
-const STORAGE_KEY='logiran-owner-loads-v1';
-const readLoads=():OwnerLoad[]=>{try{const v=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]');return Array.isArray(v)?v:[]}catch{return[]}};
 const fa=(v:string|number)=>String(v).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
 const money=(v:string|number)=>new Intl.NumberFormat('fa-IR').format(Number(v)||0);
 const logo=`${import.meta.env.BASE_URL}1000049799.svg`;
@@ -97,6 +98,8 @@ function OwnerCityAutocomplete({ labelText, value, placeholder, onChange, onLoca
 }
 
 export default function OwnerApp(){
+  const { session, profile, roles, loading:authLoading, signOut, refreshProfile } = useAuth();
+  const [authMode,setAuthMode]=useState<'login'|'register'>('login');
   const [page,setPage]=useState<'home'|'create'|'history'|'profile'|'support'|'notifications'>('home');
   const pageRef=useRef(page);
   pageRef.current=page;
@@ -146,10 +149,11 @@ export default function OwnerApp(){
     window.addEventListener('popstate',onPopState);
     return()=>window.removeEventListener('popstate',onPopState);
   },[]);
-  const [loads,setLoads]=useState<OwnerLoad[]>(readLoads);
+  const [loads,setLoads]=useState<OwnerLoad[]>([]);
+  const [loadsLoading,setLoadsLoading]=useState(true);
   const [notice,setNotice]=useState('');
-  const [phone,setPhone]=useState(()=>localStorage.getItem('logiran-owner-phone-v1')||'');
-  const [name,setName]=useState(()=>localStorage.getItem('logiran-owner-name-v1')||'');
+  const [phone,setPhone]=useState(profile?.phone||'');
+  const [name,setName]=useState(profile?.full_name||'');
   const [from,setFrom]=useState(''),[to,setTo]=useState(''),[fromLocationId,setFromLocationId]=useState(''),[toLocationId,setToLocationId]=useState(''),[vehicle,setVehicle]=useState('تریلی'),[goods,setGoods]=useState('');
   const [weight,setWeight]=useState(''),[freeWeight,setFreeWeight]=useState(false),[price,setPrice]=useState(''),[description,setDescription]=useState('');
   const [loadMode,setLoadMode]=useState<'دربستی'|'روباری'>('دربستی');
@@ -158,7 +162,31 @@ export default function OwnerApp(){
   const [urgent,setUrgent]=useState(false);
   const [acceptOffers,setAcceptOffers]=useState(false);
   const [publishing,setPublishing]=useState(false);
-  useEffect(()=>{localStorage.setItem(STORAGE_KEY,JSON.stringify(loads));},[loads]);
+  useEffect(()=>{
+    if(!session||!roles.includes('shipper'))return;
+    let active=true;
+    setLoadsLoading(true);
+    void supabase.from('cargo')
+      .select('id,title,description,origin_city,destination_city,cargo_type,weight_kg,required_vehicle_type,pickup_date,price_toman,status,created_at')
+      .eq('shipper_id',session.user.id)
+      .order('created_at',{ascending:false})
+      .then(({data,error})=>{
+        if(!active)return;
+        if(error){setNotice('دریافت تاریخچه اعلام بار انجام نشد. دوباره تلاش کنید.');return;}
+        const rows=(data??[]) as Array<Record<string,unknown>>;
+        setLoads(rows.map(row=>({
+          id:String(row.id),title:String(row.title||''),from:String(row.origin_city||''),to:String(row.destination_city||''),
+          type:String(row.cargo_type||'other'),vehicle:String(row.required_vehicle_type||''),
+          weight:Number(row.weight_kg||0),price:Number(row.price_toman||0),pickup:String(row.pickup_date||''),
+          delivery:'با هماهنگی',status:String(row.status||'open'),distance:0,routeDistance:0,
+          description:String(row.description||''),phone:profile?.phone||'',publishedAt:Date.parse(String(row.created_at||''))||Date.now(),
+          isNew:false,isUrgent:false,publisherType:'صاحب کالا',rubari:false,barbari:true,freeCall:false,priceIndex:0,priceMode:'سرویسی',acceptOffers:false,
+        })));
+      })
+      .finally(()=>{if(active)setLoadsLoading(false);});
+    return()=>{active=false;};
+  },[session?.user.id,roles.join(','),profile?.phone]);
+  useEffect(()=>{if(profile){setName(profile.full_name||'');setPhone(profile.phone||'');}},[profile?.id,profile?.full_name,profile?.phone]);
   // Older owner announcements may not have a saved route distance yet.
   // Resolve those distances here in the cargo-owner app, never in the driver app.
   const routeDistanceRequestsRef=useRef(new Set<string>());
@@ -215,12 +243,23 @@ export default function OwnerApp(){
       setNotice('برای این مسیر مسافت معتبر پیدا نشد؛ بار ثبت نشد.');
       return;
     }
-    const now=Date.now();
-    const item:OwnerLoad={id:`owner-${now}-${Math.random().toString(36).slice(2,7)}`,title:`${goods.trim()} ${from.trim()} به ${to.trim()}`,from:from.trim(),to:to.trim(),fromLocationId,toLocationId,type:goods.trim(),vehicle,weight:freeWeight?0:Number(weight)*1000,price:Number(price),pickup:pickup.trim()||'زمان بارگیری با هماهنگی',delivery:'با هماهنگی',status:'open',distance:0,routeDistance,description:`${loadMode} · ${priceMode} · ${description.trim()}`,phone:phone.trim(),publishedAt:now,isNew:true,isUrgent:urgent,publisherType:'کاربر جدید',rubari:loadMode==='روباری',barbari:loadMode==='دربستی',freeCall:false,priceIndex:0,priceMode,acceptOffers};
-    localStorage.setItem('logiran-owner-phone-v1',phone.trim());setLoads(prev=>[item,...prev]);setFrom('');setTo('');setFromLocationId('');setToLocationId('');setGoods('');setWeight('');setPrice('');setDescription('');setPickup('');setFreeWeight(false);setUrgent(false);setAcceptOffers(false);setPublishing(false);setNotice('اعلام بار ثبت شد.');go('history');
+    setPublishing(false);
+    // Keep the form intact until the server schema can persist every field it collects.
+    setNotice('ثبت آنلاین اعلام بار تا تکمیل قرارداد امن داده‌ها موقتاً غیرفعال است. اطلاعات فرم ثبت نشد.');
   };
-  const finish=(id:string)=>{setLoads(prev=>prev.map(x=>x.id===id?{...x,status:'delivered'}:x));setNotice('وضعیت اعلام بار به پایان‌یافته تغییر کرد.');};
+  const cancelCargo=async(id:string)=>{
+    const {data,error}=await supabase.functions.invoke('cargo-operations',{
+      body:{action:'cancel_cargo',cargo_id:id},
+      headers:{'idempotency-key':crypto.randomUUID()},
+    });
+    if(error||!data?.ok){setNotice('لغو اعلام بار انجام نشد؛ ممکن است بار وارد مرحله حمل شده باشد.');return;}
+    setLoads(current=>current.map(load=>load.id===id?{...load,status:'cancelled'}:load));
+    setNotice('اعلام بار با موفقیت لغو شد.');
+  };
   const title=page==='create'?'اعلام بار جدید':page==='history'?'تاریخچه اعلام بار':page==='profile'?'پروفایل صاحب کالا':page==='support'?'پشتیبانی':page==='notifications'?'اعلان‌ها':'';
+  if(authLoading)return <main dir="rtl" className="min-h-[100dvh] grid place-items-center bg-slate-50 font-bold text-slate-600">در حال بررسی حساب کاربری…</main>;
+  if(!session||!profile)return <AuthPage mode={authMode} onModeChange={setAuthMode}/>;
+  if(!roles.includes('shipper'))return <main dir="rtl" className="min-h-[100dvh] grid place-items-center bg-slate-50 p-5"><section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 text-center"><h1 className="text-lg font-black text-slate-900">دسترسی صاحب کالا فعال نیست</h1><p className="mt-3 text-sm leading-7 text-slate-600">برای ورود به این بخش، حساب باید عضویت فعال صاحب کالا داشته باشد. نقش حساب از اطلاعات قابل ویرایش کاربر تعیین نمی‌شود.</p><button onClick={()=>void signOut()} className="mt-4 rounded-xl bg-[#032E5C] px-5 py-3 font-bold text-white">خروج از حساب</button></section></main>;
   return <div dir="rtl" className="min-h-[100dvh] w-full overflow-x-hidden bg-[#F5F7FA] pb-8 text-slate-800">
     <header className="sticky top-0 z-30 border-b border-slate-100 bg-white/95 backdrop-blur">
       <div className="relative mx-auto flex h-[68px] w-full max-w-lg items-center justify-between px-4">
@@ -273,8 +312,8 @@ export default function OwnerApp(){
         <section className="rounded-2xl bg-white p-4 shadow-sm"><label className={label}>توضیحات برای راننده</label><textarea className={field+' min-h-28 resize-y'} placeholder="توضیحات تکمیلی بار، شرایط بارگیری و..." value={description} onChange={e=>setDescription(e.target.value)}/></section>
         <button onClick={publish} disabled={publishing} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#00A991] text-lg font-black text-white shadow-lg shadow-emerald-100 disabled:cursor-wait disabled:opacity-70"><Save size={20}/> {publishing ? "در حال ثبت اعلام بار..." : "ثبت اعلام بار"}</button>
       </div>}
-      {page==='history'&&<div className="space-y-3">{loads.length===0?<div className="rounded-2xl bg-white p-8 text-center text-slate-500">هنوز اعلام باری ثبت نکرده‌اید.</div>:loads.map(x=><article key={x.id} className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm"><div className="flex items-start justify-between gap-2"><b className="min-w-0 text-base">{x.from} ← {x.to}</b><span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${x.status==='open'?'bg-emerald-50 text-emerald-700':'bg-slate-100 text-slate-500'}`}>{x.status==='open'?'فعال':'پایان‌یافته'}</span></div><p className="mt-2 text-sm text-slate-500">{x.type} · {x.vehicle} · {x.weight?fa(x.weight/1000)+' تن':'تناژ آزاد'}</p><p className="mt-2 font-black text-[#032E5C]">{money(x.price)} تومان</p><p className="mt-1 text-xs text-slate-400">{new Intl.DateTimeFormat('fa-IR',{dateStyle:'medium',timeStyle:'short'}).format(x.publishedAt)}</p>{x.status==='open'&&<button onClick={()=>finish(x.id)} className="mt-3 w-full rounded-xl border border-slate-200 py-2.5 text-sm font-bold text-slate-600">پایان اعلام بار</button>}</article>)}</div>}
-      {page==='profile'&&<div className="space-y-4 rounded-2xl bg-white p-4 shadow-sm"><div><label className={label}>نام صاحب کالا / شرکت</label><input className={field} value={name} onChange={e=>setName(e.target.value)} placeholder="نام و نام خانوادگی یا نام شرکت"/></div><div><label className={label}>شماره تماس</label><input className={field} dir="ltr" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="09123456789"/></div><button onClick={()=>{localStorage.setItem('logiran-owner-name-v1',name);localStorage.setItem('logiran-owner-phone-v1',phone);setNotice('پروفایل ذخیره شد.')}} className="w-full rounded-xl bg-[#032E5C] py-3 font-bold text-white">ذخیره اطلاعات</button></div>}
+      {page==='history'&&<div className="space-y-3">{loadsLoading?<div className="rounded-2xl bg-white p-8 text-center text-slate-500">در حال دریافت اعلام بارها…</div>:loads.length===0?<div className="rounded-2xl bg-white p-8 text-center text-slate-500">هنوز اعلام باری ثبت نکرده‌اید.</div>:loads.map(x=><article key={x.id} className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm"><div className="flex items-start justify-between gap-2"><b className="min-w-0 text-base">{x.from} ← {x.to}</b><span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${x.status==='open'?'bg-emerald-50 text-emerald-700':'bg-slate-100 text-slate-500'}`}>{x.status==='open'?'فعال':'پایان‌یافته'}</span></div><p className="mt-2 text-sm text-slate-500">{x.type} · {x.vehicle} · {x.weight?fa(x.weight/1000)+' تن':'تناژ آزاد'}</p><p className="mt-2 font-black text-[#032E5C]">{money(x.price)} تومان</p><p className="mt-1 text-xs text-slate-400">{new Intl.DateTimeFormat('fa-IR',{dateStyle:'medium',timeStyle:'short'}).format(x.publishedAt)}</p>{x.status==='open'&&<button onClick={()=>void cancelCargo(x.id)} className="mt-3 w-full rounded-xl border border-slate-200 py-2.5 text-sm font-bold text-slate-600">لغو اعلام بار</button>}</article>)}</div>}
+      {page==='profile'&&<div className="space-y-4 rounded-2xl bg-white p-4 shadow-sm"><div><label className={label}>نام صاحب کالا / شرکت</label><input className={field} value={name} onChange={e=>setName(e.target.value)} placeholder="نام و نام خانوادگی یا نام شرکت"/></div><div><label className={label}>شماره تماس</label><input className={field} dir="ltr" value={phone} readOnly placeholder="شماره ثبت‌شده حساب"/></div><button onClick={async()=>{const {error}=await supabase.from('profiles').update({full_name:name.trim()}).eq('id',session.user.id);if(error){setNotice('ذخیره پروفایل انجام نشد.');return;}await refreshProfile();setNotice('اطلاعات پروفایل ذخیره شد.')}} className="w-full rounded-xl bg-[#032E5C] py-3 font-bold text-white">ذخیره اطلاعات</button></div>}
       {page==='support'&&<div className="rounded-2xl bg-white p-5 text-center shadow-sm"><Headset className="mx-auto text-[#032E5C]" size={38}/><h2 className="mt-3 font-black">پشتیبانی لوجیران</h2><p className="mt-2 text-sm leading-7 text-slate-500">راه ارتباط با پشتیبانی در نسخه بعدی تکمیل می‌شود.</p></div>}
       {page==='notifications'&&<div className="rounded-2xl bg-white p-5 text-center shadow-sm"><Bell className="mx-auto text-[#032E5C]" size={36}/><p className="mt-3 text-sm text-slate-500">در حال حاضر اعلان جدیدی ندارید.</p></div>}
     </main>
