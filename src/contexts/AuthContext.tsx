@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import type { Profile } from '@/types';
+import type { AccountRole, Profile } from '@/types';
 import { hasSupabaseConfig, isDemoAuthMode, supabase } from '@/lib/supabase';
 
 interface AuthContextValue {
   session: Session | null;
   profile: Profile | null;
+  roles: AccountRole[];
   loading: boolean;
   isDemoMode: boolean;
   requestOtp: (phone: string) => Promise<{ error: string | null }>;
@@ -57,15 +58,35 @@ function createDemoSession(user: DemoUser): Session {
   } as Session;
 }
 
-async function fetchProfile(userId: string): Promise<Profile | null> {
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('id, role, phone, full_name, avatar_url, status, city, created_at, updated_at')
-    .eq('id', userId)
-    .maybeSingle();
+async function fetchAccount(userId: string): Promise<{ profile: Profile; roles: AccountRole[] }> {
+  const [profileResult, membershipResult] = await Promise.all([
+    supabase
+      .from('profiles')
+      .select('id, role, phone, full_name, avatar_url, status, city, created_at, updated_at')
+      .eq('id', userId)
+      .maybeSingle(),
+    supabase
+      .from('user_role_memberships')
+      .select('role')
+      .eq('user_id', userId)
+      .eq('status', 'active'),
+  ]);
 
-  if (error) throw new Error('دریافت اطلاعات حساب انجام نشد. لطفاً دوباره تلاش کنید.');
-  return data as Profile | null;
+  if (profileResult.error || membershipResult.error) {
+    throw new Error('بررسی دسترسی حساب انجام نشد. لطفاً دوباره تلاش کنید.');
+  }
+  if (!profileResult.data) throw new Error('پرونده کاربری ایجاد نشده است؛ لطفاً با پشتیبانی تماس بگیرید.');
+
+  const profile = profileResult.data as Profile;
+  if (profile.status === 'suspended') throw new Error('این حساب کاربری تعلیق شده است.');
+  if (profile.status !== 'active') throw new Error('وضعیت این حساب اجازه ورود نمی‌دهد.');
+
+  const roles = [...new Set((membershipResult.data ?? [])
+    .map((membership) => membership.role)
+    .filter((role): role is AccountRole => role === 'driver' || role === 'shipper'))];
+  if (roles.length === 0) throw new Error('این حساب هیچ نقش فعالی برای استفاده از لوجیران ندارد.');
+
+  return { profile, roles };
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -73,6 +94,7 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [roles, setRoles] = useState<AccountRole[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -84,12 +106,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const avatar = window.localStorage.getItem('bbberah-avatar-' + id);
           const restored = { ...user, avatar_url: avatar || user.avatar_url || null };
           setProfile(restored);
+          setRoles(restored.role === 'driver' || restored.role === 'shipper' ? [restored.role] : []);
           setSession(createDemoSession(restored));
         } else {
           window.localStorage.removeItem(CURRENT_KEY);
         }
       } catch {
         setProfile(null);
+        setRoles([]);
         setSession(null);
       }
       setLoading(false);
@@ -105,15 +129,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       if (!active) return;
       setSession(nextSession);
-      if (!nextSession) {
-        setProfile(null);
-        return;
-      }
-      // Defer the profile query until the Auth callback releases its internal lock.
+      setProfile(null);
+      setRoles([]);
+      if (!nextSession) return;
+      // Defer account queries until the Auth callback releases its internal lock.
       window.setTimeout(() => {
-        void fetchProfile(nextSession.user.id)
-          .then(nextProfile => { if (active) setProfile(nextProfile); })
-          .catch(() => { if (active) setProfile(null); });
+        void fetchAccount(nextSession.user.id)
+          .then(account => {
+            if (!active) return;
+            setProfile(account.profile);
+            setRoles(account.roles);
+          })
+          .catch(() => {
+            if (!active) return;
+            setProfile(null);
+            setRoles([]);
+          });
       }, 0);
     });
 
@@ -123,16 +154,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!active) return;
         setSession(data.session);
         if (data.session) {
-          const nextProfile = await fetchProfile(data.session.user.id);
-          if (active) setProfile(nextProfile);
+          const account = await fetchAccount(data.session.user.id);
+          if (active) {
+            setProfile(account.profile);
+            setRoles(account.roles);
+          }
         } else if (active) {
           setProfile(null);
+          setRoles([]);
         }
       })
       .catch(() => {
         if (active) {
           setSession(null);
           setProfile(null);
+          setRoles([]);
         }
       })
       .finally(() => { if (active) setLoading(false); });
@@ -190,6 +226,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         window.localStorage.setItem(CURRENT_KEY, user.id);
         setProfile(user);
+        setRoles(user.role === 'driver' || user.role === 'shipper' ? [user.role] : []);
         setSession(createDemoSession(user));
         return { error: null };
       } catch {
@@ -212,17 +249,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (error) return { error: error.message };
       if (!data.session) return { error: 'نشست معتبری از سرویس احراز هویت دریافت نشد.' };
 
-      const nextProfile = await fetchProfile(data.session.user.id);
-      if (!nextProfile) {
-        await supabase.auth.signOut();
-        return { error: 'پرونده کاربری ایجاد نشده است؛ لطفاً با پشتیبانی تماس بگیرید.' };
-      }
-      if (nextProfile.status === 'suspended') {
-        await supabase.auth.signOut();
-        return { error: 'این حساب کاربری تعلیق شده است.' };
-      }
+      const account = await fetchAccount(data.session.user.id);
       setSession(data.session);
-      setProfile(nextProfile);
+      setProfile(account.profile);
+      setRoles(account.roles);
       return { error: null };
     } catch (profileError) {
       await supabase.auth.signOut().catch(() => undefined);
@@ -241,6 +271,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     setSession(null);
     setProfile(null);
+    setRoles([]);
   }, []);
 
   const refreshProfile = useCallback(async () => {
@@ -250,8 +281,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (user) setProfile(user);
       return;
     }
-    const nextProfile = await fetchProfile(session.user.id);
-    setProfile(nextProfile);
+    try {
+      const account = await fetchAccount(session.user.id);
+      setProfile(account.profile);
+      setRoles(account.roles);
+    } catch (error) {
+      setProfile(null);
+      setRoles([]);
+      throw error;
+    }
   }, [session]);
 
   const updateAvatar = useCallback(async (avatarUrl: string | null) => {
@@ -282,7 +320,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider value={{
-      session, profile, loading, isDemoMode: isDemoAuthMode,
+      session, profile, roles, loading, isDemoMode: isDemoAuthMode,
       requestOtp, verifyOtp, signOut, refreshProfile, updateAvatar,
     }}>
       {children}

@@ -1,4 +1,5 @@
 export type UserRole = 'driver' | 'shipper' | 'carrier' | 'admin';
+export type AccountRole = 'driver' | 'shipper';
 
 export type UserStatus = 'active' | 'suspended' | 'pending';
 
