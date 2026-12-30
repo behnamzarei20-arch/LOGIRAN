@@ -1,6 +1,7 @@
 export type PurchaseIntent = {
   intentId: string;
   buyerUserId: string;
+  buyerRole: "driver" | "shipper";
   subscriptionMonths: 1 | 2 | 3;
   amountToman: number;
   paymentProvider: string;
@@ -41,6 +42,7 @@ export async function createPurchaseIntent(
   client: SubscriptionPurchaseRpcClient,
   input: {
     actorUserId: string;
+    buyerRole: "driver" | "shipper";
     subscriptionMonths: 1 | 2 | 3;
     amountToman: number;
     paymentProvider: string;
@@ -49,6 +51,9 @@ export async function createPurchaseIntent(
   },
 ): Promise<{ intentId: string; expiresAt: string }> {
   if (!/^[0-9a-f-]{36}$/i.test(input.actorUserId)) throw new Error("PAYMENT_BUYER_INVALID");
+  if (input.buyerRole !== "driver" && input.buyerRole !== "shipper") {
+    throw new Error("PAYMENT_ROLE_INVALID");
+  }
   if (![1, 2, 3].includes(input.subscriptionMonths)) throw new Error("PAYMENT_PLAN_INVALID");
   if (!Number.isSafeInteger(input.amountToman) || input.amountToman <= 0) {
     throw new Error("PAYMENT_AMOUNT_INVALID");
@@ -61,6 +66,7 @@ export async function createPurchaseIntent(
 
   const { data, error } = await client.rpc("create_subscription_purchase_intent", {
     p_actor_user_id: input.actorUserId,
+    p_buyer_role: input.buyerRole,
     p_subscription_months: input.subscriptionMonths,
     p_amount_toman: input.amountToman,
     p_payment_provider: input.paymentProvider,
@@ -107,6 +113,7 @@ export async function startProviderCheckout(
   adapter: PaymentProviderAdapter,
   input: {
     actorUserId: string;
+    buyerRole: "driver" | "shipper";
     subscriptionMonths: 1 | 2 | 3;
     amountToman: number;
     idempotencyKey: string;
@@ -120,6 +127,7 @@ export async function startProviderCheckout(
   const session = await adapter.createCheckout({
     ...intent,
     buyerUserId: input.actorUserId,
+    buyerRole: input.buyerRole,
     subscriptionMonths: input.subscriptionMonths,
     amountToman: input.amountToman,
     paymentProvider: adapter.providerId,
