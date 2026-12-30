@@ -127,7 +127,7 @@ BEGIN
   BEGIN
     UPDATE public.user_role_membership_events
     SET event_type = 'suspended'
-    WHERE idempotency_key = 'membership-test-driver-activated';
+    WHERE idempotency_key = 'auth-signup-v1:00000000-0000-0000-0000-000000000501:driver';
     RAISE EXCEPTION 'membership history update was accepted';
   EXCEPTION WHEN SQLSTATE '55000' THEN
     NULL;
