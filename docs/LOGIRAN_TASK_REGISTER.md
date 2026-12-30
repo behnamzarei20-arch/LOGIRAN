@@ -268,7 +268,7 @@
 ### کارهای باز و معیار خروج
 | شناسه | کار باقی‌مانده | اولویت | معیار خروج |
 |---|---|---|---|
-| SEC-01A | تکمیل inventory توابع حساس، ACL، مالکیت و call-siteهای دیتابیس؛ به‌ویژه `create_notification` و `create_shipment_event` | ناقص؛ ممیزی منبع کد انجام شد، ACL زنده و تست مصرف‌کننده باز است | P0 | امضاها، بدنه و call-siteهای مخزن ثبت شده‌اند؛ ACL/owner واقعی دیتابیس به‌علت نبود دسترسی خواندن DB تأیید نشده و تست مجاز/غیرمجاز مصرف‌کننده اجرا نشده است. تا تأیید این دو مورد، SEC-01A بسته نیست. |
+| SEC-01A | تکمیل inventory توابع حساس Production، ACL/مالکیت، بدنه و call-siteها؛ به‌ویژه RPCهای legacy اعلان/رویداد | ناقص؛ ممیزی read-only بدنه/ACL/call-site انجام شد؛ تست runtime مثبت/منفی باقی است | P0 | امضا و بدنه ۱۳ تابع عمومی SECURITY DEFINER عملیاتی و helperهای وابسته از Production خوانده شد؛ owner/ACL/search_path برای همه ثبت شد؛ EXECUTE برای anon رد و برای authenticated فقط روی توابع کاربری مجاز است؛ دو RPC legacy اعلان/رویداد در Production غایب‌اند و در main فقط از helperهای بدون مصرف‌کننده بیرونی صدا می‌شوند؛ تنها Edge Function فعال Production `identity-verification` است و call-siteهای واقعی آن بازیابی و تطبیق شدند. تست نقش/مالکیت مثبت و منفی روی PostgreSQL موقت و build/runtime هنوز اجرا نشده؛ تا آن زمان بسته نیست. |
 | SEC-01B | طراحی و پیاده‌سازی محدودسازی direct DML و حفاظت ستونی `profiles.status` با حفظ مجوز محدود `avatar_url` | P0 | Migration افزایشی و سازگار؛ تست anon/authenticated/owner/admin/service_role؛ تست جلوگیری از self-unban و دستکاری وضعیت. |
 | SEC-01C | انتقال تغییر وضعیت shipment و رویداد/اعلان به عملیات اتمیک سرور | P0 | تست lifecycle، مجوز نقش‌ها، idempotency و ثبت audit؛ هیچ تغییر وضعیت مستقیم ناخواسته باقی نماند. |
 | SEC-01D | اجباری‌کردن vehicle برای پیشنهاد راننده و بررسی داده/قراردادهای موجود | P0 | schema و RPC و UI هماهنگ؛ تست رد پیشنهاد بدون وسیله نقلیه معتبر و تست upgrade. |
@@ -691,3 +691,41 @@
 **نتیجه SEC-01A در این مرحله:** یک شکاف مهم و مستند در مجوز ادمین Production کشف شد؛ مسیرهای قدیمی بررسی مدارک و اختیار ادمین در `transition_shipment` به عضویت عمومی admin متکی‌اند، در حالی که شمارش زنده آن جدول صفر است و مدل main به سمت عضویت خصوصی حرکت کرده است. این یافته برای تصمیم اصلاحی کافی است، اما SEC-01A هنوز بسته نیست: باید قرارداد و call-siteهای باقیمانده توابع legacy، تست‌های مثبت/منفی روی PostgreSQL موقت و طرح مهاجرت سازگار بررسی شوند. **هیچ راه‌حل Production یا تغییر کد در این نوبت اعمال نشد.**
 
 **گام فنی بعدیِ محدود و مشخص:** تکمیل ماتریس call-site و بدنه ۱۳ تابع با تمرکز بر توابعی که در main جایگزین server-side دارند؛ سپس تهیه یک بسته اصلاحی واحد با فایل‌های دقیق، سازگاری نسخه‌ها، تست‌های نقش/مالکیت/عدم‌دسترسی و rollback برای تأیید کاربر. اجرای هر تغییر Production همچنان ممنوع است مگر با مجوز صریح جداگانه.
+
+
+### تکمیل ممیزی SEC-01A — inventory بدنه‌ها، ACL و call-siteهای واقعی (2026-12-31)
+
+**منابع زنده:** دفتر از main با blob `bc4063521d6916e58b8a2a78286effecec4715af` خوانده شد؛ Supabase Production با queryهای فقط SELECT بررسی شد؛ Edge Function مستقر با ابزار خواندن مستقیم Supabase بازیابی شد. هیچ SQL تغییردهنده، Migration، deploy یا تغییر داده Production انجام نشد.
+
+**فهرست مجوز توابع در Production:**
+- ۱۳ تابع عملیاتی عمومی که برای authenticated قابل اجرا هستند: `accept_offer`, `close_cargo`, `create_offer`, `ensure_profile`, `has_active_role`, `is_admin`, `mark_notification_read`, `publish_cargo`, `register_vehicle`, `request_role_membership`, `review_identity_verification`, `review_vehicle`, `transition_shipment`. مالک هر ۱۳ تابع `logiran_owner` است، `search_path` خالی و ثابت دارند، EXECUTE برای `anon` ندارند و EXECUTE برای `authenticated` و `service_role` دارند.
+- توابع حساس مکمل: `bootstrap_admin(uuid)` و `submit_identity_verification(...)` فقط برای `service_role` قابل اجرا هستند؛ `logiran_identity_hmac_secret()` نیز فقط service_role را می‌پذیرد و secret را از Vault می‌خواند. `logiran_request_uid()` و `logiran_request_jwt()` برای authenticated/anon قابل اجرا نیستند و فقط نقش‌های سروری/مالک تابع به آن‌ها دسترسی دارند. `audit_identity_verification_status()` تابع trigger است و برای service_role قابل اجراست.
+- این بررسی ACL به‌تنهایی اثبات امنیت کامل نیست؛ چون توابع SECURITY DEFINER با مالک `logiran_owner` اجرا می‌شوند، guardهای داخل بدنه و کنترل ورودی/مالکیت تعیین‌کننده‌اند.
+
+**خلاصه بازبینی بدنه ۱۳ تابع:**
+- `publish_cargo`, `close_cargo`: actor از `auth.uid()` گرفته می‌شود؛ نقش فعال shipper و وضعیت فعال profile بررسی می‌شود؛ مالکیت cargo و وضعیت قابل لغو کنترل می‌شود؛ کلید idempotency و تطبیق hash دارند.
+- `create_offer`: نقش فعال و احراز راننده، ظرفیت/نوع خودرو، وضعیت بار، قفل ردیف‌ها و idempotency بررسی می‌شود؛ اما خودرو را با `ORDER BY created_at ASC LIMIT 1` انتخاب می‌کند، نه انتخاب صریح راننده. این مغایرت از قبل در SEC-01D ثبت شده و در این مرحله تغییر نمی‌کند.
+- `accept_offer`: نقش فعال shipper، مالکیت بار، وضعیت پیشنهاد، عضویت و احراز راننده، مالکیت/فعال‌بودن خودرو، ظرفیت و نوع خودرو بررسی می‌شود؛ ساخت shipment، تغییر بار/پیشنهاد، event، notification و idempotency در یک تراکنش انجام می‌شود.
+- `register_vehicle`: نقش فعال driver، پروفایل فعال و وجود driver_profile بررسی می‌شود؛ خودرو در وضعیت pending_verification ثبت و رویداد اولیه ساخته می‌شود؛ idempotency دارد. محدودیت تک‌خودروی فعال همچنان در SEC-01D است.
+- `request_role_membership`: فقط driver/shipper را می‌پذیرد و admin را self-assign نمی‌کند؛ profile فعال و قفل membership بررسی می‌شود.
+- `ensure_profile`: فقط شناسه کاربر احرازشده را هدف می‌گیرد، شماره را از JWT می‌خواند و در صورت وجود profile آن را بازنویسی نمی‌کند.
+- `has_active_role` و `is_admin`: فقط نقش‌های مجاز را برای actor احرازشده می‌سنجند؛ نقش admin همچنان به membership عمومی قدیمی متکی است.
+- `mark_notification_read`: فقط notification متعلق به actor را تغییر می‌دهد.
+- `review_identity_verification` و `review_vehicle`: هر دو عضویت فعال عمومی admin و profile فعال را الزام می‌کنند؛ اولی وضعیت submission و پروفایل مربوط را در تراکنش تغییر می‌دهد؛ دومی وضعیت خودرو را تغییر و `vehicle_verification_events` درج می‌کند.
+- `transition_shipment`: مشارکت‌کننده/نقش، مالکیت، انتقال وضعیت، علت لغو، قفل ردیف‌ها و idempotency را بررسی می‌کند؛ پس از pickup فقط شاخه admin اجازه لغو دارد، اما همین شاخه به `is_admin()` قدیمی وابسته است. تغییر وضعیت shipment/cargo، event، notification و idempotency اتمیک است.
+
+**Call-siteهای تأییدشده در main و Production:**
+- جست‌وجوی مخزن برای `supabase.rpc` فقط دو RPC legacy `create_notification` و `create_shipment_event` را در `src/lib/api.ts` پیدا کرد؛ هر دو در Production وجود ندارند. `updateShipmentStatus` نیز فقط تعریف شده و در main مصرف‌کننده دیگری برایش پیدا نشد؛ این تابع مستقیم UPDATE می‌زند و پس از آن event/notification جداگانه می‌سازد. helperها خطای برگشتی RPC را به‌درستی بررسی نمی‌کنند، بنابراین شکست event/notification می‌تواند پنهان بماند. چون تابع consumer پیدا نشد، این مسیر در کد main فعلی ظاهراً بلااستفاده است؛ استفاده از نسخه‌های قدیمی یا فراخوانی پویا را نمی‌توان از این جست‌وجو رد کرد.
+- در Edge Function مستقر `identity-verification`، `submit_identity_verification` و `logiran_identity_hmac_secret` با service_role فراخوانی می‌شوند؛ مسیر `review` پس از `assertAdmin`، RPC `review_identity_verification` را با user JWT فراخوانی می‌کند. `review_vehicle` و `transition_shipment` در جست‌وجوی main یا منبع Edge مستقر call-site پیدا نشدند.
+- فهرست زنده Edge Functions Production فقط `identity-verification` را ACTIVE نشان می‌دهد. توابع main شامل `cargo-operations`, `event-ingest`, `admin-analytics` در Production فعال نیستند؛ بنابراین RPCهای server-boundary متناظر آن‌ها مسیر زنده فعلی Production محسوب نمی‌شوند.
+
+**وابستگی‌های واقعی Edge احراز هویت که اکنون از DB خوانده شدند:**
+- `submit_identity_verification` فقط service_role را می‌پذیرد؛ user/role را از پارامتر می‌گیرد، role را به driver/shipper محدود می‌کند، fingerprint ۶۴ رقمی و last4 چهاررقمی را اعتبارسنجی می‌کند، مسیر object را به پوشه همان user محدود می‌کند و عضویت/پروفایل فعال را قفل و بررسی می‌کند.
+- `logiran_identity_hmac_secret` فقط service_role را می‌پذیرد و secret را از `vault.decrypted_secrets` می‌خواند.
+- جدول `identity_verification_access_events` فقط service_role policy دارد، اما trigger append-only ندارد و service_role مجوز UPDATE/DELETE/TRUNCATE هم دارد؛ بنابراین append-only بودن آن تضمین دیتابیسی نشده است.
+- trigger `identity_verification_status_audit` هنگام درج/تغییر وضعیت submission، `actor_id` را از `logiran_request_uid()` می‌گیرد. چون درج submission از Edge با service_role انجام می‌شود، `auth.uid()` در این مسیر تهی است؛ رویداد اولیه می‌تواند actor_id تهی داشته باشد. این یک نقص provenance است، نه اثبات جعل از سوی کاربر عادی.
+- منبع بازیابی‌شده Edge Function نشان می‌دهد `assertAdmin` همان membership عمومی admin را می‌خواند؛ بنابراین با صفر بودن عضویت‌های عمومی admin در snapshot قبلی، review queue، signed file و review در این نسخه به ادمین قابل‌استفاده نیستند. نسخه مستقر همچنین bucket را در runtime ایجاد/تنظیم می‌کند، wildcard CORS دارد، محدودیت نرخ صریح ندارد و فقط یک identity document و یک face photo می‌گیرد؛ این موارد به SEC-02/الزامات احراز هویت ارجاع می‌شوند و در SEC-01A تغییر داده نمی‌شوند.
+
+**محدودیت تست و نتیجه:** ACL، بدنه، مالکیت و call-siteهای قابل مشاهده اکنون با منبع Production واقعی بررسی شده‌اند؛ اما هیچ تابع تغییردهنده‌ای در Production برای آزمون فراخوانی نشد. ابزار GitHub در دسترس این اتصال، dispatch کردن workflow را ارائه نمی‌کند و تست PostgreSQL موقت در این نوبت اجرا نشد. بنابراین SEC-01A هنوز بسته نیست؛ باقی‌مانده دقیق آن اجرای تست مثبت/منفی روی PostgreSQL موقت، پوشش نقش/مالکیت/عدم‌دسترسی و build/runtime مسیرهای مصرف‌کننده است. اجرای هر تغییر کد/Migration نیازمند طرح فایل‌به‌فایل و تأیید صریح جداگانه است.
+
+**تصحیح سابقه دسترسی:** یادداشت‌های قدیمی که خواندن DB را ناممکن ثبت کرده‌اند، وضعیت زمان ثبت قبلی بوده‌اند؛ در این نوبت query خواندنی Production برقرار بود و بدنه توابع، grants، triggers و ساختار جدول audit بازیابی شد. این تصحیح به معنی اجرای تست نوشتنی یا تغییر Production نیست.
