@@ -20,8 +20,10 @@ only after it has:
 5. Rejected replay, amount mismatch, unknown references, and a provider reference already
    attached to another purchase.
 
-The trusted server first creates a private purchase intent, asks the adapter to create
-checkout, and attaches the provider checkout reference to that intent. Only then may the
+The trusted server first creates a private purchase intent using the buyer's explicitly
+selected `driver` or `shipper` role. The database requires an active profile and an active
+membership for that exact role; `profiles.role` is not an authorization source. It then asks
+the adapter to create checkout and attaches the provider checkout reference to that intent. Only then may the
 adapter call recordVerifiedPayment, which invokes the restricted
 record_verified_subscription_purchase database RPC. The database compares the provider ID
 and checkout reference to the stored intent and reads buyer, role, plan and amount from that

@@ -115,6 +115,17 @@ BEGIN
     RAISE EXCEPTION 'server write RPCs are executable by public client roles';
   END IF;
 
+  IF has_function_privilege('authenticated',
+      'public.create_subscription_purchase_intent(uuid,text,smallint,numeric,text,text,timestamptz)', 'EXECUTE')
+    OR has_function_privilege('anon',
+      'public.create_subscription_purchase_intent(uuid,text,smallint,numeric,text,text,timestamptz)', 'EXECUTE')
+    OR NOT has_function_privilege('service_role',
+      'public.create_subscription_purchase_intent(uuid,text,smallint,numeric,text,text,timestamptz)', 'EXECUTE')
+    OR to_regprocedure('public.create_subscription_purchase_intent(uuid,smallint,numeric,text,text,timestamptz)') IS NOT NULL
+  THEN
+    RAISE EXCEPTION 'subscription purchase RPC grants or legacy signature are incorrect';
+  END IF;
+
   IF private.has_admin_permission('identity.review') THEN
     RAISE EXCEPTION 'unexpected initial staff permission';
   END IF;
@@ -453,12 +464,62 @@ BEGIN
   END IF;
 
   v_result := public.create_subscription_purchase_intent(
-    v_driver, 3::smallint, 150000::numeric, 'test-provider', 'rpc-purchase-1', now() + interval '30 minutes'
+    v_driver, 'driver', 3::smallint, 150000::numeric, 'test-provider', 'rpc-purchase-1', now() + interval '30 minutes'
   );
   v_intent_id := (v_result->>'intent_id')::uuid;
   IF v_intent_id IS NULL OR coalesce((v_result->>'duplicate')::boolean,true) THEN
     RAISE EXCEPTION 'subscription purchase intent was not created';
   END IF;
+
+  -- The selected role is explicit: a multi-role buyer may purchase under either active role.
+  v_result := public.create_subscription_purchase_intent(
+    v_driver, 'shipper', 1::smallint, 50000::numeric, 'test-provider',
+    'rpc-purchase-multi-role', now() + interval '30 minutes'
+  );
+  IF NOT EXISTS (
+    SELECT 1 FROM private.subscription_purchase_intents
+    WHERE id = (v_result->>'intent_id')::uuid
+      AND buyer_user_id = v_driver AND buyer_role = 'shipper'
+  ) THEN
+    RAISE EXCEPTION 'purchase intent did not preserve the explicitly selected shipper role';
+  END IF;
+
+  BEGIN
+    PERFORM public.create_subscription_purchase_intent(
+      v_driver, 'shipper', 3::smallint, 150000::numeric, 'test-provider',
+      'rpc-purchase-1', now() + interval '30 minutes'
+    );
+    RAISE EXCEPTION 'idempotency key reuse with a different role was accepted';
+  EXCEPTION WHEN SQLSTATE 'P0001' THEN
+    IF SQLERRM <> 'IDEMPOTENCY_KEY_REUSED' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    PERFORM public.create_subscription_purchase_intent(
+      v_driver, 'admin', 1::smallint, 50000::numeric, 'test-provider',
+      'rpc-purchase-invalid-role', now() + interval '30 minutes'
+    );
+    RAISE EXCEPTION 'unsupported purchase role was accepted';
+  EXCEPTION WHEN SQLSTATE 'P0001' THEN
+    IF SQLERRM <> 'SUBSCRIPTION_INTENT_INVALID' THEN RAISE; END IF;
+  END;
+
+  -- A legacy profile role cannot authorize a purchase after its membership is suspended.
+  UPDATE public.user_role_memberships
+  SET status = 'suspended'
+  WHERE user_id = '00000000-0000-0000-0000-000000000103' AND role = 'driver';
+  BEGIN
+    PERFORM public.create_subscription_purchase_intent(
+      '00000000-0000-0000-0000-000000000103', 'driver', 1::smallint, 50000::numeric,
+      'test-provider', 'rpc-purchase-suspended-membership', now() + interval '30 minutes'
+    );
+    RAISE EXCEPTION 'purchase with suspended role membership was accepted';
+  EXCEPTION WHEN SQLSTATE 'P0001' THEN
+    IF SQLERRM <> 'ACTIVE_ROLE_MEMBERSHIP_REQUIRED' THEN RAISE; END IF;
+  END;
+  UPDATE public.user_role_memberships
+  SET status = 'active'
+  WHERE user_id = '00000000-0000-0000-0000-000000000103' AND role = 'driver';
   v_result := public.attach_subscription_checkout_reference(
     v_driver, v_intent_id, 'test-provider', 'rpc-provider-ref-1'
   );

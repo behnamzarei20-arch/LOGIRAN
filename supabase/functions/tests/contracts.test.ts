@@ -1,6 +1,6 @@
 import { parseClientEvent } from "../_shared/event-contract.ts";
 import { parseCargoOperation } from "../_shared/cargo-contract.ts";
-import { validateVerifiedPayment } from "../_shared/payment-provider.ts";
+import { createPurchaseIntent, validateVerifiedPayment } from "../_shared/payment-provider.ts";
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
@@ -95,4 +95,38 @@ Deno.test("only provider-verified intent references pass the payment contract", 
     providerCheckoutReference: "",
     providerConfirmedAt: "2026-12-26T10:00:05.000Z",
   }), "PAYMENT_REFERENCE_INVALID");
+});
+
+
+Deno.test("subscription purchase intent sends the explicitly selected account role", async () => {
+  let rpcName = "";
+  let rpcArgs: Record<string, unknown> = {};
+  const client = {
+    async rpc(name: string, args: Record<string, unknown>) {
+      rpcName = name;
+      rpcArgs = args;
+      return {
+        data: {
+          ok: true,
+          intent_id: "00000000-0000-4000-8000-000000000010",
+          expires_at: "2026-12-30T10:30:00.000Z",
+        },
+        error: null,
+      };
+    },
+  };
+
+  const result = await createPurchaseIntent(client, {
+    actorUserId: "00000000-0000-4000-8000-000000000001",
+    buyerRole: "shipper",
+    subscriptionMonths: 1,
+    amountToman: 50000,
+    paymentProvider: "test-provider",
+    idempotencyKey: "purchase-role-test",
+    expiresAt: "2026-12-30T10:30:00.000Z",
+  });
+
+  assert(rpcName === "create_subscription_purchase_intent", "purchase RPC name mismatch");
+  assert(rpcArgs.p_buyer_role === "shipper", "selected account role was not sent to the purchase RPC");
+  assert(result.intentId === "00000000-0000-4000-8000-000000000010", "purchase intent response mismatch");
 });
