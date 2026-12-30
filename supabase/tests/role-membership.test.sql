@@ -8,7 +8,7 @@ VALUES
   ('00000000-0000-0000-0000-000000000505', '{}'::jsonb, '{"role":"driver"}'::jsonb)
 ON CONFLICT (id) DO NOTHING;
 
-DO $
+DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM public.user_role_memberships
       WHERE user_id = '00000000-0000-0000-0000-000000000501' AND role = 'driver' AND status = 'active')
@@ -61,7 +61,7 @@ DELETE FROM public.user_role_memberships
 WHERE user_id = '00000000-0000-0000-0000-000000000505';
 RESET ROLE;
 
-DO $
+DO $$
 BEGIN
   IF NOT private.has_active_user_role('00000000-0000-0000-0000-000000000501', 'driver')
     OR NOT private.has_active_user_role('00000000-0000-0000-0000-000000000501', 'shipper') THEN
@@ -73,7 +73,7 @@ BEGIN
     RAISE EXCEPTION 'suspended, revoked, or missing membership granted access';
   END IF;
 END;
-$;
+$$;
 
 DO $$
 BEGIN
