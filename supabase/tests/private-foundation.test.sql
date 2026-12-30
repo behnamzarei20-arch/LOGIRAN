@@ -115,6 +115,17 @@ BEGIN
     RAISE EXCEPTION 'server write RPCs are executable by public client roles';
   END IF;
 
+  IF has_function_privilege('authenticated',
+      'public.create_subscription_purchase_intent(uuid,text,smallint,numeric,text,text,timestamptz)', 'EXECUTE')
+    OR has_function_privilege('anon',
+      'public.create_subscription_purchase_intent(uuid,text,smallint,numeric,text,text,timestamptz)', 'EXECUTE')
+    OR NOT has_function_privilege('service_role',
+      'public.create_subscription_purchase_intent(uuid,text,smallint,numeric,text,text,timestamptz)', 'EXECUTE')
+    OR to_regprocedure('public.create_subscription_purchase_intent(uuid,smallint,numeric,text,text,timestamptz)') IS NOT NULL
+  THEN
+    RAISE EXCEPTION 'subscription purchase RPC grants or legacy signature are incorrect';
+  END IF;
+
   IF private.has_admin_permission('identity.review') THEN
     RAISE EXCEPTION 'unexpected initial staff permission';
   END IF;
