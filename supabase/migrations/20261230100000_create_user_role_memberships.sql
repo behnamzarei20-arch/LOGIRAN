@@ -1,0 +1,122 @@
+-- LOGIRAN incremental driver/shipper membership foundation (INF-01, stage A).
+-- Additive only: keep profiles.role and every historical migration unchanged.
+-- This migration does not change Supabase Production.
+
+CREATE TABLE IF NOT EXISTS public.user_role_memberships (
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  role text NOT NULL CHECK (role IN ('driver', 'shipper')),
+  status text NOT NULL CHECK (status IN ('active', 'suspended', 'revoked')),
+  granted_at timestamptz NOT NULL DEFAULT now(),
+  granted_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, role)
+);
+
+CREATE INDEX IF NOT EXISTS user_role_memberships_active_role_idx
+  ON public.user_role_memberships (role, user_id)
+  WHERE status = 'active';
+
+CREATE TABLE IF NOT EXISTS public.user_role_membership_events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL,
+  role text NOT NULL CHECK (role IN ('driver', 'shipper')),
+  event_type text NOT NULL CHECK (event_type IN ('requested', 'activated', 'suspended', 'revoked')),
+  actor_user_id uuid,
+  source text NOT NULL CHECK (source IN ('legacy_backfill', 'admin_console', 'system')),
+  reason_code text CHECK (reason_code IS NULL OR length(reason_code) BETWEEN 1 AND 80),
+  idempotency_key text NOT NULL UNIQUE CHECK (length(idempotency_key) BETWEEN 1 AND 180),
+  occurred_at timestamptz NOT NULL DEFAULT now(),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS user_role_membership_events_user_time_idx
+  ON public.user_role_membership_events (user_id, occurred_at DESC);
+
+ALTER TABLE public.user_role_memberships ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.user_role_membership_events ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS user_role_memberships_select_own
+  ON public.user_role_memberships;
+CREATE POLICY user_role_memberships_select_own
+  ON public.user_role_memberships
+  FOR SELECT TO authenticated
+  USING (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS user_role_membership_events_select_own
+  ON public.user_role_membership_events;
+CREATE POLICY user_role_membership_events_select_own
+  ON public.user_role_membership_events
+  FOR SELECT TO authenticated
+  USING (auth.uid() = user_id);
+
+REVOKE ALL ON TABLE public.user_role_memberships
+  FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.user_role_membership_events
+  FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE public.user_role_memberships,
+  public.user_role_membership_events TO authenticated;
+GRANT ALL ON TABLE public.user_role_memberships,
+  public.user_role_membership_events TO service_role;
+
+DROP TRIGGER IF EXISTS user_role_membership_events_append_only
+  ON public.user_role_membership_events;
+CREATE TRIGGER user_role_membership_events_append_only
+  BEFORE UPDATE OR DELETE ON public.user_role_membership_events
+  FOR EACH ROW EXECUTE FUNCTION private.reject_append_only_mutation();
+
+-- Backfill only active/suspended driver and shipper accounts. Pending profiles
+-- remain without an active membership until the controlled provisioning flow is added.
+-- Legacy admin profiles are deliberately excluded from this public role model.
+WITH legacy_memberships AS (
+  SELECT profile.id AS user_id,
+         profile.role,
+         CASE profile.status
+           WHEN 'suspended' THEN 'suspended'
+           ELSE 'active'
+         END AS membership_status,
+         profile.created_at,
+         profile.updated_at
+  FROM public.profiles AS profile
+  WHERE profile.role IN ('driver', 'shipper')
+    AND profile.status IN ('active', 'suspended')
+),
+inserted_memberships AS (
+  INSERT INTO public.user_role_memberships (
+    user_id, role, status, granted_at, created_at, updated_at
+  )
+  SELECT user_id, role, membership_status, created_at, created_at, updated_at
+  FROM legacy_memberships
+  ON CONFLICT (user_id, role) DO NOTHING
+  RETURNING user_id, role, status, created_at
+)
+INSERT INTO public.user_role_membership_events (
+  user_id, role, event_type, source, reason_code, idempotency_key, occurred_at
+)
+SELECT user_id,
+       role,
+       CASE status WHEN 'suspended' THEN 'suspended' ELSE 'activated' END,
+       'legacy_backfill',
+       'legacy_profile_backfill',
+       'legacy-backfill-v1:' || user_id::text || ':' || role,
+       created_at
+FROM inserted_memberships
+ON CONFLICT (idempotency_key) DO NOTHING;
+
+DO $$
+DECLARE
+  v_legacy_admin_count bigint;
+  v_pending_count bigint;
+BEGIN
+  SELECT count(*) INTO v_legacy_admin_count
+  FROM public.profiles WHERE role = 'admin';
+  SELECT count(*) INTO v_pending_count
+  FROM public.profiles
+  WHERE role IN ('driver', 'shipper') AND status = 'pending';
+
+  RAISE NOTICE 'INF-01 preflight: % legacy admin profile(s) excluded from public memberships',
+    v_legacy_admin_count;
+  RAISE NOTICE 'INF-01 preflight: % pending driver/shipper profile(s) left without membership',
+    v_pending_count;
+END;
+$$;

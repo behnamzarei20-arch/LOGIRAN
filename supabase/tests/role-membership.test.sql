@@ -1,0 +1,110 @@
+-- Membership foundation integration tests. Run only on disposable PostgreSQL.
+INSERT INTO auth.users (id, raw_user_meta_data, raw_app_meta_data)
+VALUES
+  ('00000000-0000-0000-0000-000000000501', '{"full_name":"Membership test driver"}'::jsonb, '{"role":"driver"}'::jsonb),
+  ('00000000-0000-0000-0000-000000000502', '{"full_name":"Membership test shipper"}'::jsonb, '{"role":"shipper"}'::jsonb)
+ON CONFLICT (id) DO NOTHING;
+
+DO $$
+BEGIN
+  IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.user_role_memberships'::regclass)
+    OR NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.user_role_membership_events'::regclass) THEN
+    RAISE EXCEPTION 'RLS must be enabled on both membership tables';
+  END IF;
+
+  IF NOT has_table_privilege('authenticated', 'public.user_role_memberships', 'SELECT')
+    OR has_table_privilege('authenticated', 'public.user_role_memberships', 'INSERT')
+    OR has_table_privilege('authenticated', 'public.user_role_memberships', 'UPDATE')
+    OR has_table_privilege('authenticated', 'public.user_role_memberships', 'DELETE') THEN
+    RAISE EXCEPTION 'authenticated membership grants are not read-only';
+  END IF;
+
+  IF has_table_privilege('anon', 'public.user_role_memberships', 'SELECT')
+    OR has_table_privilege('anon', 'public.user_role_membership_events', 'SELECT') THEN
+    RAISE EXCEPTION 'anon must not read account memberships or their history';
+  END IF;
+
+  IF has_table_privilege('authenticated', 'public.user_role_membership_events', 'INSERT')
+    OR has_table_privilege('authenticated', 'public.user_role_membership_events', 'UPDATE')
+    OR has_table_privilege('authenticated', 'public.user_role_membership_events', 'DELETE') THEN
+    RAISE EXCEPTION 'authenticated membership history must be read-only';
+  END IF;
+END;
+$$;
+
+SET ROLE service_role;
+INSERT INTO public.user_role_memberships (user_id, role, status)
+VALUES
+  ('00000000-0000-0000-0000-000000000501', 'driver', 'active'),
+  ('00000000-0000-0000-0000-000000000502', 'shipper', 'active')
+ON CONFLICT (user_id, role) DO NOTHING;
+
+INSERT INTO public.user_role_membership_events (
+  user_id, role, event_type, source, idempotency_key
+)
+VALUES
+  ('00000000-0000-0000-0000-000000000501', 'driver', 'activated', 'system', 'membership-test-driver-activated'),
+  ('00000000-0000-0000-0000-000000000502', 'shipper', 'activated', 'system', 'membership-test-shipper-activated')
+ON CONFLICT (idempotency_key) DO NOTHING;
+RESET ROLE;
+
+DO $$
+BEGIN
+  BEGIN
+    INSERT INTO public.user_role_memberships (user_id, role, status)
+    VALUES ('00000000-0000-0000-0000-000000000501', 'admin', 'active');
+    RAISE EXCEPTION 'public admin membership was accepted';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+END;
+$$;
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000501', false);
+DO $$
+DECLARE
+  v_own_memberships bigint;
+  v_other_memberships bigint;
+  v_own_events bigint;
+  v_other_events bigint;
+BEGIN
+  SELECT count(*) INTO v_own_memberships FROM public.user_role_memberships;
+  SELECT count(*) INTO v_other_memberships FROM public.user_role_memberships
+  WHERE user_id = '00000000-0000-0000-0000-000000000502';
+  SELECT count(*) INTO v_own_events FROM public.user_role_membership_events;
+  SELECT count(*) INTO v_other_events FROM public.user_role_membership_events
+  WHERE user_id = '00000000-0000-0000-0000-000000000502';
+
+  IF v_own_memberships <> 1 OR v_other_memberships <> 0 THEN
+    RAISE EXCEPTION 'membership RLS did not restrict reads to the current user';
+  END IF;
+  IF v_own_events <> 1 OR v_other_events <> 0 THEN
+    RAISE EXCEPTION 'membership event RLS did not restrict reads to the current user';
+  END IF;
+
+  BEGIN
+    INSERT INTO public.user_role_memberships (user_id, role, status)
+    VALUES ('00000000-0000-0000-0000-000000000501', 'shipper', 'active');
+    RAISE EXCEPTION 'authenticated user directly inserted a membership';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+END;
+$$;
+RESET ROLE;
+
+SET ROLE service_role;
+DO $$
+BEGIN
+  BEGIN
+    UPDATE public.user_role_membership_events
+    SET event_type = 'suspended'
+    WHERE idempotency_key = 'membership-test-driver-activated';
+    RAISE EXCEPTION 'membership history update was accepted';
+  EXCEPTION WHEN SQLSTATE '55000' THEN
+    NULL;
+  END;
+END;
+$$;
+RESET ROLE;
