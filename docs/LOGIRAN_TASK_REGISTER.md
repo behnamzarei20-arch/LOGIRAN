@@ -155,7 +155,7 @@
 - PR #267 در 2026-12-30 با squash merge commit `6b53cbfb5462fec0508bbc52446c1c162ec10d6e` ادغام شد؛ آخرین ممیزی مستقیم ۱۱ PR باز نسبت به main در دفتر نسخه 0.7 ثبت و پس از Merge دوباره از main خوانده شد. این PR فقط دفتر وظایف را تغییر داد و هیچ کد اجرایی یا Migration SQL تغییر نکرد.
 
 | PR | موضوع | وضعیت GitHub در بازبینی جاری | حوزه | یادداشت تصمیم |
-| [#273](https://github.com/behnamzarei20-arch/LOGIRAN/pull/273) | اتصال مرحله‌ای اپ صاحب کالا به Auth و cargo | Open · Draft · blocked | اپ صاحب کالا / B2c | جایگزین #272؛ آخرین head `37030ab96c0d3f9546f8196a88510f547019d9a9`. AuthProvider، membership فعال shipper، خواندن تاریخچه، لغو سمت سرور و پروفایل DB. ثبت بار و onboarding نقش shipper تا تکمیل قرارداد schema/RPC و role request عمداً غیرفعال‌اند. CI روی این PR در حال بررسی است. |
+| [#273](https://github.com/behnamzarei20-arch/LOGIRAN/pull/273) | اتصال مرحله‌ای اپ صاحب کالا به Auth و cargo | Open · Draft · blocked | اپ صاحب کالا / B2c | جایگزین #272؛ آخرین head `f5c3ab68df66714277b27b437f34149d6b97236d`. AuthProvider، membership فعال shipper، خواندن تاریخچه، لغو سمت سرور و پروفایل DB. TypeScript، ESLint، production build با Demo غیرفعال، کنترل credentialهای Demo، Driver PWA build و admin preview validation روی همین head موفق شدند. ثبت بار و onboarding نقش shipper تا تکمیل قرارداد schema/RPC و role request عمداً غیرفعال‌اند؛ PR به همین دلیل Draft/blocked می‌ماند. |
 | [#272](https://github.com/behnamzarei20-arch/LOGIRAN/pull/272) | اتصال مرحله‌ای اپ صاحب کالا به Auth و cargo | Closed · not merged · superseded | اپ صاحب کالا / B2c | 2026-12-30 با PR #273 جایگزین شد تا CI روی head نهایی تازه اجرا شود؛ هیچ تغییر جداگانه‌ای ادغام نشد. |
 |---|---|---|---|---|
 | [#220](https://github.com/behnamzarei20-arch/LOGIRAN/pull/220) | پوسته جامع پنل ادمین کل | Open · Draft · diverged · blocked | پنل/معماری | base شاخه‌ای #219 است؛ مقایسه head با main فعلی ۱۹۵ کامیت جلو و ۲۲۲ کامیت عقب. ادغام مستقیم ممنوع؛ پس از تثبیت زیرساخت، فقط بخش‌های موردنیاز از main بازسازی شوند. |
@@ -210,3 +210,5 @@
 - وضعیت PR #272: آخرین commit کد ca05ae1208cc68b467b67e8bb20b5f43ba2add84 خطای TypeScript مربوط به PromiseLike را رفع کرد؛ CI روی head قبلی یک شکست TypeScript ثبت کرده بود، بنابراین وضعیت CI آخرین head هنوز تأیید نشده و PR همچنان Draft/blocked است. هیچ Production یا Supabase Production تغییری نکرده است.
 
 - PR #272 در 2026-12-30 به‌عنوان PR تکراری بدون Merge بسته و با PR #273 جایگزین شد؛ تنها مرجع فعال پیگیری مرحله B2c، PR #273 است.
+
+- CI نهایی PR #273 روی head `f5c3ab68df66714277b27b437f34149d6b97236d` در 2026-12-30 سبز شد: Admin preview quality checks run 1485، Driver PWA build check run 16 و isolated admin preview validation run 62 همگی موفق‌اند. بررسی TypeScript، ESLint، production build با Demo غیرفعال و کنترل نبود credentialهای Demo موفق است. آخرین تغییر پس از اجرای این workflowها فقط ثبت وضعیت در همین دفتر وظایف است؛ هیچ فایل اجرایی پس از CI تغییر نکرده است.
