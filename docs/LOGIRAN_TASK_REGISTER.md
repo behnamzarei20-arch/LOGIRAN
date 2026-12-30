@@ -455,3 +455,49 @@
 - این بررسی اولیه جایگزین بازبینی کامل هر PR نیست. وضعیت تعیین تکلیف همه PRهای باز همچنان باز می‌ماند؛ هیچ PR خودکار Merge یا بسته نمی‌شود.
 
 **گام بعدی:** تکمیل ماتریس تعریف‌به‌تعریف برای FK/UNIQUE/INDEX و ACL جداول حساس، سپس طرح آزمایشگاه PostgreSQL رایگان و روش اجرای تست Migrationها. هیچ workflow dispatch قابل‌استفاده در ابزار GitHub فعلی پیدا نشد؛ بنابراین تست DB را اجراشده تلقی نکن. هرگونه تغییر اجرایی، Migration یا deploy نیازمند طرح دقیق و تأیید صریح جداگانه است.
+
+
+## ممیزی امنیتی توابع و ارزیابی آزمایشگاه Migration — 2026-12-30 22:58 +03:30
+
+**مبنای شروع:** دفتر وظایف از شاخه `main` در همین نوبت با blob `f9c2154029e9218c1e70d21a9eff9457bc242afd` خوانده شد. راهنمای رسمی مهارت Supabase نیز پیش از بررسی خوانده شد. این مرحله read-only است.
+
+### ۱. SECURITY DEFINER و مجوز اجرا
+- Security Advisor زنده Production در زمان مشاهده ۱۳ مورد از نوع `authenticated_security_definer_function_executable` گزارش کرد. تعداد ۱۳ با ACLهای catalog تأیید شد: توابع زیر برای `authenticated` قابل اجرا هستند و همگی `SECURITY DEFINER` با `search_path = ''` هستند:
+  `accept_offer`, `close_cargo`, `create_offer`, `ensure_profile`, `has_active_role`, `is_admin`, `mark_notification_read`, `publish_cargo`, `register_vehicle`, `request_role_membership`, `review_identity_verification`, `review_vehicle`, `transition_shipment`.
+- برای ۱۳ تابع بالا، بررسی ایستا از بدنه نشان داد توابع عملیاتی عمدتاً actor را از `public.logiran_request_uid()` استخراج می‌کنند و guard نقش/مالکیت/وضعیت دارند؛ برای نمونه accept_offer/close_cargo/create_offer نقش فعال لازم را بررسی می‌کنند، review_identity_verification و review_vehicle عضویت فعال admin و وضعیت فعال پروفایل را بررسی می‌کنند، و mark_notification_read ردیف را به actor محدود می‌کند. این مشاهده، به‌تنهایی اثبات امنیت کامل یا تست نفوذ نیست؛ به‌خصوص transition_shipment و create_offer نیازمند تست‌های سناریویی/رقابتی و تطبیق قرارداد client هستند.
+- سه تابع SECURITY DEFINER دیگر در Production در این snapshot برای authenticated و anon قابل اجرا نبودند و به service_role محدود بودند: `audit_identity_verification_status`, `bootstrap_admin`, `logiran_identity_hmac_secret`, `logiran_request_jwt`, `logiran_request_uid`, `submit_identity_verification` (در واقع این فهرست شش تابع محدود است؛ شمارش دقیق ACL در خروجی catalog برابر ۱۹ SECURITY DEFINER بود که ۱۳ مورد authenticated-executable و ۶ مورد service-only هستند). هیچ تابعی در این مرحله تغییر نکرد.
+- توصیه Security Advisor برای هر ۱۳ مورد، هشدار سطح WARN است، نه اعلام exploit. اقدام درست، بررسی تابع به تابع و حفظ مسیرهای مجاز موردنیاز client است؛ revoke کلی EXECUTE بدون تحلیل call-site می‌تواند اپلیکیشن را از کار بیندازد. هر اصلاح نیازمند طرح و تأیید صریح است.
+- همه ۱۳ مورد در بررسی ایستا `search_path = ''` داشتند؛ این hardening مثبت است، اما جایگزین کنترل هویت/مجوز در بدنه نیست.
+
+### ۲. ریسک قطعی افشای یادداشت بازبین
+- سیاست SELECT زنده `identity_verification_select_own_or_admin` برای authenticated شرط `auth.uid() = user_id OR is_admin()` دارد.
+- ACL ستون‌ها به authenticated، SELECT روی همه ستون‌های `identity_verification_submissions` را می‌دهد؛ شامل `reviewer_note`, `reviewed_by`, `national_id_fingerprint`, `national_id_last4`, `identity_document_path`, `face_photo_path`.
+- بدنه `review_identity_verification` مقدار `p_reviewer_note` را در همان ردیف submission ذخیره می‌کند. در نتیجه مالک submission تحت policy بالا به ستون reviewer_note همان ردیف دسترسی دارد. این نتیجه از ترکیب policy + column grant + function body حاصل شده و ریسک افشای یادداشت داخلی را تأیید می‌کند.
+- مسیر اصلاح باید ابتدا همه مصرف‌کننده‌های فعلی submission در اپ‌ها/Edge Functions را بررسی کند؛ گزینه‌های معماری قابل ارزیابی عبارت‌اند از جداسازی یادداشت بازبین در جدول خصوصی/ستون محدود یا view امن با `security_invoker` روی PostgreSQL 15+، اما انتخاب نهایی بدون بررسی تمام call-siteها انجام نشود. هیچ اصلاحی در Production انجام نشده است.
+- `national_id_fingerprint` و last4 نیز در همان grant خواندنی هستند؛ حساسیت و نیاز واقعی client به هر فیلد باید جداگانه بررسی شود. صرف داشتن RLS به معنی محدودیت ستونی نیست.
+
+### ۳. ارزیابی تست‌های موجود و شکاف نسخه
+- workflow `.github/workflows/supabase-migration-check.yml` فعال است و دو job دارد: Edge Function type-check/contract tests با Deno و تست Migration با PostgreSQL service.
+- تست Migration در CI فعلی از image `postgres:15` استفاده می‌کند؛ Production در snapshot قبلی PostgreSQL `17.12` است. اجرای تست روی 15 برای حداقل سازگاری مفید است اما برابری رفتاری با Production 17 را اثبات نمی‌کند. برای پوشش مناسب باید ماتریس نسخه یا دست‌کم job جداگانه PG17 بررسی شود؛ تغییر workflow نیازمند approval است.
+- اسکریپت fresh install، bootstrap محلی auth/storage و سپس همه Migrationها و تست‌های SQL را اجرا می‌کند. این یک harness موقت رایگان است و هزینه سرویس خارجی ندارد؛ با این حال bootstrap جایگزین کامل Supabase Auth/Storage واقعی نیست و نباید معادل Production تلقی شود.
+- اسکریپت upgrade، دیتابیس موقت جدا می‌سازد و تا قبل از Migration عضویت نقش‌ها را اعمال می‌کند، داده legacy آزمایشی وارد می‌کند، دو Migration عضویت را اجرا و دوباره اعمال می‌کند، سپس تست upgrade را اجرا می‌کند. این مسیر upgrade از یک legacy snapshot تعریف‌شده در تست است، نه از dump واقعی Production؛ به‌ویژه هشت Migration سفارشی ناشناخته Production را پوشش نمی‌دهد.
+- workflow فعلی روی تغییرات مسیرهای مشخص‌شده اجرا می‌شود و `workflow_dispatch` هم تعریف شده است؛ اما ابزار متصل در این جلسه عملیات dispatch را ارائه نکرد. هیچ اجرای DB migration در این نوبت رخ نداده است. runهای docs-only (از جمله Admin preview quality checks) جایگزین این تست نیستند.
+- bootstrap.sql در تست، default privileges گسترده‌ای برای roleهای anon/authenticated/service_role روی tableهای بعدی schemaهای public و storage می‌دهد. این setup عمداً نیازمند آن است که Migrationها مجوزهای نهایی را revoke/grant کنند و تست‌ها آن‌ها را assert کنند؛ باید این فرض در ارزیابی ACL حفظ شود و نتیجه تست harness بدون توجه به این تفاوت به Production تعمیم داده نشود.
+- تست‌های موجود، قراردادهای نقش، append-only، idempotency، route snapshot و مدل analytics را پوشش می‌دهند؛ اما ماتریس فعلی تست صریحی برای رقابت هم‌زمان انتخاب خودروی فعال/ساخت offer، افشای reviewer_note، یا upgrade از schema واقعی Production نشان نمی‌دهد. این‌ها شکاف تست ثبت می‌شوند، نه اثبات رفتار شکست‌خورده در محیط زنده.
+
+### ۴. اولویت‌بندی یافته‌های جدید
+- **P0:** ناسازگاری ساختاری دو جدول Membership با Migrationهای main و خطر شکست provisioning در صورت اجرای مستقیم.
+- **P0 امنیت داده:** افشای reviewer_note به مالک submission از مسیر SELECT فعلی. دسترسی به national_id fingerprint/last4 و مسیرهای فایل نیز نیازمند بازبینی مستقل.
+- **P1:** ۱۳ تابع SECURITY DEFINER قابل اجرا برای authenticated؛ بدنه‌ها guardهای قابل مشاهده دارند و search_path خالی است، اما بررسی کامل هر مسیر و تست سوءاستفاده/مالکیت/role freshness هنوز لازم است. هشدار Advisor به‌تنهایی اثبات آسیب‌پذیری نیست.
+- **P1:** تست‌های CI فقط PostgreSQL 15 را اجرا می‌کنند درحالی‌که Production PostgreSQL 17.12 است؛ coverage نسخه هدف و سازگاری Supabase platform ناقص است.
+- **P1:** تست upgrade از legacy snapshot مصنوعی است و lineage سفارشی Production را پوشش نمی‌دهد.
+- **P1:** آزمون رقابت هم‌زمان انتخاب خودرو و ساخت offer و تضمین snapshot خودرو هنوز در suite مشاهده‌شده نیست.
+
+### ۵. گام بعدی و مرز اجرا
+1. read-only: استخراج call-siteهای تمام ستون‌های identity submission در driver/owner/admin/Edge Functions و تعیین حداقل داده‌ای که هر نقش باید ببیند.
+2. read-only: تحلیل کامل `transition_shipment`, `create_offer`, `review_vehicle`, `review_identity_verification` و helperهای JWT برای freshness/ownership/state transitions.
+3. طراحی آزمایشگاه رایگان: حفظ PG15 به‌عنوان baseline و افزودن اجرای PG17 در job جداگانه فقط پس از تأیید؛ همچنین مشخص‌کردن این‌که تست‌های schema از snapshot legacy ساختگی‌اند و نه از Production.
+4. طراحی تست‌های امنیتی و race condition بدون دسترسی به داده واقعی؛ هیچ dump حساس Production به CI یا repo منتقل نشود.
+5. ارائه طرح اجرایی جداگانه برای تغییرات احتمالی در کد/SQL/CI، با فهرست فایل‌ها، اثرات جانبی، تست و rollback؛ اخذ تأیید صریح قبل از هر ویرایش یا اجرای Production.
+
+**نتیجه ایمنی:** تمام عملیات این مرحله SELECT/catalog read، Security Advisor و خواندن فایل‌های GitHub بود. هیچ DDL/DML، Migration، deploy، تغییر ACL، تغییر داده یا هزینه‌ای انجام نشد.
