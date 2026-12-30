@@ -501,3 +501,21 @@
 5. ارائه طرح اجرایی جداگانه برای تغییرات احتمالی در کد/SQL/CI، با فهرست فایل‌ها، اثرات جانبی، تست و rollback؛ اخذ تأیید صریح قبل از هر ویرایش یا اجرای Production.
 
 **نتیجه ایمنی:** تمام عملیات این مرحله SELECT/catalog read، Security Advisor و خواندن فایل‌های GitHub بود. هیچ DDL/DML، Migration، deploy، تغییر ACL، تغییر داده یا هزینه‌ای انجام نشد.
+
+
+## تکمیل ردیابی مصرف‌کننده‌های احراز هویت — 2026-12-30
+
+### شواهد از کد main
+- `src/features/verification/verificationStatus.ts` فقط adapter آزمایشی localStorage دارد: `readDemoVerificationStatus` و `writeDemoVerificationStatus`. این فایل interface پیشنهادی `IdentityVerificationRepository` را تعریف می‌کند، اما implementation سروری برای `submitManualReview` ندارد.
+- `src/MainApp.tsx` وضعیت احراز را از `readDemoVerificationStatus(profile?.id)` می‌خواند و در effect با `writeDemoVerificationStatus` در localStorage ذخیره می‌کند. در بخش UI نیز صریحاً اعلام می‌کند فایل‌ها و کد ملی به سرور ارسال یا ذخیره نمی‌شوند.
+- `src/pages/profile/ProfilePage.tsx` وضعیت را از همان adapter آزمایشی می‌خواند؛ در این مسیر فراخوانی repository سروری یا upload مشاهده نشد.
+- `src/pages/admin/AdminWorkspace.tsx` در صفحه فعلی داده‌های نمونه را نشان می‌دهد و پیش‌نمایش مدرک در این صفحه با SVG نمونه ساخته می‌شود؛ متن همان صفحه نیز تصریح می‌کند اطلاعات به داده زنده متصل نیستند. هیچ fetch از جدول submission یا Storage در این فایل مشاهده نشد.
+- GitHub code search برای `reviewer_note`, `identity_document_path`, `face_photo_path`, `national_id_fingerprint` در کد جاری، مصرف‌کننده عملیاتی UI را نشان نداد؛ نتایج اصلی SQL migration و task register بودند. جست‌وجوی عبارت کلی identity verification فایل‌های UI بالا را پیدا کرد.
+- سند `docs/manual-identity-verification-mvp.md` نیز تصریح می‌کند ورود فعلی local/demo است و مدارک/سلفی به سرور ارسال نمی‌شوند؛ UI و وضعیت pending صرفاً نمایشی‌اند و برای تأیید واقعی یا عرضه عمومی محافظت‌شده آماده نیستند.
+
+### تفسیر دقیق ریسک
+- ریسک `reviewer_note` در schema زنده یک **ریسک دسترسی ساختاری در صورت اتصال client به جدول فعلی** است؛ شواهد کد main نشان می‌دهد UI جاری هنوز این جدول را مصرف نمی‌کند و پرونده‌های نمایشی را نشان می‌دهد. بنابراین در این snapshot نباید ادعا کرد که از UI فعلی یادداشت واقعی بازبین افشا شده یا حتی جریان واقعی ارسال مدرک فعال است.
+- از طرف دیگر، همین جدایی demo/production یک مانع انتشار است: وضعیت localStorage قابل جعل است و هیچ‌گاه نباید مجوز تماس یا عملیات حساس در Production باشد. قبل از فعال‌سازی واقعی باید repository سمت سرور، upload خصوصی، مجوز خواندن حداقلی، جداسازی یادداشت بازبین و تست end-to-end نقش‌ها طراحی و پیاده‌سازی شوند.
+- نیاز قطعی احراز صاحب کالا که در دفتر ثبت شده (کارت ملی پشت و رو + ویدیوی زنده چهره همراه کارت ملی) با MVP فعلی که سند آن از «مدرک شناسایی + عکس سلفی» صحبت می‌کند یکسان نیست؛ طراحی نهایی باید نیاز مصوب را مبنا قرار دهد و هیچ‌کدام از این جریان‌ها نباید صرفاً از روی UI نمونه، فعال فرض شوند.
+
+**نتیجه:** ردیابی مصرف‌کننده‌ها read-only بود. هیچ کد، SQL، Migration، Storage یا Production تغییر نکرد.
