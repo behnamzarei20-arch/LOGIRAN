@@ -76,3 +76,7 @@ jobs:
           sudo apt-get install -y postgresql-client
       - name: Apply all migrations to disposable PostgreSQL
         run: bash scripts/test-supabase-migrations.sh
+      - name: Test upgrade from pre-membership schema snapshot
+        env:
+          LOGIRAN_TEST_DISPOSABLE_DB: "1"
+        run: bash scripts/test-supabase-role-upgrade.sh
