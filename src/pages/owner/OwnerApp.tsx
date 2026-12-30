@@ -172,7 +172,7 @@ export default function OwnerApp(){
       .order('created_at',{ascending:false})
       .then(({data,error})=>{
         if(!active)return;
-        if(error){setNotice('دریافت تاریخچه اعلام بار انجام نشد. دوباره تلاش کنید.');return;}
+        if(error){setNotice('دریافت تاریخچه اعلام بار انجام نشد. دوباره تلاش کنید.');setLoadsLoading(false);return;}
         const rows=(data??[]) as Array<Record<string,unknown>>;
         setLoads(rows.map(row=>({
           id:String(row.id),title:String(row.title||''),from:String(row.origin_city||''),to:String(row.destination_city||''),
@@ -182,8 +182,10 @@ export default function OwnerApp(){
           description:String(row.description||''),phone:profile?.phone||'',publishedAt:Date.parse(String(row.created_at||''))||Date.now(),
           isNew:false,isUrgent:false,publisherType:'صاحب کالا',rubari:false,barbari:true,freeCall:false,priceIndex:0,priceMode:'سرویسی',acceptOffers:false,
         })));
-      })
-      .finally(()=>{if(active)setLoadsLoading(false);});
+        setLoadsLoading(false);
+      },()=>{
+        if(active){setNotice('دریافت تاریخچه اعلام بار انجام نشد. دوباره تلاش کنید.');setLoadsLoading(false);}
+      });
     return()=>{active=false;};
   },[session?.user.id,roles.join(','),profile?.phone]);
   useEffect(()=>{if(profile){setName(profile.full_name||'');setPhone(profile.phone||'');}},[profile?.id,profile?.full_name,profile?.phone]);
@@ -284,7 +286,7 @@ export default function OwnerApp(){
         <section className="rounded-2xl bg-white p-4 shadow-sm"><label className={label}>توضیحات برای راننده</label><textarea className={field+' min-h-28 resize-y'} placeholder="توضیحات تکمیلی بار، شرایط بارگیری و..." value={description} onChange={e=>setDescription(e.target.value)}/></section>
         <button onClick={publish} disabled={publishing} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#00A991] text-lg font-black text-white shadow-lg shadow-emerald-100 disabled:cursor-wait disabled:opacity-70"><Save size={20}/> {publishing ? "در حال ثبت اعلام بار..." : "ثبت اعلام بار"}</button>
       </div>}
-      {page==='history'&&<div className="space-y-3">{loadsLoading?<div className="rounded-2xl bg-white p-8 text-center text-slate-500">در حال دریافت اعلام بارها…</div>:loads.length===0?<div className="rounded-2xl bg-white p-8 text-center text-slate-500">هنوز اعلام باری ثبت نکرده‌اید.</div>:loads.map(x=><article key={x.id} className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm"><div className="flex items-start justify-between gap-2"><b className="min-w-0 text-base">{x.from} ← {x.to}</b><span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${x.status==='open'?'bg-emerald-50 text-emerald-700':'bg-slate-100 text-slate-500'}`}>{x.status==='open'?'فعال':'پایان‌یافته'}</span></div><p className="mt-2 text-sm text-slate-500">{x.type} · {x.vehicle} · {x.weight?fa(x.weight/1000)+' تن':'تناژ آزاد'}</p><p className="mt-2 font-black text-[#032E5C]">{money(x.price)} تومان</p><p className="mt-1 text-xs text-slate-400">{new Intl.DateTimeFormat('fa-IR',{dateStyle:'medium',timeStyle:'short'}).format(x.publishedAt)}</p>{x.status==='open'&&<button onClick={()=>void cancelCargo(x.id)} className="mt-3 w-full rounded-xl border border-slate-200 py-2.5 text-sm font-bold text-slate-600">لغو اعلام بار</button>}</article>)}</div>}
+      {page==='history'&&<div className="space-y-3">{loadsLoading?<div className="rounded-2xl bg-white p-8 text-center text-slate-500">در حال دریافت اعلام بارها…</div>:loads.length===0?<div className="rounded-2xl bg-white p-8 text-center text-slate-500">هنوز اعلام باری ثبت نکرده‌اید.</div>:loads.map(x=><article key={x.id} className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm"><div className="flex items-start justify-between gap-2"><b className="min-w-0 text-base">{x.from} ← {x.to}</b><span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${x.status==='open'?'bg-emerald-50 text-emerald-700':'bg-slate-100 text-slate-500'}`}>{x.status==='open'?'فعال':x.status==='cancelled'?'لغو شده':'در حال انجام'}</span></div><p className="mt-2 text-sm text-slate-500">{x.type} · {x.vehicle} · {x.weight?fa(x.weight/1000)+' تن':'تناژ آزاد'}</p><p className="mt-2 font-black text-[#032E5C]">{money(x.price)} تومان</p><p className="mt-1 text-xs text-slate-400">{new Intl.DateTimeFormat('fa-IR',{dateStyle:'medium',timeStyle:'short'}).format(x.publishedAt)}</p>{x.status==='open'&&<button onClick={()=>void cancelCargo(x.id)} className="mt-3 w-full rounded-xl border border-slate-200 py-2.5 text-sm font-bold text-slate-600">لغو اعلام بار</button>}</article>)}</div>}
       {page==='profile'&&<div className="space-y-4 rounded-2xl bg-white p-4 shadow-sm"><div><label className={label}>نام صاحب کالا / شرکت</label><input className={field} value={name} onChange={e=>setName(e.target.value)} placeholder="نام و نام خانوادگی یا نام شرکت"/></div><div><label className={label}>شماره تماس</label><input className={field} dir="ltr" value={phone} readOnly placeholder="شماره ثبت‌شده حساب"/></div><button onClick={async()=>{const {error}=await supabase.from('profiles').update({full_name:name.trim()}).eq('id',session.user.id);if(error){setNotice('ذخیره پروفایل انجام نشد.');return;}await refreshProfile();setNotice('اطلاعات پروفایل ذخیره شد.')}} className="w-full rounded-xl bg-[#032E5C] py-3 font-bold text-white">ذخیره اطلاعات</button></div>}
       {page==='support'&&<div className="rounded-2xl bg-white p-5 text-center shadow-sm"><Headset className="mx-auto text-[#032E5C]" size={38}/><h2 className="mt-3 font-black">پشتیبانی لوجیران</h2><p className="mt-2 text-sm leading-7 text-slate-500">راه ارتباط با پشتیبانی در نسخه بعدی تکمیل می‌شود.</p></div>}
       {page==='notifications'&&<div className="rounded-2xl bg-white p-5 text-center shadow-sm"><Bell className="mx-auto text-[#032E5C]" size={36}/><p className="mt-3 text-sm text-slate-500">در حال حاضر اعلان جدیدی ندارید.</p></div>}
