@@ -30,6 +30,12 @@ BEGIN
     RAISE EXCEPTION 'authenticated membership grants are not read-only';
   END IF;
 
+  IF has_function_privilege('authenticated', 'private.has_active_user_role(uuid,text)', 'EXECUTE')
+    OR has_function_privilege('anon', 'private.has_active_user_role(uuid,text)', 'EXECUTE')
+    OR NOT has_function_privilege('service_role', 'private.has_active_user_role(uuid,text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'membership authorization helper grants are too broad or unavailable to service_role';
+  END IF;
+
   IF has_table_privilege('anon', 'public.user_role_memberships', 'SELECT')
     OR has_table_privilege('anon', 'public.user_role_membership_events', 'SELECT') THEN
     RAISE EXCEPTION 'anon must not read account memberships or their history';
@@ -69,7 +75,8 @@ BEGIN
   END IF;
   IF private.has_active_user_role('00000000-0000-0000-0000-000000000503', 'driver')
     OR private.has_active_user_role('00000000-0000-0000-0000-000000000504', 'shipper')
-    OR private.has_active_user_role('00000000-0000-0000-0000-000000000505', 'driver') THEN
+    OR private.has_active_user_role('00000000-0000-0000-0000-000000000505', 'driver')
+    OR private.has_active_user_role('00000000-0000-0000-0000-000000000501', 'admin') THEN
     RAISE EXCEPTION 'suspended, revoked, or missing membership granted access';
   END IF;
 END;
