@@ -659,3 +659,34 @@
 
 **اقدام انجام‌نشده به‌عمد:** هیچ کد، Migration، SQL تغییردهنده، تنظیم Supabase یا داده Production تغییر نکرد. پیش از هر اصلاح اجرایی باید فایل‌های دقیق، قرارداد جایگزین، اثرات جانبی، تست و rollback ارائه و تأیید صریح جداگانه اخذ شود.
 
+
+
+### پیگیری تکمیلی SEC-01A — شکاف مجوز ادمین در Production و مقایسه با main (2026-12-30)
+
+**دامنه و ایمنی:** بازبینی فقط خواندنی روی Supabase Production با شناسه پروژه `xbqqbybxipmbfifluixy` و فایل‌های main انجام شد. هیچ SQL تغییردهنده، Migration، کد اجرایی یا تنظیم Production اجرا/ویرایش نشد.
+
+**یافته قطعی درباره نقش ادمین در Production:**
+- شمارش زنده `public.user_role_memberships` در زمان بررسی: `all_memberships = 0` و `active_public_admin_memberships = 0`.
+- بدنه زنده `public.review_identity_verification` و `public.review_vehicle` هر دو برای actor، وجود عضویت `role='admin' AND status='active'` در همین جدول و پروفایل فعال را الزامی می‌کنند.
+- `public.is_admin()` فقط `public.has_active_role('admin')` را صدا می‌زند؛ تابع دوم نیز همان `user_role_memberships` را با پروفایل فعال بررسی می‌کند. شاخه ادمین در `public.transition_shipment` نیز به `public.is_admin()` متکی است.
+- بنابراین در snapshot فعلی، هیچ هویت کاربری با مدل مجوز موجود نمی‌تواند از مسیر این توابع به‌عنوان admin شناخته شود؛ بررسی مدارک از RPCهای قدیمی و override ادمین در انتقال/لغو حمل در این مدل غیرقابل‌دسترسی است. این نتیجه درباره همین مسیرهای RPC است و به‌تنهایی وضعیت هر رابط یا مسیر عملیاتی دیگر را اثبات نمی‌کند.
+- نقش `authenticated` روی `user_role_memberships` فقط SELECT دارد؛ INSERT/UPDATE/DELETE مستقیم ندارد. بدنه `request_role_membership` نیز فقط self-service برای `driver` و `shipper` را می‌پذیرد، نه admin.
+- تابع `logiran_request_uid()` از `auth.uid()` و تابع `logiran_request_jwt()` از `auth.jwt()` استفاده می‌کنند؛ منبع actor در این دو helper از ورودی آزاد کلاینت گرفته نمی‌شود.
+
+**تطبیق مالک SECURITY DEFINER و RLS:**
+- نقش `logiran_owner` در Production فاقد LOGIN، SUPERUSER، BYPASSRLS، CREATEROLE و CREATEDB است؛ پس نباید آن را با نقش superuser یا service_role یکی دانست.
+- با این حال این نقش روی جداول عملیاتی بررسی‌شده مجوزهای کامل DML/DDL-table-level متعارف از جمله SELECT/INSERT/UPDATE/DELETE دارد و policyهای `logiran_owner_access` برای چند جدول `FOR ALL USING (true) WITH CHECK (true)` هستند. در نتیجه، برای توابع SECURITY DEFINER متعلق به این role، guardهای داخل بدنه تابع مرز اصلی مجوزدهی هستند؛ RLS به‌تنهایی محدودکننده actor نیست. این نکته دلیل بررسی دقیق هر بدنه است، نه اثبات دورزدن مجوز از سوی کاربر عادی.
+- ۱۳ تابع عمومی SECURITY DEFINER بررسی‌شده برای authenticated قابل اجرا و برای anon غیرقابل اجرا هستند و `search_path` خالی دارند. هشدار Advisor به‌تنهایی exploit نیست؛ EXECUTE عمومی/ناشناس در این snapshot مشاهده نشد.
+
+**مغایرت Production با معماری main:**
+- Migrationهای main و تست‌های `supabase/tests/private-foundation.test.sql` مدل ادمین را با `private.admin_memberships` و `private.has_admin_permission` می‌سنجند؛ تست `role-membership.test.sql` نیز عضویت عمومی admin را رد می‌کند و مجوز نوشتن مستقیم authenticated روی membership را ممنوع می‌داند.
+- Production در بررسی قبلی schema خصوصی و جداول root/admin متناظر را نداشت، اما توابع زنده `review_identity_verification`، `review_vehicle` و `transition_shipment` همچنان به مدل قدیمی `public.user_role_memberships(role='admin')` متصل‌اند. این یک شکاف واقعی main/Production و مانع امنیتی/عملیاتی است؛ اجرای مستقیم Migrationهای main روی Production به علت اختلاف تاریخچه Migrationها مجاز نیست.
+
+**نقشه تست موجود و محدودیت اجرا:**
+- `.github/workflows/supabase-migration-check.yml` یک workflow رایگان با PostgreSQL 15 موقت دارد و `workflow_dispatch` را می‌پذیرد؛ `scripts/test-supabase-migrations.sh` تست‌های foundation، reporting و role-membership را اجرا می‌کند.
+- تست‌های موجود، ممنوعیت درج مستقیم membership توسط authenticated و رد نقش admin در مدل عمومی جدید را پوشش می‌دهند؛ اما تست رگرسیون مستقیمی برای توابع legacy Production (`review_identity_verification`، `review_vehicle`، `transition_shipment`) و مهاجرت/سازگاری مجوز ادمین قدیمی به مدل خصوصی در این بررسی پیدا نشد.
+- از اتصال GitHub در این نوبت امکان dispatch کردن workflow در دسترس نبود؛ بنابراین تست PostgreSQL/Edge در این مرحله اجرا نشده و هیچ نتیجه CI جدیدی ادعا نمی‌شود.
+
+**نتیجه SEC-01A در این مرحله:** یک شکاف مهم و مستند در مجوز ادمین Production کشف شد؛ مسیرهای قدیمی بررسی مدارک و اختیار ادمین در `transition_shipment` به عضویت عمومی admin متکی‌اند، در حالی که شمارش زنده آن جدول صفر است و مدل main به سمت عضویت خصوصی حرکت کرده است. این یافته برای تصمیم اصلاحی کافی است، اما SEC-01A هنوز بسته نیست: باید قرارداد و call-siteهای باقیمانده توابع legacy، تست‌های مثبت/منفی روی PostgreSQL موقت و طرح مهاجرت سازگار بررسی شوند. **هیچ راه‌حل Production یا تغییر کد در این نوبت اعمال نشد.**
+
+**گام فنی بعدیِ محدود و مشخص:** تکمیل ماتریس call-site و بدنه ۱۳ تابع با تمرکز بر توابعی که در main جایگزین server-side دارند؛ سپس تهیه یک بسته اصلاحی واحد با فایل‌های دقیق، سازگاری نسخه‌ها، تست‌های نقش/مالکیت/عدم‌دسترسی و rollback برای تأیید کاربر. اجرای هر تغییر Production همچنان ممنوع است مگر با مجوز صریح جداگانه.
