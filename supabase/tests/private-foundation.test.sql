@@ -9,6 +9,11 @@ INSERT INTO auth.users (id, raw_user_meta_data, raw_app_meta_data) VALUES
   ('00000000-0000-0000-0000-000000000105', '{"role":"shipper"}'::jsonb, '{}'::jsonb)
 ON CONFLICT (id) DO NOTHING;
 
+-- A driver can independently hold an active shipper membership as well.
+INSERT INTO public.user_role_memberships (user_id, role, status)
+VALUES ('00000000-0000-0000-0000-000000000101', 'shipper', 'active')
+ON CONFLICT (user_id, role) DO NOTHING;
+
 DO $$
 BEGIN
   IF NOT EXISTS (
@@ -34,6 +39,11 @@ $$;
 
 DO $$
 BEGIN
+  IF NOT private.has_active_user_role('00000000-0000-0000-0000-000000000101', 'driver')
+    OR NOT private.has_active_user_role('00000000-0000-0000-0000-000000000101', 'shipper') THEN
+    RAISE EXCEPTION 'active multi-role account was not authorized by membership';
+  END IF;
+
   IF has_table_privilege('authenticated', 'private.geo_places', 'SELECT')
     OR has_table_privilege('anon', 'private.geo_places', 'SELECT') THEN
     RAISE EXCEPTION 'client roles must not read the private geo catalogue directly';
@@ -305,6 +315,25 @@ BEGIN
   );
   IF NOT coalesce((v_result->>'duplicate')::boolean,false) THEN
     RAISE EXCEPTION 'identical event retry was not idempotent';
+  END IF;
+
+  -- A multi-role account with a driver compatibility mirror must still be
+  -- authorized for shipper operations by its active shipper membership.
+  v_result := public.execute_cargo_operation(
+    v_driver, 'create_cargo', 'rpc-multi-role-cargo', repeat('1',64),
+    jsonb_build_object(
+      'title','Multi-role RPC cargo',
+      'origin_city_key',v_origin,
+      'destination_city_key',v_destination,
+      'cargo_type','general',
+      'loading_type','manual',
+      'pickup_date',current_date::text,
+      'weight_kg',500,
+      'price_toman',125000
+    )
+  );
+  IF (v_result->>'entity_id') IS NULL OR coalesce((v_result->>'duplicate')::boolean,true) THEN
+    RAISE EXCEPTION 'multi-role shipper membership was not honored by cargo RPC';
   END IF;
 
   v_result := public.execute_cargo_operation(

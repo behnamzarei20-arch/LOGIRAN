@@ -1,6 +1,7 @@
 import {
   admin,
   authenticateAccount,
+  accountHasRole,
   HttpError,
   jsonResponse,
   optionsResponse,
@@ -23,7 +24,7 @@ Deno.serve(async (request: Request) => {
     const body = await readJsonObject(request, 8_192);
     const event = parseClientEvent(body, source);
 
-    if (event.eventName === "driver.search_executed" && account.role !== "driver") {
+    if (event.eventName === "driver.search_executed" && !accountHasRole(account, "driver")) {
       throw new HttpError(403, "DRIVER_ROLE_REQUIRED");
     }
 

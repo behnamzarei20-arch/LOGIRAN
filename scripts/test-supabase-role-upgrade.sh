@@ -16,6 +16,7 @@ export PGHOST PGPORT PGUSER PGPASSWORD PGDATABASE
 readonly ORIGINAL_DATABASE="$PGDATABASE"
 readonly UPGRADE_DATABASE="${PGDATABASE}_role_upgrade"
 readonly ROLE_MIGRATION="supabase/migrations/20261230100000_create_user_role_memberships.sql"
+readonly PROVISIONING_MIGRATION="supabase/migrations/20261230101000_provision_and_authorize_role_memberships.sql"
 
 cleanup() {
   export PGDATABASE="$ORIGINAL_DATABASE"
@@ -61,6 +62,9 @@ SQL
 
 echo "Applying additive role membership migration to the legacy snapshot"
 psql -v ON_ERROR_STOP=1 -f "$ROLE_MIGRATION"
-echo "Reapplying migration to verify DDL/backfill idempotency"
+echo "Applying provisioning and membership authorization migration"
+psql -v ON_ERROR_STOP=1 -f "$PROVISIONING_MIGRATION"
+echo "Reapplying migrations to verify DDL/backfill/provisioning idempotency"
 psql -v ON_ERROR_STOP=1 -f "$ROLE_MIGRATION"
+psql -v ON_ERROR_STOP=1 -f "$PROVISIONING_MIGRATION"
 psql -v ON_ERROR_STOP=1 -f supabase/tests/role-membership-upgrade.test.sql

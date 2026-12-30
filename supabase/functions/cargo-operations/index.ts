@@ -1,6 +1,7 @@
 import {
   admin,
   authenticateAccount,
+  accountHasRole,
   HttpError,
   jsonResponse,
   optionsResponse,
@@ -25,10 +26,10 @@ Deno.serve(async (request: Request) => {
     const shipperActions = new Set([
       "create_cargo", "update_cargo", "cancel_cargo", "delete_cargo", "accept_offer",
     ]);
-    if (shipperActions.has(operation.action) && account.role !== "shipper") {
+    if (shipperActions.has(operation.action) && !accountHasRole(account, "shipper")) {
       throw new HttpError(403, "SHIPPER_ROLE_REQUIRED");
     }
-    if (operation.action === "create_offer" && account.role !== "driver") {
+    if (operation.action === "create_offer" && !accountHasRole(account, "driver")) {
       throw new HttpError(403, "DRIVER_ROLE_REQUIRED");
     }
 
