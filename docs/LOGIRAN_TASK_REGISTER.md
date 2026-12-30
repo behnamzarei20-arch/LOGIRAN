@@ -399,3 +399,34 @@
 - در فهرست فعلی فایل‌ها و جست‌وجوی main، برای هشت نام سفارشی ثبت‌شده در `supabase_migrations.schema_migrations` فایل متناظر پیدا نشد؛ در تاریخچه commitهای مسیر Migration نیز commitی با پیام/نام متناظر آن هشت Migration دیده نشد.
 - این بررسی ثابت نمی‌کند SQLهای سفارشی هرگز در مخزن یا محیط دیگری وجود نداشته‌اند؛ فقط نشان می‌دهد از مسیرهای GitHub بررسی‌شده، محتوای دقیق آن‌ها قابل بازیابی نیست. بنابراین محتوای Migrationهای سفارشی همچنان **unknown** است و نباید از روی نام یا اثرات schema بازسازی حدسی شود.
 - مانع مرحله reconcile اکنون مشخص است: برای تکمیل ماتریس lineage باید SQL دقیق آن هشت Migration یا یک dump/schema snapshot قابل اعتماد از نقطه پس از اجرای آن‌ها در دسترس باشد. تا آن زمان مسیر امن، نگه‌داشتن Production بدون تغییر و ساخت محیط آزمایش رایگان از زنجیره فعلی main برای تست مستقل است؛ این تست به‌تنهایی برابری Production را ثابت نخواهد کرد.
+
+
+## تکمیل مرحله خواندن catalog و تطبیق اولیه اشیای زنده — 2026-12-30 21:36 +03:30
+
+**دامنه و ایمنی:** queryهای این مرحله فقط SELECT روی catalogهای PostgreSQL و خواندن Migrationهای شاخه main بودند. هیچ DDL/DML، Migration، deploy، restore، تغییر Storage، تغییر داده یا تغییر کد اجرایی انجام نشد. اتصال خواندنی Production در این نوبت برقرار بود.
+
+### موجودی قطعی Production در زمان query
+- schemaهای برنامه‌ای مورد بررسی: فقط `public` برای اشیای اپلیکیشن؛ schema با نام `private` وجود ندارد.
+- جدول‌های برنامه‌ای: ۲۰ جدول در `public` و صفر جدول در `private`.
+- توابع: ۲۰ تابع در `public` و صفر تابع در `private`.
+- تریگرهای غیرداخلی: ۱۰؛ ایندکس‌ها: ۵۷؛ قیود ثبت‌شده در `pg_constraint`: ۱۰۴؛ سیاست‌های RLS: ۶۶.
+- هر ۲۰ جدول public در این snapshot دارای RLS فعال و FORCE ROW LEVEL SECURITY بودند. این وضعیت، صحت محتوای policy یا ایمن‌بودن SECURITY DEFINERها را به‌تنهایی ثابت نمی‌کند.
+- نام ۲۰ جدول Production: `cargo`, `commission_settings`, `driver_profiles`, `idempotency_records`, `identity_verification_access_events`, `identity_verification_events`, `identity_verification_submissions`, `notifications`, `offers`, `profiles`, `ratings`, `return_cargo_suggestions`, `shipment_events`, `shipments`, `shipper_profiles`, `user_role_membership_events`, `user_role_memberships`, `vehicle_verification_events`, `vehicles`, `wallet_transactions`.
+- تطبیق نام جدول‌ها با Migrationهای فعلی main: ۱۷ جدول public در main وجود دارد؛ سه جدول public اضافی Production عبارت‌اند از `idempotency_records`, `identity_verification_access_events`, `vehicle_verification_events`. در مقابل، هر ۱۳ جدول تعریف‌شده در schema خصوصی main در Production غایب‌اند. وجود `public.idempotency_records` معادل بودن آن با `private.operation_idempotency` را اثبات نمی‌کند.
+- فهرست Migrationهای Production از ابزار متصل نیز با موفقیت خوانده شد: ۱۰ رکورد؛ دو Migration پایه با نام فایل‌های main تطبیق اسمی دارند و هشت Migration سفارشی ثبت‌شده در بخش قبلی همچنان در main قابل بازیابی نیستند.
+
+### اختلاف‌ها و ریسک‌های مهمی که با catalog و بدنه تابع تأیید شدند
+- Production بیست تابع public دارد؛ توابع اصلی main در schema خصوصی، از جمله `private.has_admin_permission` و `private.has_active_user_role`، در Production موجود نیستند. دو تابع مرز نوشتن main یعنی `public.execute_cargo_operation` و `public.record_client_event` نیز در فهرست Production وجود ندارند.
+- `public.create_offer` در Production برای انتخاب خودرو از `status='active'` استفاده می‌کند و با `ORDER BY created_at ASC LIMIT 1` قدیمی‌ترین خودروی واجد شرایط را برمی‌گزیند. این با نیاز تثبیت‌شده انتخاب یک خودروی فعال توسط راننده مغایر است.
+- `public.offers.vehicle_id` در Production اجباری است؛ در Migration پایه فعلی main این ستون nullable تعریف شده است. Production همچنین ایندکس‌ها/قیود یکتای اضافه‌ای مانند `idx_offers_one_per_driver_per_cargo`، `offers_id_cargo_id_driver_id_vehicle_id_key`، `idx_vehicles_unique_plate_number` و `vehicles_id_driver_id_key` دارد که باید تعریف دقیق و منشأ آن‌ها در ماتریس reconcile ثبت شود؛ صرف نام آن‌ها برای بازسازی SQL کافی نیست.
+- تابع‌های `review_identity_verification` و `review_vehicle` در Production مجوز ادمین را از `public.user_role_memberships` با role برابر `admin` می‌گیرند؛ این با مدل ادمین خصوصی main ناسازگار است. شاخه مدیریتی `transition_shipment` نیز به `public.is_admin()` متکی است.
+- سیاست SELECT جدول `identity_verification_submissions` اجازه خواندن ردیف به صاحب submission را می‌دهد و ستون `reviewer_note` در همان ردیف قرار دارد؛ بنابراین صاحب پرونده می‌تواند یادداشت داخلی همان ردیف را بخواند. این ریسک با query سیاست‌ها و تعریف ستون تأیید شد.
+- سه جدول Production-only از نظر ستون‌ها بررسی شدند: `idempotency_records` از کلید UUID و پاسخ JSONB استفاده می‌کند؛ `identity_verification_access_events` رویداد دسترسی فایل را ثبت می‌کند؛ `vehicle_verification_events` تغییر وضعیت خودرو را ثبت می‌کند. تعریف و lineage دقیق آن‌ها همچنان نیازمند تطبیق با هشت Migration سفارشی است.
+
+### وضعیت ماتریس و گام بعد
+- **تکمیل‌شده در این مرحله:** موجودی نام schema/table/function/trigger/index، تعداد قیود و policyها، وضعیت RLS/Force RLS همه جدول‌های public، خواندن Migration history، ستون‌های جداول حساس و قطعات تعیین‌کننده بدنه توابع حساس.
+- **هنوز ناقص:** تطبیق تعریف‌به‌تعریف همه ۱۰۴ قید، ۵۷ ایندکس، ۶۶ policy، ۲۰ تابع و ۱۰ تریگر با SQL منبع main و lineage سفارشی Production؛ همچنین بررسی دقیق ACL ستون/تابع و قیود FK/UNIQUE. هیچ‌یک از این موارد صرفاً با شمارش catalog «exact match» تلقی نمی‌شود.
+- **اقدام بعدی read-only:** استخراج ماتریس تفصیلی برای جداول و توابع حساس (به‌ویژه profiles، identity_verification_submissions، vehicles، offers، shipments، user_role_memberships و توابع authorization/operation)، سپس تفکیک موارد exact-match، equivalent-but-different، production-only، main-only و unknown. پس از آن، طراحی آزمایشگاه رایگان PostgreSQL برای fresh-install/upgrade از main؛ این آزمایش برابری Production را ثابت نمی‌کند و هیچ Supabase Preview پولی ساخته نمی‌شود.
+- پیش از هر ویرایش کد، Migration، CI یا deploy، طرح دقیق فایل‌ها، اثرات جانبی، تست و rollback جداگانه برای تأیید صریح کاربر ارائه شود. Supabase Production بدون درخواست صریح کاربر تغییر نکند.
+
+**نتیجه ایمنی:** این مرحله صرفاً خواندن و ثبت شواهد بود. هیچ تغییر Production، کد اجرایی، Migration، deploy یا هزینه‌ای انجام نشد.
