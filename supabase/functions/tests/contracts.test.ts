@@ -1,5 +1,6 @@
 import { parseClientEvent } from "../_shared/event-contract.ts";
 import { parseCargoOperation } from "../_shared/cargo-contract.ts";
+import { parseShipmentTransition } from "../_shared/shipment-contract.ts";
 import { createPurchaseIntent, validateVerifiedPayment } from "../_shared/payment-provider.ts";
 
 function assert(condition: unknown, message: string): asserts condition {
@@ -129,4 +130,31 @@ Deno.test("subscription purchase intent sends the explicitly selected account ro
   assert(rpcName === "create_subscription_purchase_intent", "purchase RPC name mismatch");
   assert(rpcArgs.p_buyer_role === "shipper", "selected account role was not sent to the purchase RPC");
   assert(result.intentId === "00000000-0000-4000-8000-000000000010", "purchase intent response mismatch");
+});
+
+Deno.test("shipment transition contract accepts only known actions and bounded fields", () => {
+  const parsed = parseShipmentTransition({
+    shipment_id: "00000000-0000-4000-8000-000000000101",
+    action: "picked_up",
+  });
+  assert(parsed.action === "picked_up", "shipment action mismatch");
+  assert(parsed.reason === null, "optional reason should default to null");
+  assertThrows(() => parseShipmentTransition({
+    shipment_id: "not-a-uuid",
+    action: "accept",
+  }), "SHIPMENT_ID_INVALID");
+  assertThrows(() => parseShipmentTransition({
+    shipment_id: "00000000-0000-4000-8000-000000000101",
+    action: "reopen",
+  }), "SHIPMENT_ACTION_INVALID");
+  assertThrows(() => parseShipmentTransition({
+    shipment_id: "00000000-0000-4000-8000-000000000101",
+    action: "cancel",
+    reason: "x".repeat(501),
+  }), "SHIPMENT_REASON_INVALID");
+  assertThrows(() => parseShipmentTransition({
+    shipment_id: "00000000-0000-4000-8000-000000000101",
+    action: "accept",
+    actor_user_id: "00000000-0000-4000-8000-000000000102",
+  }), "SHIPMENT_TRANSITION_FIELDS_INVALID");
 });
