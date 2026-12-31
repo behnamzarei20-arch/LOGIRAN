@@ -37,6 +37,14 @@ ON CONFLICT (id) DO UPDATE SET
   vehicle_type = EXCLUDED.vehicle_type, capacity_kg = EXCLUDED.capacity_kg,
   status = EXCLUDED.status;
 
+INSERT INTO public.identity_verification_submissions (
+  user_id, user_role, status, review_method, national_id_last4,
+  identity_document_path, face_photo_path, reviewed_at
+) VALUES (
+  'a1000000-0000-4000-8000-000000000001', 'shipper', 'verified', 'manual',
+  '0001', 'test/shipper/document.jpg', 'test/shipper/face.jpg', now()
+);
+
 SET LOCAL ROLE service_role;
 
 DO $$
@@ -54,6 +62,7 @@ DECLARE
   v_second_view boolean;
   v_bad_unit_rejected boolean := false;
   v_wrong_role_rejected boolean := false;
+  v_unverified_shipper_rejected boolean := false;
   v_vehicle_rejected boolean := false;
   v_disabled_rejected boolean := false;
   v_duplicate_offer_rejected boolean := false;
@@ -100,6 +109,24 @@ BEGIN
   EXCEPTION WHEN OTHERS THEN v_rate_rejected := SQLERRM = 'CARGO_AD_RATE_LIMITED';
   END;
   IF NOT v_rate_rejected THEN RAISE EXCEPTION 'CARGO_AD_RATE_LIMIT_NOT_ENFORCED'; END IF;
+
+  BEGIN
+    PERFORM public.create_cargo_ad(
+      'a1000000-0000-4000-8000-000000000003',
+      'cargo-ad-unverified-shipper', repeat('9',64),
+      jsonb_build_object(
+        'origin_city_key', v_origin, 'destination_city_key', v_destination,
+        'goods_type', 'بار', 'load_kind', 'full', 'quantity', 12,
+        'quantity_unit', 'ton', 'required_vehicle_type', 'trailer',
+        'price_amount', 1, 'price_basis', 'total', 'route_distance_km', 10
+      )
+    );
+  EXCEPTION WHEN OTHERS THEN
+    v_unverified_shipper_rejected := SQLERRM = 'SHIPPER_IDENTITY_VERIFICATION_REQUIRED';
+  END;
+  IF NOT v_unverified_shipper_rejected THEN
+    RAISE EXCEPTION 'CARGO_AD_UNVERIFIED_SHIPPER_ACCEPTED';
+  END IF;
 
   v_create := public.create_cargo_ad(
     'a1000000-0000-4000-8000-000000000001',
