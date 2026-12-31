@@ -190,7 +190,31 @@ CREATE POLICY shipper_identity_evidence_upload_own_draft
       FROM public.shipper_identity_submissions AS submission
       WHERE submission.id::text = (storage.foldername(name))[2]
         AND submission.user_id = auth.uid()
-        AND submission.status = 'draft'
+        AND submission.status IN ('draft','needs_correction')
+    )
+  );
+
+
+CREATE POLICY shipper_identity_evidence_update_own_draft
+  ON storage.objects FOR UPDATE TO authenticated
+  USING (
+    bucket_id = 'shipper-identity-evidence'
+    AND (storage.foldername(name))[1] = auth.uid()::text
+    AND EXISTS (
+      SELECT 1 FROM public.shipper_identity_submissions AS submission
+      WHERE submission.id::text = (storage.foldername(name))[2]
+        AND submission.user_id = auth.uid()
+        AND submission.status IN ('draft','needs_correction')
+    )
+  )
+  WITH CHECK (
+    bucket_id = 'shipper-identity-evidence'
+    AND (storage.foldername(name))[1] = auth.uid()::text
+    AND EXISTS (
+      SELECT 1 FROM public.shipper_identity_submissions AS submission
+      WHERE submission.id::text = (storage.foldername(name))[2]
+        AND submission.user_id = auth.uid()
+        AND submission.status IN ('draft','needs_correction')
     )
   );
 
@@ -211,7 +235,7 @@ CREATE POLICY shipper_identity_evidence_delete_own_draft
       FROM public.shipper_identity_submissions AS submission
       WHERE submission.id::text = (storage.foldername(name))[2]
         AND submission.user_id = auth.uid()
-        AND submission.status = 'draft'
+        AND submission.status IN ('draft','needs_correction')
     )
   );
 
