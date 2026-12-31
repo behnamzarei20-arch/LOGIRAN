@@ -34,6 +34,7 @@ psql -v ON_ERROR_STOP=1 -f supabase/tests/bootstrap.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/production-legacy-admin-authorization.test.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/production-legacy-user-rpcs.test.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/production-profile-preflight.test.sql
+psql -v ON_ERROR_STOP=1 -c "CREATE TABLE public.production_upgrade_baseline AS SELECT count(*)::bigint AS shipments_count FROM public.shipments"
 
 # The fixture reconstructs the observed sanitized Production baseline at migration
 # head 20261217075502. Apply every later migration in chronological order.
