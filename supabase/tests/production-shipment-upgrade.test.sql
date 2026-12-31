@@ -4,6 +4,7 @@ DO $profile_signup_upgrade$
 DECLARE
   v_driver_id uuid := '00000000-0000-0000-0000-000000000007';
   v_shipper_id uuid := '00000000-0000-0000-0000-000000000008';
+  v_invalid_role_id uuid := '00000000-0000-0000-0000-000000000009';
   v_trigger_count integer;
 BEGIN
   IF NOT EXISTS (
@@ -64,6 +65,26 @@ BEGIN
     WHERE user_id = v_shipper_id AND role = 'shipper' AND status = 'active'
   ) THEN
     RAISE EXCEPTION 'AUTH_SIGNUP_SHIPPER_PROVISIONING_FAILED';
+  END IF;
+
+  -- Even server metadata cannot self-assign the privileged admin role at signup.
+  INSERT INTO auth.users (id, raw_user_meta_data, raw_app_meta_data, phone)
+  VALUES (v_invalid_role_id,
+          '{"role":"admin","full_name":"Synthetic invalid role"}'::jsonb,
+          '{"role":"admin"}'::jsonb,
+          '+989120000009');
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.profiles
+    WHERE id = v_invalid_role_id AND role = 'driver'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM public.user_role_memberships
+    WHERE user_id = v_invalid_role_id AND role = 'driver' AND status = 'active'
+  ) OR EXISTS (
+    SELECT 1 FROM public.user_role_memberships
+    WHERE user_id = v_invalid_role_id AND role = 'admin'
+  ) THEN
+    RAISE EXCEPTION 'AUTH_SIGNUP_ACCEPTED_INVALID_PRIVILEGED_ROLE';
   END IF;
 END;
 $profile_signup_upgrade$;
