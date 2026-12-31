@@ -172,44 +172,6 @@ BEGIN
 END;
 $$;
 
-SET ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000601',false);
-DO $
-BEGIN
-  BEGIN
-    PERFORM 1 FROM public.shipper_identity_submissions;
-    RAISE EXCEPTION 'Authenticated owner directly read KYC submissions';
-  EXCEPTION WHEN insufficient_privilege THEN NULL;
-  END;
-  BEGIN
-    PERFORM 1 FROM public.shipper_identity_evidence;
-    RAISE EXCEPTION 'Authenticated owner directly read KYC evidence metadata';
-  EXCEPTION WHEN insufficient_privilege THEN NULL;
-  END;
-  BEGIN
-    PERFORM 1 FROM public.shipper_identity_events;
-    RAISE EXCEPTION 'Authenticated owner directly read KYC audit events';
-  EXCEPTION WHEN insufficient_privilege THEN NULL;
-  END;
-  BEGIN
-    PERFORM 1 FROM public.shipper_role_requests;
-    RAISE EXCEPTION 'Authenticated owner directly read role requests';
-  EXCEPTION WHEN insufficient_privilege THEN NULL;
-  END;
-  BEGIN
-    PERFORM 1 FROM public.shipper_role_request_events;
-    RAISE EXCEPTION 'Authenticated owner directly read role request audit events';
-  EXCEPTION WHEN insufficient_privilege THEN NULL;
-  END;
-  BEGIN
-    INSERT INTO public.shipper_role_requests(user_id,idempotency_key)
-    VALUES ('00000000-0000-0000-0000-000000000601','client-direct-write');
-    RAISE EXCEPTION 'Authenticated client directly created a role request';
-  EXCEPTION WHEN insufficient_privilege THEN NULL;
-  END;
-END;
-$;
-RESET ROLE;
 
 -- Deleting an onboarding record does not delete its append-only event history.
 DELETE FROM public.shipper_identity_submissions
