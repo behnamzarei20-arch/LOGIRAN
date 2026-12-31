@@ -27,7 +27,7 @@ CREATE TABLE public.cargo_ads (
   accept_offers boolean NOT NULL DEFAULT false,
   status text NOT NULL DEFAULT 'published' CHECK (status IN ('published', 'withdrawn')),
   published_at timestamptz NOT NULL DEFAULT clock_timestamp(),
-  expires_at timestamptz GENERATED ALWAYS AS (published_at + interval '24 hours') STORED,
+  expires_at timestamptz NOT NULL,
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   CONSTRAINT cargo_ads_distinct_cities CHECK (origin_city_key <> destination_city_key),
@@ -36,6 +36,22 @@ CREATE TABLE public.cargo_ads (
     OR (load_kind = 'full' AND quantity_unit = 'ton')
   )
 );
+
+CREATE OR REPLACE FUNCTION private.set_cargo_ad_publication_window()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $
+BEGIN
+  NEW.published_at := clock_timestamp();
+  NEW.expires_at := NEW.published_at + interval '24 hours';
+  RETURN NEW;
+END;
+$;
+REVOKE ALL ON FUNCTION private.set_cargo_ad_publication_window() FROM PUBLIC, anon, authenticated;
+CREATE TRIGGER cargo_ads_server_publication_window
+  BEFORE INSERT ON public.cargo_ads
+  FOR EACH ROW EXECUTE FUNCTION private.set_cargo_ad_publication_window();
 
 CREATE INDEX cargo_ads_active_feed_idx
   ON public.cargo_ads (published_at DESC, id DESC)
