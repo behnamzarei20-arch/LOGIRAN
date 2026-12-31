@@ -306,6 +306,7 @@ DECLARE
   v_count integer;
 BEGIN
   IF p_actor_user_id IS NULL OR p_submission_id IS NULL
+    OR p_national_id_fingerprint IS NULL OR p_national_id_last4 IS NULL
     OR p_national_id_fingerprint !~ '^[0-9a-f]{64}$'
     OR p_national_id_last4 !~ '^[0-9]{4}$' THEN
     RAISE EXCEPTION 'SHIPPER_IDENTITY_FIELDS_INVALID' USING ERRCODE = 'P0001';
@@ -327,6 +328,11 @@ BEGIN
   FROM public.shipper_identity_evidence AS evidence
   WHERE evidence.submission_id = p_submission_id
     AND evidence.user_id = p_actor_user_id
+    AND EXISTS (
+      SELECT 1 FROM storage.objects AS object
+      WHERE object.bucket_id = 'shipper-identity-evidence'
+        AND object.name = evidence.object_path
+    )
     AND (
       (evidence.evidence_kind = 'national_id_front' AND evidence.content_type IN ('image/jpeg','image/png','image/webp'))
       OR (evidence.evidence_kind = 'national_id_back' AND evidence.content_type IN ('image/jpeg','image/png','image/webp'))
@@ -452,6 +458,8 @@ BEGIN
     SELECT count(*) FROM public.shipper_identity_evidence AS evidence
     WHERE evidence.submission_id = p_submission_id
       AND evidence.user_id = v_submission.user_id
+      AND EXISTS (SELECT 1 FROM storage.objects AS object
+        WHERE object.bucket_id = 'shipper-identity-evidence' AND object.name = evidence.object_path)
   ) <> 3 THEN
     RAISE EXCEPTION 'SHIPPER_IDENTITY_EVIDENCE_INCOMPLETE' USING ERRCODE = 'P0001';
   END IF;
@@ -514,6 +522,8 @@ BEGIN
           SELECT count(*) FROM public.shipper_identity_evidence AS evidence
           WHERE evidence.submission_id = submission.id
             AND evidence.user_id = submission.user_id
+            AND EXISTS (SELECT 1 FROM storage.objects AS object
+              WHERE object.bucket_id = 'shipper-identity-evidence' AND object.name = evidence.object_path)
         ) = 3
     ) THEN
       RAISE EXCEPTION 'SHIPPER_IDENTITY_VERIFICATION_REQUIRED' USING ERRCODE = 'P0001';
@@ -597,3 +607,132 @@ GRANT EXECUTE ON FUNCTION public.create_shipper_identity_submission(uuid,text),
   public.decide_shipper_role_request(uuid,uuid,text,text)
   TO service_role;
 
+
+
+-- Replace the legacy publish gate: v2 submissions and all three real private objects are required.
+CREATE OR REPLACE FUNCTION public.create_cargo_ad(
+  p_actor_user_id uuid,
+  p_idempotency_key text,
+  p_request_sha256 text,
+  p_payload jsonb
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_origin private.geo_places%ROWTYPE;
+  v_destination private.geo_places%ROWTYPE;
+  v_existing private.cargo_ad_idempotency%ROWTYPE;
+  v_ad public.cargo_ads%ROWTYPE;
+  v_response jsonb;
+BEGIN
+  IF p_actor_user_id IS NULL OR p_idempotency_key IS NULL
+    OR length(p_idempotency_key) NOT BETWEEN 1 AND 120
+    OR p_request_sha256 IS NULL OR p_request_sha256 !~ '^[0-9a-f]{64}$'
+    OR p_payload IS NULL OR jsonb_typeof(p_payload) <> 'object'
+    OR EXISTS (
+      SELECT 1 FROM jsonb_object_keys(p_payload) AS item(key)
+      WHERE item.key <> ALL (ARRAY[
+        'origin_city_key','destination_city_key','goods_type','load_kind','quantity',
+        'quantity_unit','required_vehicle_type','price_amount','price_basis',
+        'description','route_distance_km','accept_offers'
+      ]::text[])
+    )
+  THEN RAISE EXCEPTION 'CARGO_AD_FIELDS_INVALID' USING ERRCODE = 'P0001'; END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = p_actor_user_id AND p.status = 'active')
+    OR NOT private.has_active_user_role(p_actor_user_id, 'shipper')
+  THEN RAISE EXCEPTION 'SHIPPER_ROLE_REQUIRED' USING ERRCODE = 'P0001'; END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.shipper_identity_submissions AS submission
+    WHERE submission.user_id = p_actor_user_id
+      AND submission.status = 'verified'
+      AND (
+        SELECT count(*) FROM public.shipper_identity_evidence AS evidence
+        JOIN storage.objects AS object
+          ON object.bucket_id = 'shipper-identity-evidence'
+         AND object.name = evidence.object_path
+        WHERE evidence.submission_id = submission.id
+          AND evidence.user_id = submission.user_id
+      ) = 3
+  ) THEN
+    RAISE EXCEPTION 'SHIPPER_IDENTITY_VERIFICATION_REQUIRED' USING ERRCODE = 'P0001';
+  END IF;
+
+  IF length(btrim(coalesce(p_payload->>'goods_type',''))) NOT BETWEEN 1 AND 120
+    OR p_payload->>'load_kind' NOT IN ('partial','full')
+    OR p_payload->>'quantity_unit' NOT IN ('kg','ton')
+    OR (p_payload->>'quantity') IS NULL
+    OR (p_payload->>'quantity')::numeric <= 0
+    OR (p_payload->>'load_kind' = 'partial' AND p_payload->>'quantity_unit' <> 'kg')
+    OR (p_payload->>'load_kind' = 'full' AND p_payload->>'quantity_unit' <> 'ton')
+    OR p_payload->>'required_vehicle_type' NOT IN (
+      'truck_light','truck_medium','truck_heavy','trailer','pickup','van','any'
+    )
+    OR (p_payload->>'price_amount') IS NULL
+    OR (p_payload->>'price_amount')::numeric <= 0
+    OR (p_payload->>'price_amount')::numeric > 999999999999999999
+    OR p_payload->>'price_basis' NOT IN ('total','per_ton')
+    OR (p_payload->>'route_distance_km') IS NULL
+    OR (p_payload->>'route_distance_km')::numeric < 0
+    OR (p_payload->>'route_distance_km')::numeric > 10000
+    OR (p_payload ? 'accept_offers' AND jsonb_typeof(p_payload->'accept_offers') <> 'boolean')
+    OR length(coalesce(p_payload->>'description','')) > 4000
+  THEN RAISE EXCEPTION 'CARGO_AD_FIELDS_INVALID' USING ERRCODE = 'P0001'; END IF;
+
+  INSERT INTO private.cargo_ad_idempotency (
+    operation_name, idempotency_key, actor_user_id, request_sha256
+  ) VALUES ('create_cargo_ad', p_idempotency_key, p_actor_user_id, p_request_sha256)
+  ON CONFLICT (operation_name, idempotency_key) DO NOTHING;
+
+  SELECT * INTO v_existing FROM private.cargo_ad_idempotency
+  WHERE operation_name = 'create_cargo_ad' AND idempotency_key = p_idempotency_key
+  FOR UPDATE;
+  IF v_existing.actor_user_id <> p_actor_user_id
+    OR v_existing.request_sha256 <> p_request_sha256
+  THEN RAISE EXCEPTION 'IDEMPOTENCY_KEY_REUSED' USING ERRCODE = 'P0001'; END IF;
+  IF v_existing.response IS NOT NULL THEN
+    RETURN v_existing.response || jsonb_build_object('duplicate', true);
+  END IF;
+
+  PERFORM private.enforce_cargo_ad_rate_limit(p_actor_user_id, 'create_ad', 10);
+  SELECT * INTO v_origin FROM private.geo_places
+  WHERE city_key = p_payload->>'origin_city_key' AND is_active = true;
+  IF NOT FOUND THEN RAISE EXCEPTION 'ORIGIN_CITY_NOT_FOUND' USING ERRCODE = 'P0001'; END IF;
+  SELECT * INTO v_destination FROM private.geo_places
+  WHERE city_key = p_payload->>'destination_city_key' AND is_active = true;
+  IF NOT FOUND THEN RAISE EXCEPTION 'DESTINATION_CITY_NOT_FOUND' USING ERRCODE = 'P0001'; END IF;
+  IF v_origin.city_key = v_destination.city_key THEN
+    RAISE EXCEPTION 'CARGO_AD_ROUTE_INVALID' USING ERRCODE = 'P0001';
+  END IF;
+
+  INSERT INTO public.cargo_ads (
+    owner_id, origin_city_key, destination_city_key, origin_city_name,
+    destination_city_name, goods_type, load_kind, quantity, quantity_unit,
+    required_vehicle_type, price_amount, price_basis, description,
+    route_distance_km, accept_offers
+  ) VALUES (
+    p_actor_user_id, v_origin.city_key, v_destination.city_key,
+    v_origin.city_name, v_destination.city_name, btrim(p_payload->>'goods_type'),
+    p_payload->>'load_kind', (p_payload->>'quantity')::numeric,
+    p_payload->>'quantity_unit', p_payload->>'required_vehicle_type',
+    (p_payload->>'price_amount')::numeric, p_payload->>'price_basis',
+    nullif(btrim(coalesce(p_payload->>'description','')), ''),
+    (p_payload->>'route_distance_km')::numeric,
+    coalesce((p_payload->>'accept_offers')::boolean, false)
+  ) RETURNING * INTO v_ad;
+
+  v_response := jsonb_build_object(
+    'ok', true, 'duplicate', false, 'cargo_ad_id', v_ad.id,
+    'published_at', v_ad.published_at, 'expires_at', v_ad.expires_at
+  );
+  UPDATE private.cargo_ad_idempotency SET response = v_response
+  WHERE operation_name = 'create_cargo_ad' AND idempotency_key = p_idempotency_key;
+  RETURN v_response;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.create_cargo_ad(uuid,text,text,jsonb) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.create_cargo_ad(uuid,text,text,jsonb) TO service_role;
