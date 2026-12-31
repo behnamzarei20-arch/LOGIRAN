@@ -154,7 +154,7 @@ BEGIN
     RAISE EXCEPTION 'helper function grants do not match the Production contract';
   END IF;
 END;
-$;
+$$;
 
 -- Exact Production body snapshot.
 CREATE OR REPLACE FUNCTION public.review_identity_verification(
