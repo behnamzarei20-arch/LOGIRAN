@@ -422,6 +422,11 @@ BEGIN
     OR NOT has_function_privilege('authenticated', 'public.transition_shipment(uuid,text,text,uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'authenticated execute grants do not match the Production contract';
   END IF;
+  IF NOT has_function_privilege('service_role', 'public.review_identity_verification(uuid,text,text)', 'EXECUTE')
+    OR NOT has_function_privilege('service_role', 'public.review_vehicle(uuid,text,text)', 'EXECUTE')
+    OR NOT has_function_privilege('service_role', 'public.transition_shipment(uuid,text,text,uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'service_role execute grants do not match the Production contract';
+  END IF;
 END;
 $$;
 
