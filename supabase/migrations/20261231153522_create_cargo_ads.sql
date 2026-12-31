@@ -205,6 +205,15 @@ BEGIN
     OR NOT private.has_active_user_role(p_actor_user_id, 'shipper')
   THEN RAISE EXCEPTION 'SHIPPER_ROLE_REQUIRED' USING ERRCODE = 'P0001'; END IF;
 
+  IF NOT EXISTS (
+    SELECT 1 FROM public.identity_verification_submissions verification
+    WHERE verification.user_id = p_actor_user_id
+      AND verification.user_role = 'shipper'
+      AND verification.status = 'verified'
+  ) THEN
+    RAISE EXCEPTION 'SHIPPER_IDENTITY_VERIFICATION_REQUIRED' USING ERRCODE = 'P0001';
+  END IF;
+
   IF length(btrim(coalesce(p_payload->>'goods_type',''))) NOT BETWEEN 1 AND 120
     OR p_payload->>'load_kind' NOT IN ('partial','full')
     OR p_payload->>'quantity_unit' NOT IN ('kg','ton')
