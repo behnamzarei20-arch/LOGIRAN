@@ -131,6 +131,36 @@ export async function authenticateAccount(request: Request): Promise<Authenticat
   return { userId: authData.user.id, roles };
 }
 
+
+export type AuthenticatedUser = { userId: string };
+
+/** Authenticates a JWT and verifies an active profile without requiring a driver/shipper role.
+ *  This is used by server-authorized admin workflows; admin authority is checked in the RPC.
+ */
+export async function authenticateActiveUser(request: Request): Promise<AuthenticatedUser> {
+  const authorization = request.headers.get("authorization") ?? "";
+  if (!authorization.startsWith("Bearer ")) throw new HttpError(401, "AUTHENTICATION_REQUIRED");
+  const token = authorization.slice(7).trim();
+  if (!token) throw new HttpError(401, "AUTHENTICATION_REQUIRED");
+
+  const userClient = createClient(supabaseUrl!, publishableKey(), {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: "Bearer " + token } },
+  });
+  const { data: authData, error: authError } = await userClient.auth.getUser(token);
+  if (authError || !authData.user) throw new HttpError(401, "AUTHENTICATION_REQUIRED");
+
+  const { data: profile, error: profileError } = await admin
+    .from("profiles")
+    .select("id,status")
+    .eq("id", authData.user.id)
+    .maybeSingle();
+
+  if (profileError) throw new HttpError(503, "ACCOUNT_CHECK_UNAVAILABLE");
+  if (!profile || profile.status !== "active") throw new HttpError(403, "ACTIVE_ACCOUNT_REQUIRED");
+  return { userId: authData.user.id };
+}
+
 export function responseForError(error: unknown): Response {
   if (error instanceof HttpError) return jsonResponse(error.status, { error: error.code });
   const message = error instanceof Error ? error.message : "";
