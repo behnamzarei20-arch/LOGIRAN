@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Bell, ClipboardList, LogOut, PackagePlus, RefreshCw, Save, Truck, Users, Eye } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { iranDistanceLocations } from '@/data/iranDistanceLocations';
@@ -94,6 +94,7 @@ export default function CargoAdsOwnerApp() {
   const [selectedAd, setSelectedAd] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const createKeyRef = useRef<string | null>(null);
   const [notice, setNotice] = useState('');
   const [originCityKey, setOriginCityKey] = useState('');
   const [destinationCityKey, setDestinationCityKey] = useState('');
@@ -141,6 +142,7 @@ export default function CargoAdsOwnerApp() {
       if (!Number.isFinite(distance) || distance < 0 || distance > 10000) {
         throw new Error('برای این مسیر مسافت معتبر در بانک آفلاین پیدا نشد؛ آگهی منتشر نشد.');
       }
+      if (!createKeyRef.current) createKeyRef.current = createCargoAdsIdempotencyKey();
       const result = await cargoAdsRequest<CargoAdRow>('create_ad', {
         origin_city_key: originCityKey,
         destination_city_key: destinationCityKey,
@@ -154,7 +156,8 @@ export default function CargoAdsOwnerApp() {
         description: description.trim() || null,
         route_distance_km: distance,
         accept_offers: acceptOffers,
-      }, createCargoAdsIdempotencyKey());
+      }, createKeyRef.current);
+      createKeyRef.current = null;
       setNotice('آگهی با موفقیت منتشر شد.');
       setOriginCityKey('');
       setDestinationCityKey('');
@@ -236,44 +239,44 @@ export default function CargoAdsOwnerApp() {
               <button type="button" onClick={() => setPage('home')} className="rounded-lg p-2 text-slate-500" aria-label="بازگشت"><ArrowRight/></button>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <CityPicker title="شهر مبدأ" selectedId={originCityKey} onSelect={setOriginCityKey}/>
-              <CityPicker title="شهر مقصد" selectedId={destinationCityKey} onSelect={setDestinationCityKey}/>
+              <CityPicker title="شهر مبدأ" selectedId={originCityKey} onSelect={id => { createKeyRef.current = null; setOriginCityKey(id); }}/>
+              <CityPicker title="شهر مقصد" selectedId={destinationCityKey} onSelect={id => { createKeyRef.current = null; setDestinationCityKey(id); }}/>
             </div>
             <div>
               <label className={label}>نوع کالا</label>
-              <input className={field} maxLength={120} value={goodsType} onChange={event => setGoodsType(event.target.value)} placeholder="مثلاً مصالح ساختمانی، مواد غذایی، محصولات کشاورزی"/>
+              <input className={field} maxLength={120} value={goodsType} onChange={event => { createKeyRef.current = null; setGoodsType(event.target.value); }} placeholder="مثلاً مصالح ساختمانی، مواد غذایی، محصولات کشاورزی"/>
             </div>
             <div>
               <label className={label}>نوع بار</label>
               <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
-                <button type="button" onClick={() => { setLoadKind('partial'); setQuantity(''); }} className={loadKind === 'partial' ? 'rounded-lg bg-white py-3 font-black text-sky-900 shadow-sm' : 'rounded-lg py-3 font-bold text-slate-500'}>روباری · کیلوگرم</button>
-                <button type="button" onClick={() => { setLoadKind('full'); setQuantity(''); }} className={loadKind === 'full' ? 'rounded-lg bg-white py-3 font-black text-sky-900 shadow-sm' : 'rounded-lg py-3 font-bold text-slate-500'}>دربستی · تن</button>
+                <button type="button" onClick={() => { createKeyRef.current = null; setLoadKind('partial'); setQuantity(''); }} className={loadKind === 'partial' ? 'rounded-lg bg-white py-3 font-black text-sky-900 shadow-sm' : 'rounded-lg py-3 font-bold text-slate-500'}>روباری · کیلوگرم</button>
+                <button type="button" onClick={() => { createKeyRef.current = null; setLoadKind('full'); setQuantity(''); }} className={loadKind === 'full' ? 'rounded-lg bg-white py-3 font-black text-sky-900 shadow-sm' : 'rounded-lg py-3 font-bold text-slate-500'}>دربستی · تن</button>
               </div>
             </div>
             <div>
               <label className={label}>مقدار بار ({loadKind === 'partial' ? 'کیلوگرم' : 'تن'})</label>
-              <input className={field} type="number" min="0.001" step={loadKind === 'partial' ? '1' : '0.001'} value={quantity} onChange={event => setQuantity(event.target.value)} placeholder={loadKind === 'partial' ? 'مثلاً ۸۵۰۰' : 'مثلاً ۲۲'}/>
+              <input className={field} type="number" min="0.001" step={loadKind === 'partial' ? '1' : '0.001'} value={quantity} onChange={event => { createKeyRef.current = null; setQuantity(event.target.value); }} placeholder={loadKind === 'partial' ? 'مثلاً ۸۵۰۰' : 'مثلاً ۲۲'}/>
             </div>
             <div>
               <label className={label}>نوع خودروی موردنیاز</label>
-              <select className={field} value={vehicleType} onChange={event => setVehicleType(event.target.value)}>
+              <select className={field} value={vehicleType} onChange={event => { createKeyRef.current = null; setVehicleType(event.target.value); }}>
                 {vehicleOptions.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
               </select>
             </div>
             <div>
               <label className={label}>قیمت به تومان</label>
               <div className="mb-2 grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
-                <button type="button" onClick={() => setPriceBasis('total')} className={priceBasis === 'total' ? 'rounded-lg bg-white py-2.5 text-sm font-black text-sky-900 shadow-sm' : 'rounded-lg py-2.5 text-sm font-bold text-slate-500'}>کل بار</button>
-                <button type="button" onClick={() => setPriceBasis('per_ton')} className={priceBasis === 'per_ton' ? 'rounded-lg bg-white py-2.5 text-sm font-black text-sky-900 shadow-sm' : 'rounded-lg py-2.5 text-sm font-bold text-slate-500'}>هر تن</button>
+                <button type="button" onClick={() => { createKeyRef.current = null; setPriceBasis('total'); }} className={priceBasis === 'total' ? 'rounded-lg bg-white py-2.5 text-sm font-black text-sky-900 shadow-sm' : 'rounded-lg py-2.5 text-sm font-bold text-slate-500'}>کل بار</button>
+                <button type="button" onClick={() => { createKeyRef.current = null; setPriceBasis('per_ton'); }} className={priceBasis === 'per_ton' ? 'rounded-lg bg-white py-2.5 text-sm font-black text-sky-900 shadow-sm' : 'rounded-lg py-2.5 text-sm font-bold text-slate-500'}>هر تن</button>
               </div>
-              <input className={field} type="number" min="1" step="1" value={priceAmount} onChange={event => setPriceAmount(event.target.value)} placeholder="مبلغ پیشنهادی به تومان"/>
+              <input className={field} type="number" min="1" step="1" value={priceAmount} onChange={event => { createKeyRef.current = null; setPriceAmount(event.target.value); }} placeholder="مبلغ پیشنهادی به تومان"/>
             </div>
             <div>
               <label className={label}>توضیحات (اختیاری)</label>
-              <textarea className={field + ' min-h-24 resize-y'} maxLength={4000} value={description} onChange={event => setDescription(event.target.value)} placeholder="توضیحات تکمیلی درباره بار"/>
+              <textarea className={field + ' min-h-24 resize-y'} maxLength={4000} value={description} onChange={event => { createKeyRef.current = null; setDescription(event.target.value); }} placeholder="توضیحات تکمیلی درباره بار"/>
             </div>
             <label className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-bold text-amber-950">
-              <input type="checkbox" checked={acceptOffers} onChange={event => setAcceptOffers(event.target.checked)} className="mt-0.5 h-5 w-5 accent-amber-600"/>
+              <input type="checkbox" checked={acceptOffers} onChange={event => { createKeyRef.current = null; setAcceptOffers(event.target.checked); }} className="mt-0.5 h-5 w-5 accent-amber-600"/>
               <span>اجازه دریافت پیشنهاد از رانندگان</span>
             </label>
             <p className="rounded-xl bg-slate-50 p-3 text-xs leading-6 text-slate-600">تاریخ و ساعت انتشار توسط سرور ثبت می‌شود و آگهی دقیقاً ۲۴ ساعت پس از انتشار منقضی خواهد شد. مسافت جاده‌ای از بانک آفلاین مشترک محاسبه و در آگهی ذخیره می‌شود.</p>
