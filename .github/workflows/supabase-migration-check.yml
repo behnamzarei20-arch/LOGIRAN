@@ -162,22 +162,3 @@ jobs:
       - name: Stop isolated Supabase
         if: always()
         run: supabase stop --no-backup
-; then
-              sleep 5
-              exit 0
-            fi
-            sleep 2
-          done
-          cat /tmp/logiran-shipper-onboarding.log
-          exit 1
-          # Keep the local Edge runtime warm before the first authenticated POST.
-          sleep 5
-      - name: Exercise Auth, Storage, KYC and role approval
-        run: |
-          set -a
-          source /tmp/logiran-local-supabase.env
-          set +a
-          bash scripts/test-shipper-onboarding-e2e.sh
-      - name: Stop isolated Supabase
-        if: always()
-        run: supabase stop --no-backup
