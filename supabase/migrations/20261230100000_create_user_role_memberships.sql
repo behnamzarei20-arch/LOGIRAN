@@ -72,6 +72,7 @@ BEGIN
           idempotency_key = COALESCE(idempotency_key, 'legacy-membership-event-v1:' || id::text),
           occurred_at = COALESCE(occurred_at, created_at)
       WHERE event_type IS NULL
+         OR actor_user_id IS NULL
          OR source IS NULL
          OR idempotency_key IS NULL
          OR occurred_at IS NULL
@@ -96,9 +97,15 @@ BEGIN
     WHERE source IS NULL OR idempotency_key IS NULL OR occurred_at IS NULL;
   END IF;
 
-  UPDATE public.user_role_membership_events
-  SET reason_code = NULL
-  WHERE reason_code IS NOT NULL AND length(reason_code) NOT BETWEEN 1 AND 80;
+  IF EXISTS (
+    SELECT 1
+    FROM public.user_role_membership_events
+    WHERE reason_code IS NOT NULL
+      AND length(reason_code) NOT BETWEEN 1 AND 80
+  ) THEN
+    RAISE EXCEPTION
+      'Production membership event contains an invalid reason_code; reconcile the historical value before upgrading.';
+  END IF;
 END;
 $membership_legacy_bridge$;
 
