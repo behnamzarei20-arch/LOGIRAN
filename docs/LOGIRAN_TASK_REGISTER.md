@@ -1035,3 +1035,12 @@
 
 
 - سند `docs/SHIPPER_ONBOARDING_KYC_DESIGN.md` با وضعیت اجرایی و موانع انتشار به‌روزرسانی شد؛ کامیت: https://github.com/behnamzarei20-arch/LOGIRAN/commit/e8fad0668fe60269ef8471fa4c62bc2b7f244d6c
+### بازبینی امنیتی PR #279 و تعیین اصلاح پیش از آزمون یکپارچه — 2026-12-31
+
+- بازبینی read-only کد head فعلی 76db9c0897947af6419cf6df0e089829df193f62 و CIهای آن انجام شد. PR #279 باز، Draft، mergeable و ادغام‌نشده است؛ CIهای تازه روی head شامل postgres-migration-test، edge-function-contract-tests و frontend-validation همگی موفق‌اند. این CIها تست یکپارچه واقعی با Supabase Auth/Storage نیستند.
+- **یافته محرمانگی قابل اصلاح پیش از پذیرش:** action برابر status در supabase/functions/shipper-onboarding/index.ts ستون reviewer_note را با service-role می‌خواند و همان submission را بدون projection محدود به مالک پرونده برمی‌گرداند. src/pages/owner/ShipperOnboardingApp.tsx نیز آن را با عنوان «توضیح بازبین» نمایش می‌دهد. در نتیجه یادداشت داخلی بازبین به کاربر صاحب پرونده افشا می‌شود و با الزام ID-04 دفتر (جداسازی یادداشت داخلی از پیام قابل نمایش به کاربر) سازگار نیست.
+- این یافته با کد فعلی تأیید شده است؛ هنوز اصلاح اجرایی نشده. اصلاح پیشنهادی: نگه‌داشتن reviewer_note فقط برای بازبین مجاز در مسیر ادمین، حذف آن از پاسخ status و مدل کلاینت صاحب کالا، و افزودن فیلد/کد پیام جداگانه و کنترل‌شده برای راهنمای اصلاح قابل نمایش به کاربر؛ تست منفی API باید ثابت کند یادداشت داخلی در پاسخ مالک وجود ندارد و بازبین مجاز همچنان آن را می‌بیند.
+- **گام بعدی پیشنهادی در همان دامنه مصوب KYC:** پس از تأیید اصلاح فوق، افزودن/اجرای آزمون integration محلی و رایگان Supabase برای Auth، Storage، Edge Function، بارگذاری سه مدرک، بازبینی مدیر و درخواست/تأیید نقش؛ بدون Supabase Preview پولی و بدون دست‌زدن به Production. شاهکار طبق توافق، پس از تکمیل ساخت محصول پیگیری می‌شود و مانع این مرحله نیست.
+- فایل‌ها و اثر اصلاح محدود به supabase/functions/shipper-onboarding/index.ts، src/lib/shipperOnboarding.ts، src/pages/owner/ShipperOnboardingApp.tsx، SQL/contract tests مرتبط و در صورت نیاز migration افزایشی خواهد بود؛ ابتدا باید بررسی شود آیا جداسازی پاسخ و پیام قابل نمایش بدون migration ممکن است. هیچ تغییر اجرایی در این بازبینی انجام نشده است.
+- شواهد CI تازه PR #279: run 53008261784 (Migration و Edge contracts) و runهای مرتبط validation frontend؛ سه job در run 53007846751 قبلی نیز موفق بودند. PR: https://github.com/behnamzarei20-arch/LOGIRAN/pull/279
+- هیچ merge، Migration، deploy، secret/config یا data mutation در Supabase Production انجام نشده است.
