@@ -971,3 +971,14 @@
 - طرح فنی افزایشی پیشنهادی: سه مدرک مجزا (روی کارت ملی، پشت کارت ملی، ویدیوی چهره همراه کارت) در bucket خصوصی؛ نگهداری مسیرها و metadata محدود در DB؛ بررسی انسانی و ثبت append-only؛ کنترل اندازه/MIME/مالکیت مسیر در سرور؛ عدم ذخیره کد ملی خام؛ و عدم ادعای liveness خودکار صرفاً بر اساس فایل ویدیو.
 - تصمیم پیاده‌سازی: وضعیت قدیمی `verified` به‌تنهایی برای مجوز انتشار آگهی صاحب کالا کافی نخواهد بود؛ gate سروری باید وجود و تأیید هر سه مدرک نسخهٔ جدید را اثبات کند. رکوردهای قدیمی حفظ می‌شوند و به‌صورت مخرب بازنویسی نمی‌شوند.
 - هیچ کد اجرایی، migration یا deploy در این مرحله اضافه نشده؛ این commit فقط ثبت یافته‌ها و مسیر اجرایی است. Migration باید با Supabase CLI رسمی تولید شود و تست شود فقط روی PostgreSQL موقت GitHub Actions. Supabase Production بدون درخواست صریح تغییر نمی‌کند.
+
+
+### تثبیت طرح اجرایی KYC و درخواست نقش صاحب کالا — 2026-12-31
+
+- سند فنی افزایشی در `docs/SHIPPER_ONBOARDING_KYC_DESIGN.md` ایجاد شد؛ شامل مدل submissions/evidence/events، bucket خصوصی، قرارداد Edge Function، درخواست/تأیید نقش، gate انتشار آگهی، ادغام در پنل واحد و ماتریس تست امنیتی.
+- تصمیم فنی مهم: جریان جدید صاحب کالا در جداول مستقل `shipper_identity_submissions` و `shipper_identity_evidence` پیاده شود تا migration تاریخی و KYC قدیمی دست‌نخورده بمانند. وضعیت legacy `verified` برای انتشار آگهی صاحب کالا کافی نیست.
+- مجوز ادمین از `private.root_authorities` و `private.admin_memberships` و مجوز `identity.read/review` می‌آید؛ سیاست تاریخی Storage که `public.is_admin()` را صدا می‌زند نباید به‌عنوان مرجع مجوز جریان جدید استفاده شود.
+- کشف مهم: پنل `AdminWorkspace` و route `/admin` فعلاً login نمایشی/داده محلی دارند و در build میزبانی‌شده غیرفعال‌اند. برای بررسی مدارک واقعی باید همان پنل واحد به Supabase Auth و مجوز server-side وصل شود؛ استفاده از ورود نمایشی یا ساخت پنل دوم ممنوع است.
+- گام بعدی اجرایی: تولید migration timestampدار فقط با Supabase CLI رسمی و افزودن تست‌های PostgreSQL disposable؛ سپس Edge Function، UI صاحب کالا، gate انتشار آگهی و اتصال صف واقعی به پنل واحد.
+- هنوز کد اجرایی یا Migration اضافه نشده و هیچ تست جدیدی اجرا نشده است. این سند صرفاً طراحی را تثبیت می‌کند. هیچ Migration، deploy یا تغییر داده/تنظیم Supabase Production انجام نشده است.
+- کامیت سند طراحی: https://github.com/behnamzarei20-arch/LOGIRAN/commit/cb78b085b2faeff661a246c232fa06237da6ba6b
