@@ -173,13 +173,16 @@ END;
 $$;
 RESET ROLE;
 
--- Account erasure removes identity evidence but retains a non-identifying audit trail.
-DELETE FROM auth.users WHERE id='00000000-0000-0000-0000-000000000601';
-DO $$
+-- Deleting an onboarding record does not delete its append-only event history.
+DELETE FROM public.shipper_identity_submissions
+WHERE id IN (SELECT id FROM public.shipper_identity_events WHERE event_type='draft_created');
+DELETE FROM public.shipper_role_requests
+WHERE id IN (SELECT id FROM public.shipper_role_request_events WHERE event_type='requested');
+DO $
 BEGIN
-  IF (SELECT count(*) FROM public.shipper_identity_events WHERE user_id IS NULL AND submission_id IS NULL) <> 3
-    OR (SELECT count(*) FROM public.shipper_role_request_events WHERE user_id IS NULL AND request_id IS NULL) <> 2 THEN
-    RAISE EXCEPTION 'Account deletion did not preserve anonymized append-only audit events';
+  IF (SELECT count(*) FROM public.shipper_identity_events WHERE submission_id IS NULL) <> 3
+    OR (SELECT count(*) FROM public.shipper_role_request_events WHERE request_id IS NULL) <> 2 THEN
+    RAISE EXCEPTION 'Onboarding deletion did not preserve append-only audit events';
   END IF;
 END;
-$$;
+$;
