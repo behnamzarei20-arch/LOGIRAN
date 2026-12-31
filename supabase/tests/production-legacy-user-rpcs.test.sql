@@ -102,6 +102,9 @@ LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path TO ''
 AS $function$ SELECT auth.jwt(); $function$;
 
+REVOKE ALL ON FUNCTION public.logiran_request_jwt() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.logiran_request_jwt() TO service_role;
+
 -- Production function snapshots.
 CREATE OR REPLACE FUNCTION public.ensure_profile(p_full_name text DEFAULT ''::text)
 RETURNS void
@@ -542,6 +545,21 @@ BEGIN
     OR NOT has_function_privilege('authenticated','public.create_offer(uuid,numeric,text,uuid)','EXECUTE')
     OR NOT has_function_privilege('authenticated','public.accept_offer(uuid,uuid)','EXECUTE') THEN
     RAISE EXCEPTION 'authenticated EXECUTE grants do not match the Production contract';
+  END IF;
+  IF NOT has_function_privilege('service_role','public.ensure_profile(text)','EXECUTE')
+    OR NOT has_function_privilege('service_role','public.mark_notification_read(uuid)','EXECUTE')
+    OR NOT has_function_privilege('service_role','public.request_role_membership(text)','EXECUTE')
+    OR NOT has_function_privilege('service_role','public.close_cargo(uuid,text,uuid)','EXECUTE')
+    OR NOT has_function_privilege('service_role','public.publish_cargo(text,text,text,text,text,numeric,text,text,numeric,numeric,numeric,text,text,text,boolean,boolean,uuid)','EXECUTE')
+    OR NOT has_function_privilege('service_role','public.register_vehicle(text,text,numeric,numeric,numeric,numeric,uuid)','EXECUTE')
+    OR NOT has_function_privilege('service_role','public.create_offer(uuid,numeric,text,uuid)','EXECUTE')
+    OR NOT has_function_privilege('service_role','public.accept_offer(uuid,uuid)','EXECUTE') THEN
+    RAISE EXCEPTION 'service_role EXECUTE grants do not match the Production contract';
+  END IF;
+  IF has_function_privilege('anon','public.logiran_request_jwt()','EXECUTE')
+    OR has_function_privilege('authenticated','public.logiran_request_jwt()','EXECUTE')
+    OR NOT has_function_privilege('service_role','public.logiran_request_jwt()','EXECUTE') THEN
+    RAISE EXCEPTION 'JWT extraction helper ACLs are broader than the Production contract';
   END IF;
 END;
 $$;
