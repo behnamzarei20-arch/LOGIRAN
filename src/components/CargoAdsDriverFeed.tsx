@@ -144,6 +144,7 @@ export default function CargoAdsDriverFeed({ initialOriginCityKey = '', initialD
   const [offerMessage, setOfferMessage] = useState('');
   const [loadingVehicles, setLoadingVehicles] = useState(false);
   const [sendingOffer, setSendingOffer] = useState(false);
+  const offerKeyRef = useRef<string | null>(null);
   const [nextCursor, setNextCursor] = useState<{ published_at: string; id: string } | null>(null);
 
   const recordVisibleAd = useCallback(async (id: string) => {
@@ -189,6 +190,7 @@ export default function CargoAdsDriverFeed({ initialOriginCityKey = '', initialD
     setVehicleId('');
     setOfferPrice('');
     setOfferMessage('');
+    offerKeyRef.current = null;
     setLoadingVehicles(true);
     try {
       const { data, error } = await supabase
@@ -217,12 +219,14 @@ export default function CargoAdsDriverFeed({ initialOriginCityKey = '', initialD
     }
     setSendingOffer(true);
     try {
+      if (!offerKeyRef.current) offerKeyRef.current = createCargoAdsIdempotencyKey();
       await cargoAdsRequest('submit_offer', {
         cargo_ad_id: offerAd.id,
         vehicle_id: vehicleId,
         offered_price_toman: Number(offerPrice),
         message: offerMessage.trim() || null,
-      }, createCargoAdsIdempotencyKey());
+      }, offerKeyRef.current);
+      offerKeyRef.current = null;
       setOfferAd(null);
       setNotice('پیشنهاد شما ثبت شد.');
     } catch (error) {
@@ -263,15 +267,15 @@ export default function CargoAdsDriverFeed({ initialOriginCityKey = '', initialD
           <p className="text-sm text-slate-600">{offerAd.origin_city_name} ← {offerAd.destination_city_name}</p>
           {loadingVehicles ? <p className="text-sm text-slate-500">در حال دریافت خودروهای فعال...</p> : vehicles.length ? <>
             <label className="block text-sm font-bold">خودروی مورد استفاده
-              <select className={field + ' mt-2'} value={vehicleId} onChange={event => setVehicleId(event.target.value)}>
+              <select className={field + ' mt-2'} value={vehicleId} onChange={event => { offerKeyRef.current = null; setVehicleId(event.target.value); }}>
                 {vehicles.map(vehicle => <option key={vehicle.id} value={vehicle.id}>{vehicle.plate_number} · {vehicle.vehicle_type} · {money(Number(vehicle.capacity_kg))} کیلوگرم</option>)}
               </select>
             </label>
             <label className="block text-sm font-bold">قیمت پیشنهادی (تومان)
-              <input className={field + ' mt-2'} type="number" min="1" value={offerPrice} onChange={event => setOfferPrice(event.target.value)} placeholder="مبلغ پیشنهادی"/>
+              <input className={field + ' mt-2'} type="number" min="1" value={offerPrice} onChange={event => { offerKeyRef.current = null; setOfferPrice(event.target.value); }} placeholder="مبلغ پیشنهادی"/>
             </label>
             <label className="block text-sm font-bold">پیام (اختیاری)
-              <textarea className={field + ' mt-2 min-h-20'} maxLength={500} value={offerMessage} onChange={event => setOfferMessage(event.target.value)} placeholder="توضیح کوتاه"/>
+              <textarea className={field + ' mt-2 min-h-20'} maxLength={500} value={offerMessage} onChange={event => { offerKeyRef.current = null; setOfferMessage(event.target.value); }} placeholder="توضیح کوتاه"/>
             </label>
             <button type="button" disabled={sendingOffer} onClick={() => void submitOffer()} className="w-full rounded-xl bg-emerald-700 px-4 py-3 font-black text-white disabled:opacity-50">{sendingOffer ? 'در حال ثبت...' : 'ثبت پیشنهاد'}</button>
           </> : <div className="rounded-xl bg-amber-50 p-4 text-sm leading-6 text-amber-900"><Truck className="mb-2" size={22}/>برای ارسال پیشنهاد ابتدا باید یک خودرو با وضعیت فعال در حساب راننده داشته باشید.</div>}
