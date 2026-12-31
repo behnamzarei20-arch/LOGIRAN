@@ -27,11 +27,24 @@ BEGIN
     RAISE EXCEPTION 'KYC and role request tables must have RLS enabled';
   END IF;
 
-  IF has_table_privilege('authenticated','public.shipper_identity_submissions','INSERT')
+  IF has_table_privilege('authenticated','public.shipper_identity_submissions','SELECT')
+    OR has_table_privilege('authenticated','public.shipper_identity_evidence','SELECT')
+    OR has_table_privilege('authenticated','public.shipper_identity_events','SELECT')
+    OR has_table_privilege('authenticated','public.shipper_role_requests','SELECT')
+    OR has_table_privilege('authenticated','public.shipper_role_request_events','SELECT')
+    OR has_table_privilege('authenticated','public.shipper_identity_submissions','INSERT')
     OR has_table_privilege('authenticated','public.shipper_identity_submissions','UPDATE')
     OR has_table_privilege('authenticated','public.shipper_role_requests','INSERT')
     OR has_table_privilege('authenticated','public.shipper_identity_events','DELETE') THEN
-    RAISE EXCEPTION 'Authenticated clients must not write KYC or role request records';
+    RAISE EXCEPTION 'Authenticated clients must not directly read or write KYC/role request tables';
+  END IF;
+
+  IF NOT has_table_privilege('service_role','public.shipper_identity_submissions','SELECT')
+    OR NOT has_table_privilege('service_role','public.shipper_identity_evidence','SELECT')
+    OR NOT has_table_privilege('service_role','public.shipper_identity_events','SELECT')
+    OR NOT has_table_privilege('service_role','public.shipper_role_requests','SELECT')
+    OR NOT has_table_privilege('service_role','public.shipper_role_request_events','SELECT') THEN
+    RAISE EXCEPTION 'Trusted server role must retain KYC table access';
   END IF;
 
   IF has_function_privilege('authenticated','public.review_shipper_identity_submission(uuid,uuid,text,text)','EXECUTE')
@@ -161,12 +174,33 @@ $$;
 
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000601',false);
-DO $$
-DECLARE
-  v_own_count bigint;
+DO $
 BEGIN
-  SELECT count(*) INTO v_own_count FROM public.shipper_identity_submissions;
-  IF v_own_count <> 1 THEN RAISE EXCEPTION 'KYC RLS does not expose the caller own submission'; END IF;
+  BEGIN
+    PERFORM 1 FROM public.shipper_identity_submissions;
+    RAISE EXCEPTION 'Authenticated owner directly read KYC submissions';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    PERFORM 1 FROM public.shipper_identity_evidence;
+    RAISE EXCEPTION 'Authenticated owner directly read KYC evidence metadata';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    PERFORM 1 FROM public.shipper_identity_events;
+    RAISE EXCEPTION 'Authenticated owner directly read KYC audit events';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    PERFORM 1 FROM public.shipper_role_requests;
+    RAISE EXCEPTION 'Authenticated owner directly read role requests';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    PERFORM 1 FROM public.shipper_role_request_events;
+    RAISE EXCEPTION 'Authenticated owner directly read role request audit events';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
   BEGIN
     INSERT INTO public.shipper_role_requests(user_id,idempotency_key)
     VALUES ('00000000-0000-0000-0000-000000000601','client-direct-write');
@@ -174,7 +208,7 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
 END;
-$$;
+$;
 RESET ROLE;
 
 -- Deleting an onboarding record does not delete its append-only event history.
