@@ -107,6 +107,34 @@ async function authenticateActor(request: Request): Promise<Actor> {
   return { userId: data.user.id };
 }
 
+const RATE_LIMITS: Record<string, number> = {
+  status: 60,
+  create_submission: 8,
+  submit_submission: 5,
+  request_role: 5,
+  admin_queue: 60,
+  admin_file_url: 120,
+  admin_review: 30,
+  admin_role_queue: 60,
+  admin_role_decision: 30,
+};
+
+async function enforceRateLimit(actorId: string, action: string) {
+  const maximum = RATE_LIMITS[action];
+  if (!maximum) throw new HttpError(400, "SHIPPER_ONBOARDING_ACTION_INVALID");
+  const { error } = await admin.rpc("enforce_shipper_onboarding_rate_limit", {
+    p_actor_user_id: actorId,
+    p_operation_name: action,
+    p_max_requests: maximum,
+  });
+  if (error) {
+    if (error.message?.includes("SHIPPER_ONBOARDING_RATE_LIMITED")) {
+      throw new HttpError(429, "SHIPPER_ONBOARDING_RATE_LIMITED");
+    }
+    throw new HttpError(503, "SHIPPER_ONBOARDING_RATE_LIMIT_UNAVAILABLE");
+  }
+}
+
 async function requireIdentityPermission(actorId: string, permission: "identity.read" | "identity.review") {
   const { data, error } = await admin.rpc("shipper_identity_admin_has_permission", {
     p_user_id: actorId,
@@ -213,6 +241,7 @@ async function handle(request: Request): Promise<Response> {
     const actor = await authenticateActor(request);
     const body = await readJsonObject(request, 8_192);
     const action = text(body.action, "SHIPPER_ONBOARDING_ACTION_INVALID", 40);
+    await enforceRateLimit(actor.userId, action);
 
     if (action === "status") {
       assertKeys(body, ["action"]);
