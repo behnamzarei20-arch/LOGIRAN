@@ -28,5 +28,6 @@ export PGDATABASE="$TEST_DATABASE"
 
 psql -v ON_ERROR_STOP=1 -f supabase/tests/bootstrap.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/production-legacy-admin-authorization.test.sql
+psql -v ON_ERROR_STOP=1 -f supabase/tests/production-legacy-user-rpcs.test.sql
 
-echo "Production legacy admin authorization regression tests passed."
+echo "Production legacy admin and user RPC regression tests passed."
