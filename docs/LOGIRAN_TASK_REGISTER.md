@@ -842,3 +842,15 @@
 - بسته نهایی SEC-01B هنوز نیازمند بازبینی diff نهایی و اجرای CI روی وضعیت کامل PR است؛ PR پس از تکمیل بازبینی ساخته می‌شود و بدون تأیید جداگانه ادغام نخواهد شد.
 - اجرای workflow: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52917930225
 - commit ساخت Migration: https://github.com/behnamzarei20-arch/LOGIRAN/commit/9a0ec706e6e53ca272d77efd05e159be377bac40
+
+
+
+### ارائه بسته SEC-01B برای بازبینی — 2026-12-31
+
+- بسته نهایی چهارفایلی پس از حذف bootstrap موقت در PR #275 ارائه شد: Migration timestampدار، تست privilege/RLS، runner تست و این دفتر.
+- PR #275 باز است و هنوز ادغام نشده؛ GitHub وضعیت فعلی را `mergeable=true` گزارش کرده است.
+- CI اجرای دستی پیشین `52917930225` روی همان محتوای Migration و تست SEC-01B موفق بوده است. بررسی‌های خود PR باید پیش از هر تصمیم ادغام نیز کنترل شوند.
+- ریسک سازگاری مربوط به writeهای قدیمی `city` و `full_name` در توضیحات PR درج شده است.
+- هیچ تغییری در Supabase Production انجام نشده و ادغام PR بدون تأیید صریح جداگانه مجاز نیست.
+- PR: https://github.com/behnamzarei20-arch/LOGIRAN/pull/275
+- آخرین commit شاخه: https://github.com/behnamzarei20-arch/LOGIRAN/commit/60ba02caa87d4fa7258196a1fc0217b3a0fc4891
