@@ -943,3 +943,17 @@
 - محدودیت ابزار/ساخت: Migration جدید باید با Supabase CLI `migration new` تولید شود؛ timestamp یا نام آن دستی ساخته نمی‌شود. پیاده‌سازی دیتابیس تنها روی PostgreSQL موقت CI آزموده خواهد شد. هیچ SQL write/DDL، Migration، deploy، secret/config/data mutation در Supabase Production مجاز یا اجرا نشده است.
 - گام بعدی: تکمیل inventory کد/قراردادها، ساخت bootstrap محدود CLI در GitHub Actions برای تولید نام رسمی Migration، سپس پیاده‌سازی schema افزایشی، Edge Functionهای submit/review و role-request/approval، UI پنل واحد و تست‌های SQL/Deno/React. هر مسیر حساس باید fail-closed باشد.
 
+
+
+### تأیید نهایی جریان پیشنهاد آگهی و ادامه بسته KYC/نقش صاحب کالا — 2026-12-31
+
+- مالک محصول جریان مذاکره را تأیید کرد: راننده یک پیشنهاد اولیه می‌فرستد؛ صاحب کالا فقط یک بار می‌تواند قبول، رد یا یک قیمت جایگزین اعلام کند. رد صاحب کالا مذاکره را می‌بندد. پس از قبول یا اعلام قیمت جایگزین، تصمیم ادامه فقط با راننده است: تماس با صاحب کالا یا رد/انصراف. قیمت متقابل دوم و رفت‌وبرگشت بیشتر وجود ندارد.
+- این تصمیم در `docs/CARGO_AD_OFFERS_NEGOTIATION_DESIGN.md` ثبت شد و طرح قبلی حداکثر سه نوبت تغییر قیمت صریحاً جایگزین شد. هنوز کد اجرایی مذاکره تغییر نکرده است.
+- بازبینی دقیق‌تر شاخه `work/shipper-onboarding-kyc` نشان داد `src/features/verification/verificationStatus.ts` فقط adapter آزمایشی localStorage و یک interface ناقص دارد؛ مدل submit فعلی تنها یک `identityDocument` و یک `facePhoto` می‌پذیرد. این adapter نباید مرجع احراز یا مجوز انتشار باشد.
+- `src/pages/owner/OwnerRoute.tsx` کاربر فاقد نقش فعال shipper را متوقف می‌کند و مسیر درخواست نقش یا نمایش وضعیت درخواست ندارد.
+- `src/pages/admin/AdminWorkspace.tsx` در حال حاضر داده‌های درخواست احراز را از `src/features/admin/demoData` وارد می‌کند؛ UI موجود به‌تنهایی صف واقعی و امن بررسی KYC نیست. پیاده‌سازی جدید باید در همان پنل جامع و با مجوز admin موجود ادغام شود؛ پنل مستقل ساخته نشود.
+- Edge Function مستقل برای submit/review KYC در شاخه وجود ندارد. Storage bucket خصوصی و جریان معتبر بارگذاری front/back کارت ملی و ویدیوی زنده نیز هنوز ساخته نشده است.
+- Migration تاریخی `20261016090000_manual_identity_verification_mvp.sql` دست‌نخورده می‌ماند. طرح افزایشی باید evidenceهای مجزا، وضعیت/تاریخچه بازبینی، درخواست نقش shipper و audit trail را پوشش دهد؛ هیچ فایل Migration timestampدار دستی نام‌گذاری نمی‌شود و ساخت آن باید با Supabase CLI انجام شود.
+- الزام امنیتی: فایل‌های هویتی فقط در bucket خصوصی، مسیرهای مقید به user/submission، کنترل نوع و اندازه، دسترسی بازبین مجاز، عدم افشای raw national ID و عدم اعتماد به `user_metadata` یا وضعیت localStorage. ویدیوی بارگذاری‌شده به‌تنهایی اثبات liveness خودکار نیست؛ بررسی انسانی باید صریح باشد و هیچ ادعای تشخیص زنده‌بودن خودکار مطرح نشود.
+- وضعیت فعلی: این commit فقط مستندات تصمیم مذاکره را به‌روزرسانی می‌کند؛ هنوز کد اجرایی KYC/درخواست نقش نوشته یا تست نشده است. مرحله بعد inventory کامل Auth/admin permissions و طراحی قرارداد سرور و Migration افزایشی است.
+- هیچ Migration، deploy، secret/config یا data mutation در Supabase Production انجام نشده است.
