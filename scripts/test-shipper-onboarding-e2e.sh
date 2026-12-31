@@ -88,9 +88,9 @@ back_path="$(jq -er '.upload_paths.national_id_back' <<<"$created")"
 video_path="$(jq -er '.upload_paths.face_video' <<<"$created")"
 
 # Minimal binary fixtures carry the exact signatures checked by the Edge Function.
-printf '\\x89PNG\\r\\n\\x1a\\n' > "$tmpdir/front.png"
-printf '\\x89PNG\\r\\n\\x1a\\n' > "$tmpdir/back.png"
-printf '\\x00\\x00\\x00\\x18ftypmp42' > "$tmpdir/face.mp4"
+printf '\x89PNG\r\n\x1a\n' > "$tmpdir/front.png"
+printf '\x89PNG\r\n\x1a\n' > "$tmpdir/back.png"
+printf '\x00\x00\x00\x18ftypmp42' > "$tmpdir/face.mp4"
 
 upload_evidence() {
   local token="$1"
