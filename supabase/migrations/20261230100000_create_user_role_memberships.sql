@@ -45,7 +45,7 @@ ALTER TABLE public.user_role_membership_events
   ADD COLUMN IF NOT EXISTS idempotency_key text,
   ADD COLUMN IF NOT EXISTS occurred_at timestamptz;
 
-DO $
+DO $membership_legacy_bridge$
 DECLARE
   v_has_legacy_action boolean;
 BEGIN
@@ -100,7 +100,7 @@ BEGIN
   SET reason_code = NULL
   WHERE reason_code IS NOT NULL AND length(reason_code) NOT BETWEEN 1 AND 80;
 END;
-$;
+$membership_legacy_bridge$;
 
 ALTER TABLE public.user_role_membership_events
   ALTER COLUMN event_type SET NOT NULL,
@@ -111,7 +111,7 @@ ALTER TABLE public.user_role_membership_events
 CREATE UNIQUE INDEX IF NOT EXISTS user_role_membership_events_idempotency_key_uidx
   ON public.user_role_membership_events (idempotency_key);
 
-DO $
+DO $membership_legacy_constraints$
 BEGIN
   IF EXISTS (
     SELECT 1 FROM information_schema.columns
@@ -136,7 +136,7 @@ BEGIN
       CHECK (reason_code IS NULL OR length(reason_code) BETWEEN 1 AND 80);
   END IF;
 END;
-$;
+$membership_legacy_constraints$;
 
 CREATE INDEX IF NOT EXISTS user_role_membership_events_user_time_idx
   ON public.user_role_membership_events (user_id, occurred_at DESC);
