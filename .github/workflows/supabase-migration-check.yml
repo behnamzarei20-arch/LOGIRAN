@@ -80,3 +80,8 @@ jobs:
         env:
           LOGIRAN_TEST_DISPOSABLE_DB: "1"
         run: bash scripts/test-supabase-role-upgrade.sh
+
+      - name: Test Production legacy admin authorization contract in isolated PostgreSQL
+        env:
+          LOGIRAN_TEST_DISPOSABLE_DB: "1"
+        run: bash scripts/test-production-legacy-admin-authorization.sh

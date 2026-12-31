@@ -268,7 +268,7 @@
 ### کارهای باز و معیار خروج
 | شناسه | کار باقی‌مانده | اولویت | معیار خروج |
 |---|---|---|---|
-| SEC-01A | تکمیل inventory توابع حساس Production، ACL/مالکیت، بدنه و call-siteها؛ به‌ویژه RPCهای legacy اعلان/رویداد | ناقص؛ ممیزی read-only بدنه/ACL/call-site انجام شد؛ تست runtime مثبت/منفی باقی است | P0 | امضا و بدنه ۱۳ تابع عمومی SECURITY DEFINER عملیاتی و helperهای وابسته از Production خوانده شد؛ owner/ACL/search_path برای همه ثبت شد؛ EXECUTE برای anon رد و برای authenticated فقط روی توابع کاربری مجاز است؛ دو RPC legacy اعلان/رویداد در Production غایب‌اند و در main فقط از helperهای بدون مصرف‌کننده بیرونی صدا می‌شوند؛ تنها Edge Function فعال Production `identity-verification` است و call-siteهای واقعی آن بازیابی و تطبیق شدند. تست نقش/مالکیت مثبت و منفی روی PostgreSQL موقت و build/runtime هنوز اجرا نشده؛ تا آن زمان بسته نیست. |
+| SEC-01A | تکمیل inventory توابع حساس Production، ACL/مالکیت، بدنه و call-siteها؛ به‌ویژه RPCهای legacy اعلان/رویداد | **تکمیل فنی در PR #274؛ CI موفق؛ ادغام نشده.** تست end-to-end مسیر admin در Production به علت صفر بودن عضویت عمومی admin و ناسازگاری مدل اختیار، مسدود و به SEC-02A/SEC-01C وابسته است. | P0 | امضا/بدنه/owner/ACL/search_path هر ۱۳ تابع و helperهای وابسته از Production خوانده شد؛ ACL anon/PUBLIC و grants authenticated/service_role در harness تست شد؛ هر ۱۳ تابع با سناریوهای مثبت/منفی و idempotency در PostgreSQL موقت تست شدند؛ Edge Function مستقر و call-siteهای واقعی آن بازیابی شدند؛ call-siteهای main، build، typecheck و Deno contract tests بررسی/اجرا شدند. CI نهایی runهای `52902875166`, `52902878244`, `52902878251` موفق است. دو RPC legacy اعلان/رویداد در Production غایب و helperهای main بدون مصرف‌کننده بیرونی‌اند. مسیر admin زنده به membership عمومی متکی است و snapshot تازه صفر membership نشان داد؛ رفع آن در SEC-02A/SEC-01C دنبال شود. PR #274 باز و ادغام‌نشده است؛ هیچ Production تغییری انجام نشده است. |
 | SEC-01B | طراحی و پیاده‌سازی محدودسازی direct DML و حفاظت ستونی `profiles.status` با حفظ مجوز محدود `avatar_url` | P0 | Migration افزایشی و سازگار؛ تست anon/authenticated/owner/admin/service_role؛ تست جلوگیری از self-unban و دستکاری وضعیت. |
 | SEC-01C | انتقال تغییر وضعیت shipment و رویداد/اعلان به عملیات اتمیک سرور | P0 | تست lifecycle، مجوز نقش‌ها، idempotency و ثبت audit؛ هیچ تغییر وضعیت مستقیم ناخواسته باقی نماند. |
 | SEC-01D | اجباری‌کردن vehicle برای پیشنهاد راننده و بررسی داده/قراردادهای موجود | P0 | schema و RPC و UI هماهنگ؛ تست رد پیشنهاد بدون وسیله نقلیه معتبر و تست upgrade. |
@@ -729,3 +729,91 @@
 **محدودیت تست و نتیجه:** ACL، بدنه، مالکیت و call-siteهای قابل مشاهده اکنون با منبع Production واقعی بررسی شده‌اند؛ اما هیچ تابع تغییردهنده‌ای در Production برای آزمون فراخوانی نشد. ابزار GitHub در دسترس این اتصال، dispatch کردن workflow را ارائه نمی‌کند و تست PostgreSQL موقت در این نوبت اجرا نشد. بنابراین SEC-01A هنوز بسته نیست؛ باقی‌مانده دقیق آن اجرای تست مثبت/منفی روی PostgreSQL موقت، پوشش نقش/مالکیت/عدم‌دسترسی و build/runtime مسیرهای مصرف‌کننده است. اجرای هر تغییر کد/Migration نیازمند طرح فایل‌به‌فایل و تأیید صریح جداگانه است.
 
 **تصحیح سابقه دسترسی:** یادداشت‌های قدیمی که خواندن DB را ناممکن ثبت کرده‌اند، وضعیت زمان ثبت قبلی بوده‌اند؛ در این نوبت query خواندنی Production برقرار بود و بدنه توابع، grants، triggers و ساختار جدول audit بازیابی شد. این تصحیح به معنی اجرای تست نوشتنی یا تغییر Production نیست.
+
+
+### اجرای نخستین رگرسیون توابع قدیمی مجوز ادمین در محیط جداگانه — 2026-12-31
+
+- برای جلوگیری از درخواست اجرای دستی از کاربر، یک PR مستقل ساخته شد تا GitHub Actions تست را خودکار اجرا کند: PR #274.
+- فایل `supabase/tests/production-legacy-admin-authorization.test.sql` بدنه‌های مشاهده‌شده Production در تاریخ 2026-12-31 برای سه تابع `review_identity_verification`، `review_vehicle` و `transition_shipment` را در یک schema حداقلی و جداگانه بازآزمایی می‌کند؛ این تست snapshot رگرسیون است و ادعای اجرای کل schema یا تمام ۱۳ تابع Production را ندارد.
+- سناریوهای آزموده‌شده: ACL عدم اجرای anon و اجرای authenticated؛ رد کاربر عادی برای بررسی مدرک/خودرو؛ رد ادمین با profile تعلیق‌شده؛ موفقیت ادمین فعال در بررسی هویت و خودرو؛ رد لغو حمل پس از pickup توسط صاحب کالا و راننده؛ رد کاربر غیرمرتبط؛ موفقیت لغو توسط ادمین؛ صحت تغییر shipment/cargo، رویداد، اعلان و idempotency؛ رد فراخوانی بدون احراز هویت.
+- `scripts/test-production-legacy-admin-authorization.sh` دیتابیس مستقل `logiran_legacy_admin_auth` را فقط با متغیر محافظ `LOGIRAN_TEST_DISPOSABLE_DB=1` می‌سازد و پس از تست حذف می‌کند. این دیتابیس از DB تست Migration جداست.
+- workflow موجود `.github/workflows/supabase-migration-check.yml` این تست را در همان job PostgreSQL 15 اجرا می‌کند؛ هیچ Secret یا اتصال Production به workflow اضافه نشده است.
+- شواهد اجرای CI برای head اولیه PR: run `52901336986` با نتیجه success؛ هر دو job موفق:
+  - `postgres-migration-test`: اعتبارسنجی catalogue، اجرای همه Migrationها روی DB موقت، تست upgrade عضویت، و تست جدید legacy admin authorization همگی موفق.
+  - `edge-function-contract-tests`: Deno type-check و تست‌های قراردادی موفق.
+  - run `52901336984`، Admin preview quality checks نیز success شد.
+- لاگ job PostgreSQL پیام نهایی `Production legacy admin authorization regression tests passed.` را ثبت کرد.
+- PR #274 هنوز باز و ادغام‌نشده است؛ هیچ Migration، کد اجرایی، Edge Function، تنظیم یا داده‌ای در Supabase Production تغییر نکرده است.
+- **وضعیت SEC-01A: همچنان ناقص.** این گام فقط سه مسیر حساس ادمین/حمل را پوشش می‌دهد و تست‌های رگرسیون ۱۰ تابع دیگر، تطبیق کامل ACL/مالکیت و پوشش call-siteهای باقی‌مانده هنوز انجام نشده‌اند. همچنین تست حاضر روی snapshot بدنه توابع و schema حداقلی است، نه روی دیتابیس Production.
+- PR: https://github.com/behnamzarei20-arch/LOGIRAN/pull/274
+- Commitهای تست: `afa051bcc0ff22e73a9ffae5dd29511e36ef95bc`, `def942233afe12aca9d0688094a7874f45de6374`, `43a683f7267aa8f99882c1c3b4b0b2c4238d44f5`, `d12a547ba1ecfd9dac0dc62615d43335ea7e04c5`.
+
+
+### تکمیل تست رگرسیون ۱۰ تابع باقی‌مانده Production — 2026-12-31
+
+- در ادامه PR #274، فایل `supabase/tests/production-legacy-user-rpcs.test.sql` به harness موجود اضافه شد و runner در `scripts/test-production-legacy-admin-authorization.sh` اجرای آن را پس از تست سه تابع حساس ادمین/حمل انجام می‌دهد.
+- این فایل snapshot بدنه توابع زنده Production را که در Migrationهای فعلی main وجود ندارند، در دیتابیس PostgreSQL موقت و جداگانه تست می‌کند. توابع پوشش‌داده‌شده در این مرحله:
+  - `accept_offer`: پذیرش پیشنهاد فقط توسط صاحب بار، ساخت shipment، تغییر cargo/offer، رویداد، اعلان و idempotency replay.
+  - `close_cargo`: بستن بار توسط صاحب فعال، رد پیشنهادهای معلق و idempotency replay.
+  - `create_offer`: نیاز به راننده فعال و احرازشده، خودروی فعال واجد شرایط، کمیسیون و idempotency.
+  - `ensure_profile`: ایجاد profile از actor/JWT و جلوگیری از overwrite پروفایل موجود.
+  - `has_active_role` و `is_admin`: تشخیص نقش فعال بر مبنای actor و رد نقش نامعتبر.
+  - `mark_notification_read`: امکان علامت‌گذاری اعلان خود کاربر و رد تغییر اعلان کاربر دیگر.
+  - `publish_cargo`: اعتبارسنجی ورودی/مسیر، مالکیت shipper و idempotency و رد استفاده مجدد از کلید با payload متفاوت.
+  - `register_vehicle`: ثبت خودرو در وضعیت pending، ثبت رویداد اولیه و idempotency replay.
+  - `request_role_membership`: فعال‌سازی driver/shipper، ایجاد profile و تاریخچه، و رد self-assignment نقش admin.
+- مجموعاً هر ۱۳ تابع SECURITY DEFINER عمومی Production در inventory این SEC اکنون در harness رگرسیون دارای پوشش تست هستند: سه تابع بررسی هویت/خودرو/حمل در فایل قبلی و ده تابع فوق در فایل جدید. این پوشش به معنی تست کامل تمام شاخه‌ها، همه race conditionها یا کل schema زنده نیست؛ harness از schema حداقلی و snapshot بدنه‌ها استفاده می‌کند.
+- اجرای CI روی head فعلی `97983bd43f42956026e646d471a06562d1b05db2`:
+  - run `52902473591` — workflow اعتبارسنجی Migrationها: success.
+  - job `postgres-migration-test`: success؛ اجرای Migration chain، تست upgrade عضویت، و اجرای هر دو فایل رگرسیون با پیام نهایی `Production legacy admin and user RPC regression tests passed.`.
+  - job `edge-function-contract-tests`: success؛ Deno type-check و contract tests.
+  - run `52902473573` — Admin preview quality checks: بررسی شود/در زمان ثبت، اجرای run با وضعیت in_progress گزارش شده بود.
+- PR #274 همچنان باز و ادغام‌نشده است. هیچ تغییر در کد اجرایی برنامه، Migration، Edge Function یا Supabase Production انجام نشده؛ تمام تست‌ها فقط در PostgreSQL موقت GitHub Actions اجرا شده‌اند.
+- **وضعیت SEC-01A: تست رگرسیون هر ۱۳ تابع در snapshot فعلی انجام شد، اما SEC-01A هنوز بسته نیست.** باقی‌مانده: بررسی call-siteها و build/runtime، پوشش کامل‌تر ACL/مالکیت و شاخه‌های منفی، تطبیق نسخه‌های deployed و main، و تعیین تکلیف شکاف قدیمی مجوز admin در Production. این تست‌ها به‌تنهایی Production را اصلاح یا مدل ادمین main را deploy نمی‌کنند.
+- PR: https://github.com/behnamzarei20-arch/LOGIRAN/pull/274
+- تست head: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52902473591
+- commit تست تکمیلی: https://github.com/behnamzarei20-arch/LOGIRAN/commit/97983bd43f42956026e646d471a06562d1b05db2
+
+
+### تکمیل کنترل ACL توابع کمکی و اجرای نهایی SEC-01A regression harness — 2026-12-31
+
+- در بازبینی نهایی harness مشخص شد توابع کمکی `has_active_role` و `is_admin` نیز باید ACL زنده‌شان را صریحاً در fixture بازتاب دهند؛ همچنین `logiran_request_uid` و `logiran_request_jwt` نباید به نقش‌های client دسترسی مستقیم داشته باشند.
+- فایل `supabase/tests/production-legacy-admin-authorization.test.sql` اکنون ACL این helperها را اعمال و بررسی می‌کند: `has_active_role` و `is_admin` برای authenticated/service_role و بدون anon/PUBLIC؛ استخراج UID/JWT فقط service_role و owner. ACL سه تابع admin/shipment نیز service_role را جداگانه assert می‌کند.
+- فایل `supabase/tests/production-legacy-user-rpcs.test.sql` برای هشت RPC باقی‌مانده علاوه بر authenticated/anon، grantهای service_role را هم assert می‌کند و دسترسی مستقیم authenticated/anon به `logiran_request_jwt` را رد می‌کند.
+- اجرای نهایی پس از این اصلاحات:
+  - head کد تست‌شده: `1af37d1c98206622b91f91e81386bf18a9ca7a91`
+  - run `52902875166`: هر دو job موفق؛ `postgres-migration-test` و `edge-function-contract-tests`.
+  - گام `Test Production legacy admin authorization contract in isolated PostgreSQL` موفق و پیام نهایی runner: `Production legacy admin and user RPC regression tests passed.`
+  - run `52902875132` و `52902875166` مربوط به نوبت قبلی بررسی شده‌اند؛ run نهایی این اصلاحات همان `52902875166` است.
+- این اصلاحات پس از یک اجرای ناموفق اولیه انجام شد که syntax delimiter بلوک ACL helper را کشف کرد؛ delimiter اصلاح شد و اجرای بعدی کامل موفق شد. نتیجه ناموفق اولیه به‌عنوان نتیجه نهایی استفاده نمی‌شود.
+- PR #274 باز و ادغام‌نشده باقی می‌ماند. این بسته صرفاً تست و مستندسازی است؛ Production هیچ تغییری نکرده است.
+- **SEC-01A هنوز بسته نیست:** تست‌های رگرسیون ۱۳ تابع و ACL پایه تکمیل شده‌اند؛ بررسی کامل call-site/build/runtime، همه شاخه‌های منفی و race conditions، و رفع امن شکاف واقعی مدل ادمین Production همچنان باقی است.
+- commit تست نهایی: https://github.com/behnamzarei20-arch/LOGIRAN/commit/1af37d1c98206622b91f91e81386bf18a9ca7a91
+- CI نهایی: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52902875166
+
+
+### تطبیق نهایی call-siteها و مسیر runtime مجوز ادمین — 2026-12-31
+
+- جست‌وجوی سراسری main برای هر ۱۳ نام RPC و نیز `supabase.rpc(` انجام شد. در کد برنامه فقط `src/lib/api.ts` مستقیماً دو RPC قدیمی `create_notification` و `create_shipment_event` را صدا می‌زند؛ این دو تابع در Production وجود ندارند. helperها خطای بازگشتی Supabase را بررسی نمی‌کنند و صرفاً exception را catch می‌کنند.
+- `updateShipmentStatus` در همان فایل مستقیماً `shipments` را UPDATE و سپس event/notification جداگانه می‌سازد؛ این مسیر اتمیک نیست و ACL زنده authenticated برای UPDATE مستقیم shipments مشاهده نشده است. جست‌وجوی `updateShipmentStatus(`، `createNotification(`، `createShipmentEvent(`، `getUnreadNotificationCount(` و importهای `@/lib/api` هیچ مصرف‌کننده‌ای بیرون از همان فایل نشان نداد. بنابراین این کد در main فعلی orphan/بدون call-site قابل مشاهده است؛ استفاده نسخه‌های قدیمی یا dynamic را نمی‌توان از جست‌وجوی ایستا رد کرد.
+- مسیر جدید main برای عملیات cargo در `supabase/functions/cargo-operations/index.ts` از Edge Function و RPC سروری `execute_cargo_operation` با service_role استفاده می‌کند؛ Migrationهای main این تابع را تعریف و دسترسی client را revoke می‌کنند. با این حال inventory زنده Production فقط Edge Function `identity-verification` را ACTIVE نشان داد؛ `cargo-operations` در Production فعال نیست. پس نباید مسیر جدید main را با مسیر deploy‌شده Production یکی فرض کرد.
+- منبع واقعی Edge Function مستقر `identity-verification` مجدداً از Supabase خوانده شد: `verify_jwt=true`، احراز bearer token با `auth.getUser(token)`، و مسیرهای `review_queue`، `signed_file` و `review` همگی از `assertAdmin` عبور می‌کنند. این guard عضویت فعال `public.user_role_memberships(role='admin')` و profile فعال را می‌خواهد؛ سپس `review` همان RPC `review_identity_verification` را با user JWT فراخوانی می‌کند که دوباره عضویت عمومی admin و profile فعال را بررسی می‌کند. این دو gate با مدل خصوصی admin در main ناسازگارند.
+- شمارش خواندنی تازه Production در همین بررسی: `all_public_memberships=0` و `active_public_admin_memberships=0`. بنابراین در snapshot این Query، مسیرهای مدیریتی Edge Function به علت نبود عضویت عمومی admin از guard عبور نمی‌کنند. این یک نتیجه snapshot است؛ به معنی نبود admin در هر منبع دیگر یا تمام زمان‌ها نیست. هیچ درخواست write یا فراخوانی RPC تغییردهنده روی Production انجام نشد.
+- مسیر `signed_file` پس از guard، دسترسی فایل را در `identity_verification_access_events` ثبت می‌کند؛ مسیر `review` به `review_identity_verification` وابسته است. این دو مسیر در منبع مستقر وجود دارند اما به علت نبود عضویت admin زنده، اجرای موفق end-to-end با هویت مجاز در این محیط قابل اثبات نبود.
+- CI روی PR #274:
+  - run `52902875166`: Migration chain، تست upgrade، regression test هر ۱۳ تابع و Edge Function contract/type-check موفق.
+  - run `52902878244`: همان دو job پس از ثبت مستندات نیز موفق.
+  - run `52902878251`: TypeScript typecheck، admin analytics Deno check، ESLint و `npm run build` با demo disabled همگی موفق.
+- **مرز نتیجه SEC-01A:** inventory و ACL هر ۱۳ تابع، تست رگرسیون روی snapshot بدنه‌ها، تست PostgreSQL، typecheck/build و نقشه call-siteهای main انجام شده‌اند. تست end-to-end با هویت admin روی Edge Function زنده به دلیل صفر بودن عضویت‌های عمومی admin در snapshot و ناسازگاری مدل اختیار Production/main قابل انجام/اثبات نیست. این مانع باید با طرح اصلاح مجوز ادمین و مهاجرت سازگار در بخش مربوط به SEC دنبال شود؛ هیچ تغییر Production یا حذف کد orphan در این مرحله انجام نشده است.
+- PR #274: https://github.com/behnamzarei20-arch/LOGIRAN/pull/274
+- منبع Edge Function و وضعیت deploy فقط خواندنی بررسی شد؛ هیچ deploy یا تغییر secret/storage انجام نشد.
+
+
+### جمع‌بندی مرحله SEC-01A — 2026-12-31
+
+- **نتیجه ممیزی و تست:** inventory و ACL هر ۱۳ تابع Production، بررسی بدنه و call-site، harness مثبت/منفی PostgreSQL، Deno contract/typecheck و build برنامه در CI با موفقیت انجام شد.
+- **شواهد:** PR #274 و CIهای موفق `52902875166`, `52902878244`, `52902878251`. تست SQL نهایی در commit `1af37d1c98206622b91f91e81386bf18a9ca7a91` است.
+- **مانع باقی‌مانده خارج از harness:** مسیر admin Edge Function زنده در Production به `public.user_role_memberships(role='admin')` وابسته است؛ Query تازه در 2026-12-31 تعداد کل membership و active admin membership را صفر نشان داد. بنابراین end-to-end مجاز با admin واقعی در این snapshot قابل اجرا نیست. منبع Edge Function و این مانع در SEC-02A/SEC-01C پیگیری می‌شود و نباید با تست mock یا ادعای runtime موفق جایگزین شود.
+- **وضعیت تحویل:** PR #274 باز، mergeable و ادغام‌نشده است؛ این ثبت به معنی ادغام یا انتشار در main نیست. ادغام بدون تأیید صریح انجام نمی‌شود. Supabase Production هیچ تغییر، Migration یا deploy نداشته است.
+- **ترتیب بعدی:** پس از تعیین تکلیف ادغام PR #274، ادامه به SEC-01B طبق ترتیب اصلی؛ طراحی و اجرای هر Migration/تغییر اجرایی نیازمند طرح فایل‌به‌فایل، اثرات جانبی و تأیید صریح جداگانه است.
+- لینک‌ها: [PR #274](https://github.com/behnamzarei20-arch/LOGIRAN/pull/274) · [CI نهایی](https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52902875166) · [کامیت تست](https://github.com/behnamzarei20-arch/LOGIRAN/commit/1af37d1c98206622b91f91e81386bf18a9ca7a91)
