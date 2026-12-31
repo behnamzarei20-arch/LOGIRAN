@@ -464,6 +464,15 @@ BEGIN
   SELECT submission.* INTO v_submission
   FROM public.shipper_identity_submissions AS submission
   WHERE submission.user_id = p_actor_user_id
+    AND submission.status = 'verified'
+  ORDER BY submission.reviewed_at DESC
+  LIMIT 1
+  FOR UPDATE;
+  IF FOUND THEN RETURN v_submission.id; END IF;
+
+  SELECT submission.* INTO v_submission
+  FROM public.shipper_identity_submissions AS submission
+  WHERE submission.user_id = p_actor_user_id
     AND submission.status IN ('draft','pending','needs_correction')
   ORDER BY submission.created_at DESC
   LIMIT 1
