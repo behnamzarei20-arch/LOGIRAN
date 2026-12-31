@@ -41,13 +41,13 @@ CREATE OR REPLACE FUNCTION private.set_cargo_ad_publication_window()
 RETURNS trigger
 LANGUAGE plpgsql
 SET search_path = ''
-AS $
+AS $cargo_ad_publication$
 BEGIN
   NEW.published_at := clock_timestamp();
   NEW.expires_at := NEW.published_at + interval '24 hours';
   RETURN NEW;
 END;
-$;
+$cargo_ad_publication$;
 REVOKE ALL ON FUNCTION private.set_cargo_ad_publication_window() FROM PUBLIC, anon, authenticated;
 CREATE TRIGGER cargo_ads_server_publication_window
   BEFORE INSERT ON public.cargo_ads
