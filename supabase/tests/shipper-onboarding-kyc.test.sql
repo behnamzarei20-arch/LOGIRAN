@@ -182,11 +182,11 @@ DELETE FROM public.shipper_identity_submissions
 WHERE id IN (SELECT id FROM public.shipper_identity_events WHERE event_type='draft_created');
 DELETE FROM public.shipper_role_requests
 WHERE id IN (SELECT id FROM public.shipper_role_request_events WHERE event_type='requested');
-DO $
+DO $audit$
 BEGIN
   IF (SELECT count(*) FROM public.shipper_identity_events WHERE submission_id IS NULL) <> 3
     OR (SELECT count(*) FROM public.shipper_role_request_events WHERE request_id IS NULL) <> 2 THEN
     RAISE EXCEPTION 'Onboarding deletion did not preserve append-only audit events';
   END IF;
 END;
-$;
+$audit$;
