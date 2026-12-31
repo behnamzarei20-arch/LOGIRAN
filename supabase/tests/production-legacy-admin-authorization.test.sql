@@ -3,16 +3,36 @@
 -- Function bodies below are snapshots read from Production on 2026-12-31.
 -- They are intentionally isolated from the current migration-chain test database.
 
+-- Shared Production trigger helper used by updated_at triggers on existing tables.
+CREATE OR REPLACE FUNCTION public.handle_updated_at()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path TO ''
+AS $function$
+BEGIN
+  NEW.updated_at = now();
+  RETURN NEW;
+END;
+$function$;
+
 CREATE TABLE public.profiles (
-  id uuid PRIMARY KEY,
-  status text NOT NULL
+  id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  status text NOT NULL,
+  full_name text NOT NULL DEFAULT '',
+  phone text,
+  avatar_url text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
 );
 
 CREATE TABLE public.user_role_memberships (
-  user_id uuid NOT NULL,
-  role text NOT NULL,
-  status text NOT NULL,
-  PRIMARY KEY (user_id, role)
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
+  role text NOT NULL CHECK (role IN ('driver','shipper','admin')),
+  status text NOT NULL CHECK (status IN ('active','suspended','revoked')),
+  granted_by uuid REFERENCES auth.users(id) ON DELETE RESTRICT,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, role)
 );
 
 CREATE TABLE public.driver_profiles (
@@ -67,7 +87,9 @@ CREATE TABLE public.shipments (
   completion_time timestamptz,
   pickup_confirmed boolean NOT NULL DEFAULT false,
   delivery_confirmed boolean NOT NULL DEFAULT false,
-  cancellation_reason text
+  cancellation_reason text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
 );
 
 CREATE TABLE public.cargo (
@@ -80,11 +102,13 @@ CREATE TABLE public.offers (
 );
 
 CREATE TABLE public.idempotency_records (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   actor_id uuid NOT NULL,
   operation_name text NOT NULL,
   idempotency_key uuid NOT NULL,
   payload_hash text NOT NULL,
   response jsonb,
+  created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (actor_id, operation_name, idempotency_key)
 );
 
@@ -429,6 +453,14 @@ BEGIN
   END IF;
 END;
 $$;
+
+-- Synthetic Auth principals mirror the foreign-key ownership in Production.
+INSERT INTO auth.users (id, raw_user_meta_data, raw_app_meta_data) VALUES
+ ('00000000-0000-0000-0000-000000000001','{}'::jsonb,'{}'::jsonb),
+ ('00000000-0000-0000-0000-000000000002','{}'::jsonb,'{}'::jsonb),
+ ('00000000-0000-0000-0000-000000000003','{}'::jsonb,'{}'::jsonb),
+ ('00000000-0000-0000-0000-000000000004','{}'::jsonb,'{}'::jsonb),
+ ('00000000-0000-0000-0000-000000000005','{}'::jsonb,'{}'::jsonb);
 
 -- Fixed actors: admin, suspended admin, shipper, driver, and unrelated user.
 INSERT INTO public.profiles(id,status) VALUES

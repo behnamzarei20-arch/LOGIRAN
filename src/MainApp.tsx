@@ -15,6 +15,8 @@ import { Button } from '@/components/ui/Button';
 import { RulesContent } from '@/components/RulesContent';
 import { Card, CardBody } from '@/components/ui/Card';
 import { useAuth } from '@/contexts/AuthContext';
+import CargoAdsDriverFeed from '@/components/CargoAdsDriverFeed';
+import { resolveCanonicalCityKey } from '@/lib/geoCatalog';
 import { iranLocations } from '@/data/iranLocations';
 import { iranDistanceLocations } from '@/data/iranDistanceLocations';
 import { readDemoVerificationStatus, writeDemoVerificationStatus, type IdentityVerificationStatus } from '@/features/verification/verificationStatus';
@@ -882,15 +884,7 @@ useEffect(() => { window.localStorage.setItem('bbberah_contact_history_v2', JSON
     const h = Math.sin(dLat/2)**2 + Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;
     return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1-h));
   };
-  const requestNearbyLocation = () => {
-    if (!navigator.geolocation) { setNearbyLocationStatus('denied'); return; }
-    setNearbyLocationStatus('locating');
-    navigator.geolocation.getCurrentPosition(
-      pos => { setNearbyUserLocation({lat:pos.coords.latitude,lon:pos.coords.longitude}); setNearbyLocationStatus('ready'); },
-      () => { setNearbyUserLocation(null); setNearbyLocationStatus('denied'); },
-      { enableHighAccuracy:true, timeout:10000, maximumAge:30000 }
-    );
-  };
+
   const nearbyLoadDistanceKm = (load:Load) => {
     const point = getLoadOriginCoordinates(load);
     return nearbyUserLocation && point ? distanceKm(nearbyUserLocation, point) : Number.POSITIVE_INFINITY;
@@ -994,9 +988,9 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
   </header>;
 
   const BottomNav = () => <nav dir="rtl" aria-label="منوی اصلی" className={`fixed bottom-0 inset-x-0 z-30 pb-[env(safe-area-inset-bottom)] ${effectiveDark ? 'bg-gray-950' : 'bg-white'}`}>
-    <div className="relative w-full max-w-none mx-auto grid grid-cols-5 h-[72px] px-2 items-center gap-1">
+    <div className="relative w-full max-w-none mx-auto grid grid-cols-3 h-[72px] px-3 items-center gap-2">
       {[
-        ['features','امکانات',Store],['calls','تماس‌ها',PhoneCall],['home','خانه',Home],['offers','پیشنهادها',MessageCircle],['profile','پروفایل',User]
+        ['search','آگهی‌ها',Search],['home','خانه',Home],['profile','پروفایل',User]
       ].map(([p,l,I])=>{
         const active = activeMainSection === p;
         return <button key={p as string} type="button" onClick={()=>go(p as Page)} aria-current={active?'page':undefined} className={`h-14 min-w-0 rounded-2xl flex flex-col items-center justify-center gap-1 transition-colors ${active ? 'bg-[#F5A623] text-white shadow-[0_0_0_5px_rgba(245,166,35,0.13)] font-black' : 'bg-transparent text-gray-500 font-bold hover:text-accent-500'}`}>
@@ -1128,21 +1122,6 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
   };
 
   const HomePage = () => {
-    const [frequentRoutesOpen, setFrequentRoutesOpen] = useState(false);
-    useEffect(() => {
-      if (!frequentRoutesOpen) return;
-      return registerBackHandler(() => { setFrequentRoutesOpen(false); return true; }, 150);
-    }, [frequentRoutesOpen]);
-    const frequentMenuRef = useRef<HTMLDivElement>(null);
-    const frequentRoutes = [{from:'تهران',to:'مشهد'},{from:'کرج',to:'اصفهان'},{from:'تبریز',to:'تهران'}];
-    useEffect(() => {
-      if (!frequentRoutesOpen) return;
-      const closeOnOutsidePress = (event: PointerEvent) => {
-        if (!frequentMenuRef.current?.contains(event.target as Node)) setFrequentRoutesOpen(false);
-      };
-      document.addEventListener('pointerdown', closeOnOutsidePress);
-      return () => document.removeEventListener('pointerdown', closeOnOutsidePress);
-    }, [frequentRoutesOpen]);
     const resolveUncertainContact = (item: typeof contactHistory[number], status:'agreed'|'declined') => {
       const load = loads.find(l=>l.id===item.loadId);
       if (!load) return;
@@ -1180,8 +1159,7 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
           '#search-results'
         );
       }
-      if (!refreshLoadCards()) return notify('به‌روزرسانی فهرست بارها انجام نشد. دوباره تلاش کنید.');
-      setSearchSubmitted(true);
+      setSearchSubmitted(false);
       window.scrollTo({top:0,behavior:'auto'});
     };
 
@@ -1194,15 +1172,6 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
       setActiveSearchField('destination');
       setLocationReturnPage('home');
       go('destination-select');
-    };
-    const chooseNearbyOrigin = () => {
-      setOriginProvince('');
-      setOriginCounty('');
-      setOrigin('__nearby__');
-      setOriginText('اطراف من');
-      requestNearbyLocation();
-      setSearchSubmitted(false);
-      setActiveSearchField('destination');
     };
     const chooseAllDestinations = () => {
       setDestinationProvince('');
@@ -1235,10 +1204,6 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
               </span>
               
             </button>
-            <button type="button" onClick={chooseNearbyOrigin} aria-pressed={origin === '__nearby__'} className={`home-location-quick-button flex min-h-11 shrink-0 flex-col items-center justify-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-black transition-colors ${origin === '__nearby__' ? 'border-amber-500 bg-amber-100 text-amber-900 shadow-inner' : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-amber-50'}`}>
-              <Navigation className={`h-4 w-4 ${origin === '__nearby__' ? 'text-amber-800' : 'text-amber-600'}`} aria-hidden="true"/>
-              اطراف من
-            </button>
           </div>
         </div>
         </div>
@@ -1268,18 +1233,7 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
         </button>
       </section>
 
-      <div ref={frequentMenuRef} className="mt-1 w-full shrink-0" dir="rtl">
-        <div className="grid min-h-[58px] grid-cols-3 gap-2">
-          {frequentRoutesOpen ? frequentRoutes.map(route=><button key={route.from+'-'+route.to} type="button" onClick={()=>{setFrequentRoute({from:route.from,to:route.to});setFrequentRoutesOpen(false);go('frequent-route');}} className="flex min-h-[58px] flex-row items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-2 py-2 text-[11px] font-black text-slate-800 shadow-sm active:bg-amber-50">
-            <span>{route.from}</span><span className="text-amber-600">&gt;</span><span>{route.to}</span>
-          </button>) : <div className="col-span-3 min-h-[58px]" aria-hidden="true"/>}
-        </div>
-        <div className="mt-2 flex justify-start">
-          <button type="button" onClick={()=>setFrequentRoutesOpen(value=>!value)} aria-expanded={frequentRoutesOpen} aria-label="مسیرهای پرتکرار" className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-amber-700 shadow-md transition-transform active:scale-95">
-            <Route className="h-5 w-5"/>
-          </button>
-        </div>
-      </div>
+
     </div>;
   };
 
@@ -1321,61 +1275,12 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
     );
   };
 
-  const SearchPage = () => {
-    const runSearch = () => {
-      const allDestinationsMode = destinationText === 'همه شهرها';
-      if (!originText || (!destinationText && !allDestinationsMode)) return notify('لطفاً مبدأ/مقصد را انتخاب کن.');
-      if (!origin) setOrigin(originText);
-      if (!destination && destinationText && !allDestinationsMode) setDestination(destinationText);
-      // Mark this search entry as results without creating a duplicate Home-like step.
-      // Back from results returns directly to the previous app page.
-      if (shouldUseBrowserHistory()) window.history.replaceState({ bbberahPage: 'search', bbberahGuard: true, bbberahSearchResults: true }, '', '#search-results');
-      if (!refreshLoadCards()) return notify('به‌روزرسانی فهرست بارها انجام نشد. دوباره تلاش کنید.');
-      setSearchSubmitted(true);
-    };
-    const clearAll = () => {
-      setOrigin(''); setOriginText(''); setOriginProvince(''); setOriginCounty('');
-      setDestination(''); setDestinationText(''); setDestinationProvince(''); setDestinationCounty('');
-      setSearchSubmitted(false);
-    };
-
-    if (searchSubmitted) {
-      if (origin === '__nearby__') {
-        const nearbyWithin100 = filtered.filter(l => nearbyLoadDistanceKm(l) <= 100);
-        const nearbyWithin200 = filtered.filter(l => nearbyLoadDistanceKm(l) > 100 && nearbyLoadDistanceKm(l) <= 200);
-        const nearbyWithin300 = filtered.filter(l => nearbyLoadDistanceKm(l) > 200 && nearbyLoadDistanceKm(l) <= 300);
-        const renderNearbyLoads = (items:Load[]) => items.map(l=><LoadCard key={l.id} load={l} showNewUserBadge={isFirstNewUserAnnouncement(l)} onOpen={()=>{setSelected(l);go('cargo-detail')}} onOffer={()=>requestOffer(l)}/>);
-        return nearbyWithin100.length || nearbyWithin200.length || nearbyWithin300.length ? (
-          <div className="space-y-4">
-            {nearbyWithin100.length > 0 && <section className="space-y-3">
-              <h3 className="text-base font-black text-slate-800">بارهای تا ۱۰۰ کیلومتری شما</h3>
-              {renderNearbyLoads(nearbyWithin100)}
-            </section>}
-            {(nearbyWithin200.length > 0 || nearbyWithin300.length > 0) && <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-bold text-amber-900">بارهای زیر بیش از ۱۰۰ کیلومتر از مبدا شما فاصله دارند</div>}
-            {nearbyWithin200.length > 0 && <section className="space-y-3">
-              <h3 className="text-base font-black text-slate-800">بارهای ۱۰۰ تا ۲۰۰ کیلومتری شما</h3>
-              {renderNearbyLoads(nearbyWithin200)}
-            </section>}
-            {nearbyWithin300.length > 0 && <section className="space-y-3">
-              <h3 className="text-base font-black text-slate-800">بارهای ۲۰۰ تا ۳۰۰ کیلومتری شما</h3>
-              {renderNearbyLoads(nearbyWithin300)}
-            </section>}
-          </div>
-        ) : (
-          <Card><CardBody><Empty title="بار مرتبط پیدا نشد" text="برای اطراف این مقصد هنوز باری ثبت نشده است." action={clearAll}/></CardBody></Card>
-        );
-      }
-      return filtered.length ? (
-        <div className="space-y-3">
-          {filtered.map(l=>{return <LoadCard key={l.id} load={l} showNewUserBadge={isFirstNewUserAnnouncement(l)} onOpen={()=>{setSelected(l);go('cargo-detail')}} onOffer={()=>requestOffer(l)}/>;})}
-        </div>
-      ) : (
-        <Card><CardBody><Empty title="بار مرتبط پیدا نشد" text="برای این مسیر هنوز باری ثبت نشده است." action={clearAll}/></CardBody></Card>
-      );
-    }
-
-    return <HomePage/>;
-  };
+  const SearchPage = () => (
+    <CargoAdsDriverFeed
+      initialOriginCityKey={resolveCanonicalCityKey(originText, originProvince, originCounty) || ''}
+      initialDestinationCityKey={resolveCanonicalCityKey(destinationText, destinationProvince, destinationCounty) || ''}
+    />
+  );
 
   const FrequentRoutePage = () => {
     const routeLoads = frequentRoute
@@ -1502,19 +1407,6 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
         replacePage(locationReturnPage);
       }
     };
-    const chooseNearby = () => {
-      if (!isOrigin) return;
-      setOriginProvince('');
-      setOriginCounty('');
-      setOrigin('__nearby__');
-      setOriginText('اطراف من');
-      requestNearbyLocation();
-      setSearchSubmitted(false);
-      setActiveSearchField('destination');
-      // Replace the selector entry instead of going back: popstate would clear the nearby origin.
-      replacePage(locationReturnPage);
-    };
-
     return <div className="space-y-4">
       <Card><CardBody className="p-4">
         <div className="flex items-center gap-3 mb-4">
@@ -1525,10 +1417,6 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
           <Search className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400"/>
           <input value={query} onChange={e=>{const value=e.target.value; setQuery(value); if(isNearby){ const q=normalizeSearch(value).replace(/^شهرستان/,''); if(q){ const exactProvince=iranLocations.find(p=>normalizeSearch(p.name)===q); if(exactProvince){ chooseProvince(String(exactProvince.id)); return; } const exactCity=allDestinationCities.find(x=>normalizeSearch(x.city)===q); if(exactCity){ chooseCity(exactCity.city, exactCity.countyId); return; } } }}} placeholder={isOrigin ? 'مثال تهران' : 'مثال یزد'} className="w-full rounded-lg border-2 border-gray-400 bg-white pr-11 pl-4 py-4 outline-none focus:border-primary-700"/>
         </div>
-        {isOrigin && <button type="button" onClick={chooseNearby} className="w-full mt-3 rounded-lg bg-primary-100 text-primary-900 border border-primary-200 p-4 flex items-center justify-center gap-2 font-black active:scale-[0.99]">
-          <Navigation className="w-5 h-5" />
-          اطراف من
-        </button>}
         {!isOrigin && <button type="button" onClick={openAllDestinationCities} className="w-full mt-3 rounded-lg bg-primary-100 text-primary-900 border border-primary-200 p-4 flex items-center justify-center gap-2 font-black active:scale-[0.99]">
           <Globe2 className="w-5 h-5" />
           همه شهرها
@@ -2506,7 +2394,7 @@ const ProfilePage = () => <div className="space-y-3">
       </div>
     </div>}
     <main key={page} style={{ viewTransitionName: 'app-page' }} className={`relative w-full min-w-0 max-w-full overflow-x-clip ${page === 'profile' ? 'mx-0 px-0 pt-1' : 'w-full max-w-none mx-auto px-4 pt-3'} ${page === 'home' ? 'pb-2 h-[calc(100dvh-8.5rem)] min-h-0 overflow-hidden flex flex-col' : page === 'profile' ? 'h-[calc(100dvh-9.5rem)] min-h-0 overflow-hidden flex flex-col px-0 pb-2' : 'pb-24'}`}>
-      <WindowPullToRefresh enabled={(page === 'search' && searchSubmitted) || page === 'nearby' || page === 'nearby-results' || page === 'frequent-route'} onRefresh={refreshLoadCards} onRefreshRejected={() => notify('به‌روزرسانی کارت‌های بار انجام نشد.')} shiftListOnPull={false} accentColor="#1677E8">
+      <WindowPullToRefresh enabled={page === 'nearby' || page === 'nearby-results' || page === 'frequent-route'} onRefresh={refreshLoadCards} onRefreshRejected={() => notify('به‌روزرسانی کارت‌های بار انجام نشد.')} shiftListOnPull={false} accentColor="#1677E8">
       <div>
         {pendingContactLoadId && page!=='contact-report' && <button type="button" onClick={()=>{const load=loads.find(l=>l.id===pendingContactLoadId); if(load){setSelected(load);go('contact-report');}}} className="w-full mb-4 rounded-lg border-2 border-amber-200 bg-amber-50 p-4 text-right text-amber-900 shadow-sm"><b className="block">⚠️ این بار هنوز تعیین تکلیف نشده است</b><span className="block text-xs font-bold mt-1">نتیجه تماس را ثبت کنید تا این یادآوری بسته شود.</span></button>}
         {page==='home' ? <HomePage/> : page==='search' ? <SearchPage/> : page==='profile' ? <AccountHome/> : page==='features' ? SimplePage() : page==='cargo-detail' ? <DetailPage/> : page==='publisher-loads' || page==='destination-loads' ? SimplePage() : page==='offer-detail' ? <OfferDetailPage/> : page==='verification-intro' ? <VerificationIntroPage/> : page==='verification' ? <VerificationPage/> : page==='vehicle-dashboard' ? SimplePage() : page==='vehicle-select' ? SimplePage() : page==='vehicle' ? SimplePage() : page==='vehicle-loader' ? SimplePage() : page==='trailer-select' ? SimplePage() : page==='jooft-usage' ? SimplePage() : page==='jooft-feature' ? SimplePage() : page==='tak-usage' ? SimplePage() : page==='tak-feature' ? SimplePage() : page==='komionet-usage' ? SimplePage() : page==='komionet-feature' ? SimplePage() : page==='van-usage' ? SimplePage() : page==='van-feature' ? SimplePage() : page==='flatbed-size' ? SimplePage() : page==='report' ? <ViolationReportPage/> : page==='origin-select' ? <LocationSelectPage mode="origin"/> : page==='destination-select' ? <LocationSelectPage mode="destination"/> : page==='nearby-destination-select' ? <LocationSelectPage mode="nearby-destination"/> : page==='nearby-results' ? <NearbyResultsPage/> : page==='destination-all' ? <AllDestinationCitiesPage/> : page==='frequent-route' ? <FrequentRoutePage/> : page==='contact-report' ? <ContactReportPage/> : SimplePage()}

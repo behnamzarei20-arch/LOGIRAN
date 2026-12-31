@@ -130,3 +130,118 @@ Deno.test("subscription purchase intent sends the explicitly selected account ro
   assert(rpcArgs.p_buyer_role === "shipper", "selected account role was not sent to the purchase RPC");
   assert(result.intentId === "00000000-0000-4000-8000-000000000010", "purchase intent response mismatch");
 });
+
+
+import { parseCargoAdsRequest } from "../_shared/cargo-ads-contract.ts";
+
+Deno.test("Cargo Ads create contract enforces canonical fields and load-kind units", () => {
+  const parsed = parseCargoAdsRequest({
+    action: "create_ad",
+    payload: {
+      origin_city_key: "ir-city-00-01-1101",
+      destination_city_key: "ir-city-00-01-2536",
+      goods_type: "مصالح ساختمانی",
+      load_kind: "partial",
+      quantity: 8500,
+      quantity_unit: "kg",
+      required_vehicle_type: "trailer",
+      price_amount: 75000000,
+      price_basis: "total",
+      route_distance_km: 340,
+      accept_offers: true,
+      description: "",
+    },
+  });
+  assert(parsed.action === "create_ad" && parsed.payload.quantity_unit === "kg", "Cargo Ads create contract mismatch");
+
+  assertThrows(() => parseCargoAdsRequest({
+    action: "create_ad",
+    payload: {
+      origin_city_key: "ir-city-00-01-1101",
+      destination_city_key: "ir-city-00-01-2536",
+      goods_type: "بار",
+      load_kind: "full",
+      quantity: 8,
+      quantity_unit: "kg",
+      required_vehicle_type: "trailer",
+      price_amount: 1,
+      price_basis: "total",
+      route_distance_km: 10,
+      accept_offers: false,
+    },
+  }), "CARGO_AD_UNIT_MISMATCH");
+
+  assertThrows(() => parseCargoAdsRequest({
+    action: "create_ad",
+    published_at: "2026-12-31T10:00:00Z",
+    payload: {},
+  }), "CARGO_AD_FIELDS_INVALID");
+
+  assertThrows(() => parseCargoAdsRequest({
+    action: "create_ad",
+    payload: {
+      origin_city_key: "ir-city-00-01-1101",
+      destination_city_key: "ir-city-00-01-1101",
+      goods_type: "بار",
+      load_kind: "partial",
+      quantity: 1,
+      quantity_unit: "kg",
+      required_vehicle_type: "trailer",
+      price_amount: 1,
+      price_basis: "total",
+      route_distance_km: 10,
+      accept_offers: false,
+    },
+  }), "CARGO_AD_ROUTE_INVALID");
+
+  assertThrows(() => parseCargoAdsRequest({
+    action: "create_ad",
+    payload: {
+      origin_city_key: "ir-city-00-01-1101",
+      destination_city_key: "ir-city-00-01-2536",
+      goods_type: "بار",
+      load_kind: "partial",
+      quantity: 0,
+      quantity_unit: "kg",
+      required_vehicle_type: "unknown",
+      price_amount: 1,
+      price_basis: "total",
+      route_distance_km: 10,
+      accept_offers: false,
+    },
+  }), "CARGO_AD_VEHICLE_TYPE_INVALID");
+});
+
+Deno.test("Cargo Ads cursor and offer contracts reject malformed or incomplete requests", () => {
+  const list = parseCargoAdsRequest({
+    action: "list_ads",
+    payload: {
+      limit: 50,
+      before_published_at: "2026-12-31T12:00:00.000Z",
+      before_id: "a3000000-0000-4000-8000-000000000001",
+    },
+  });
+  assert(list.action === "list_ads" && list.payload.limit === 50, "Cargo Ads list contract mismatch");
+
+  assertThrows(() => parseCargoAdsRequest({
+    action: "list_ads",
+    payload: { before_id: "a3000000-0000-4000-8000-000000000001" },
+  }), "CARGO_AD_CURSOR_INVALID");
+
+  assertThrows(() => parseCargoAdsRequest({
+    action: "submit_offer",
+    payload: {
+      cargo_ad_id: "a3000000-0000-4000-8000-000000000001",
+      vehicle_id: "not-a-uuid",
+      offered_price_toman: 10,
+    },
+  }), "CARGO_AD_VEHICLE_ID_INVALID");
+
+  assertThrows(() => parseCargoAdsRequest({
+    action: "record_view",
+    payload: {
+      cargo_ad_id: "a3000000-0000-4000-8000-000000000001",
+      viewed_at: "2026-12-31T12:00:00Z",
+    },
+  }), "CARGO_AD_FIELDS_INVALID");
+});

@@ -30,6 +30,126 @@ CREATE TABLE IF NOT EXISTS public.user_role_membership_events (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
+-- Production already has a legacy membership schema with an id column and
+-- event columns named action/membership_id/actor_id. Bridge it additively so the
+-- new membership API can coexist without dropping legacy history or keys.
+ALTER TABLE public.user_role_memberships
+  ADD COLUMN IF NOT EXISTS granted_at timestamptz NOT NULL DEFAULT now(),
+  ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
+
+ALTER TABLE public.user_role_membership_events
+  ADD COLUMN IF NOT EXISTS event_type text,
+  ADD COLUMN IF NOT EXISTS actor_user_id uuid,
+  ADD COLUMN IF NOT EXISTS source text,
+  ADD COLUMN IF NOT EXISTS reason_code text,
+  ADD COLUMN IF NOT EXISTS idempotency_key text,
+  ADD COLUMN IF NOT EXISTS occurred_at timestamptz;
+
+DO $membership_legacy_bridge$
+DECLARE
+  v_has_legacy_action boolean;
+BEGIN
+  SELECT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'user_role_membership_events'
+      AND column_name = 'action'
+  ) INTO v_has_legacy_action;
+
+  IF v_has_legacy_action THEN
+    IF EXISTS (
+      SELECT 1 FROM public.user_role_membership_events
+      WHERE action NOT IN ('requested','activated','suspended','revoked')
+    ) THEN
+      RAISE EXCEPTION 'Production membership event contains an unsupported legacy action; reconcile it before upgrading.';
+    END IF;
+
+    EXECUTE $sql$
+      UPDATE public.user_role_membership_events
+      SET event_type = COALESCE(event_type, action),
+          actor_user_id = COALESCE(actor_user_id, actor_id),
+          source = COALESCE(source, 'legacy_backfill'),
+          idempotency_key = COALESCE(idempotency_key, 'legacy-membership-event-v1:' || id::text),
+          occurred_at = COALESCE(occurred_at, created_at)
+      WHERE event_type IS NULL
+         OR actor_user_id IS NULL
+         OR source IS NULL
+         OR idempotency_key IS NULL
+         OR occurred_at IS NULL
+    $sql$;
+
+    IF EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND table_name = 'user_role_membership_events'
+        AND column_name = 'membership_id'
+    ) THEN
+      ALTER TABLE public.user_role_membership_events
+        ALTER COLUMN membership_id DROP NOT NULL;
+    END IF;
+    ALTER TABLE public.user_role_membership_events
+      ALTER COLUMN action DROP NOT NULL;
+  ELSE
+    UPDATE public.user_role_membership_events
+    SET source = COALESCE(source, 'system'),
+        idempotency_key = COALESCE(idempotency_key, 'membership-event-v1:' || id::text),
+        occurred_at = COALESCE(occurred_at, created_at)
+    WHERE source IS NULL OR idempotency_key IS NULL OR occurred_at IS NULL;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM public.user_role_membership_events
+    WHERE reason_code IS NOT NULL
+      AND length(reason_code) NOT BETWEEN 1 AND 80
+  ) THEN
+    RAISE EXCEPTION
+      'Production membership event contains an invalid reason_code; reconcile the historical value before upgrading.';
+  END IF;
+END;
+$membership_legacy_bridge$;
+
+-- Legacy event rows are backfilled from created_at above. Future events need
+-- the same server timestamp default when writers omit occurred_at.
+ALTER TABLE public.user_role_membership_events
+  ALTER COLUMN occurred_at SET DEFAULT now();
+
+ALTER TABLE public.user_role_membership_events
+  ALTER COLUMN event_type SET NOT NULL,
+  ALTER COLUMN source SET NOT NULL,
+  ALTER COLUMN idempotency_key SET NOT NULL,
+  ALTER COLUMN occurred_at SET NOT NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS user_role_membership_events_idempotency_key_uidx
+  ON public.user_role_membership_events (idempotency_key);
+
+DO $membership_legacy_constraints$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'user_role_membership_events'
+      AND column_name = 'action'
+  ) AND NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.user_role_membership_events'::regclass
+      AND conname = 'user_role_membership_events_event_type_compat_check'
+  ) THEN
+    ALTER TABLE public.user_role_membership_events
+      ADD CONSTRAINT user_role_membership_events_event_type_compat_check
+      CHECK (event_type IN ('requested','activated','suspended','revoked'));
+    ALTER TABLE public.user_role_membership_events
+      ADD CONSTRAINT user_role_membership_events_source_compat_check
+      CHECK (source IN ('legacy_backfill','admin_console','system'));
+    ALTER TABLE public.user_role_membership_events
+      ADD CONSTRAINT user_role_membership_events_idempotency_key_compat_check
+      CHECK (length(idempotency_key) BETWEEN 1 AND 180);
+    ALTER TABLE public.user_role_membership_events
+      ADD CONSTRAINT user_role_membership_events_reason_code_compat_check
+      CHECK (reason_code IS NULL OR length(reason_code) BETWEEN 1 AND 80);
+  END IF;
+END;
+$membership_legacy_constraints$;
+
 CREATE INDEX IF NOT EXISTS user_role_membership_events_user_time_idx
   ON public.user_role_membership_events (user_id, occurred_at DESC);
 
@@ -109,12 +229,13 @@ DECLARE
   v_pending_count bigint;
 BEGIN
   SELECT count(*) INTO v_legacy_admin_count
-  FROM public.profiles WHERE role = 'admin';
+  FROM public.user_role_memberships
+  WHERE role = 'admin' AND status = 'active';
   SELECT count(*) INTO v_pending_count
   FROM public.profiles
   WHERE role IN ('driver', 'shipper') AND status = 'pending';
 
-  RAISE NOTICE 'INF-01 preflight: % legacy admin profile(s) excluded from public memberships',
+  RAISE NOTICE 'INF-01 preflight: % active legacy public admin membership(s) preserved without private admin promotion',
     v_legacy_admin_count;
   RAISE NOTICE 'INF-01 preflight: % pending driver/shipper profile(s) left without membership',
     v_pending_count;

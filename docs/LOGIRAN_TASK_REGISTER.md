@@ -869,6 +869,68 @@
 - کامیت ادغام: https://github.com/behnamzarei20-arch/LOGIRAN/commit/ed318af7999385bca068f601b3a35293c9f4c5b5
 - CI: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52918802701 و https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52918802736
 
+## تصمیم معماری مصوب — مرحله آگهی‌گذاری Cargo Ads (2026-12-31)
+
+- مالک محصول تأیید کرد LOGIRAN در مرحله فعلی فقط سامانه انتشار آگهی و معرفی فرصت حمل است؛ فعالیت باربری، اجرای حمل، دریافت کرایه حمل، صدور بارنامه و مسئولیت عملیاتی حمل در دامنه MVP نیست. معماری باید امکان افزودن لایه باربری در آینده را بدون ادغام مفهومی آگهی و حمل حفظ کند.
+- مدل MVP مستقل از مدل legacy حمل تعریف می‌شود: `cargo_ads`، `cargo_ad_offers` و `cargo_ad_views`. انتشار آگهی، مشاهده یا ارسال پیشنهاد نباید به‌تنهایی رکورد `shipments` بسازد یا چرخه اجرای حمل را آغاز کند. جداول legacy `cargo`، `offers` و `shipments` تا پایان مهاجرت و cutover مستقل و بدون تغییر مخرب باقی می‌مانند.
+- قرارداد آگهی: نوع بار `partial` (روباری) یا `full` (دربستی)؛ روباری فقط با مقدار مثبت و واحد `kg`، دربستی فقط با مقدار مثبت و واحد `ton`. مبدأ و مقصد canonical و متفاوت، نوع کالا، نوع خودروی موردنیاز، قیمت و مبنای قیمت الزامی‌اند. توضیحات تنها فیلد اختیاری است. زمان بارگیری در قرارداد MVP وجود ندارد و اجباری نمی‌شود.
+- زمان انتشار فقط با ساعت دیتابیس تولید می‌شود؛ timestamp کلاینت پذیرفته نمی‌شود. انقضا به‌صورت server-side دقیقاً ۲۴ ساعت بعد از انتشار محاسبه می‌شود و فهرست عمومی فقط آگهی منتشرشده و منقضی‌نشده را برمی‌گرداند.
+- مسافت تقریبی جاده‌ای مرکز شهر تا مرکز شهر از بانک آفلاین مشترک فعلی در اپ صاحب کالا به‌دست می‌آید و در رکورد آگهی ذخیره می‌شود؛ راننده فقط همان مقدار ذخیره‌شده را می‌خواند. مقدار برای نوع خودرو تغییر نمی‌کند. مسافت باید عدد محدود، معتبر و غیرمنفی باشد؛ مسیر ناموجود مانع انتشار است.
+- اجازه دریافت پیشنهاد در سرور ذخیره و enforce می‌شود. پیشنهاد فقط از راننده دارای عضویت فعال و خودروی متعلق به همان راننده با وضعیت active پذیرفته می‌شود؛ شناسه و مشخصات خودرو به‌صورت snapshot در پیشنهاد حفظ می‌شود. برای هر راننده و آگهی فقط یک پیشنهاد فعال/ثبت‌شده مجاز است مگر سیاست بعدی صریحاً تغییر کند.
+- بازدید فقط هنگام نمایش کارت اصلی آگهی برای راننده ثبت می‌شود، نه با بازکردن جزئیات. کلید یکتا (ad, driver) شمارش را idempotent می‌کند؛ صاحب کالا فقط شمارش بازدیدکنندگان یکتا را می‌بیند. API ثبت بازدید باید در برابر درخواست تکراری و race condition مقاوم باشد.
+- کارت راننده فقط زمان انتشار، مسیر، نوع کالا و قیمت/مبنای قیمت را نمایش می‌دهد؛ وزن و توضیحات در کارت اصلی نمایش داده نمی‌شوند. نتایج فقط با جستجو یا Refresh صریح تازه می‌شوند؛ focus، visibility، ورود آگهی جدید یا background sync نباید لیست را خودکار جایگزین کند.
+- داده Demo از داده واقعی جدا می‌ماند و پاک‌سازی Demo نباید هیچ داده واقعی را حذف کند. RLS، مالکیت، active role membership، محدودیت اندازه درخواست، rate limiting، pagination، idempotency و ایندکس‌های query مسیر باید در طراحی و آزمون پوشش داده شوند.
+- معیار خروج: تست Migration fresh-install و upgrade، قیود نوع/واحد، زمان سرور و انقضا، مالکیت، مجوزهای نقش، پیشنهاد بدون خودرو/خودروی غیرفعال/خودروی متعلق به دیگری، snapshot خودرو، اجازه/عدم اجازه پیشنهاد، یکتایی بازدید در race، pagination و عدم refresh خودکار؛ Deno contract/typecheck، TypeScript، lint و build.
+- شاخه کاری مستقل `work/cargo-ads-mvp` از `main` ایجاد شد. این ثبت، تأیید دامنه است نه ادعای پیاده‌سازی یا انتشار. در این نوبت هنوز کد اجرایی یا Migration نوشته نشده است؛ محیط اجرای در دسترس Supabase CLI ندارد و workflow موقت شاخه نیز از GitHub اجرا نشد، بنابراین نام Migration حدس زده نمی‌شود و هیچ Migration/تغییر Supabase Production انجام نشده است.
+- PRهای #276 و #277 همچنان باز، Draft و ادغام‌نشده‌اند؛ این بسته نباید آن‌ها را merge یا به چرخه Shipment وابسته کند.
+
+### پیگیری گام اجرایی بعدی Cargo Ads — 2026-12-31
+
+- برای تولید نام رسمی Migration، workflow موقت شاخه‌ای با Supabase CLI نسخه `3.8.0` ساخته شد؛ commit آن `5d2155db550b33a904cbc076b4f893ca1179a0cf` است. GitHub Actions برای آن commit هیچ workflow run برنگرداند؛ بنابراین تولید فایل Migration با CLI اثبات نشد.
+- محیط اجرای در دسترس نیز `supabase`، `docker` و `psql` نصب‌شده ندارد. برای رعایت قاعده نام‌گذاری، timestamp یا نام Migration دستی ساخته نمی‌شود.
+- workflow موقت حذف شد؛ commit پاک‌سازی `9fa7faa7de7242a626949ed941d261e1768b7d6e`. هیچ bootstrap workflow موقتی نباید در بسته نهایی باقی بماند.
+- **وضعیت گام:** کد اجرایی Cargo Ads هنوز شروع نشده است؛ مانع مشخص مسیر اجرای Supabase CLI و تولید Migration رسمی است. راه جایگزین امن، اجرای workflow از طریق قابلیت Actions با مجوز لازم یا فراهم شدن CLI در محیط توسعه است. این مانع مجوز تغییر Supabase Production ایجاد نمی‌کند.
+- PRهای #276 و #277 باز، Draft و ادغام‌نشده‌اند؛ تغییری در آن‌ها انجام نشد. Supabase Production بدون تغییر مانده است.
+
+
+### اجرای موفق bootstrap و ثبت نام رسمی Migration آگهی‌ها — 2026-12-31
+
+- اجرای GitHub Actions با شناسه `52990876842` و نتیجه `success` بررسی شد؛ Job با Supabase CLI نسخه pin‌شده `3.8.0` اجرا شد.
+- لاگ مرحله CLI صریحاً ثبت می‌کند: `Created new migration at supabase/migrations/20261231153522_create_cargo_ads.sql`.
+- CLI فایل را با commit `f1be7500e863aead285b9fcf82511a1616b28196` روی شاخه `work/cargo-ads-mvp` قرار داده است. این فایل در حال حاضر placeholder خالی است و هنوز SQL اجرایی در آن نوشته نشده؛ بنابراین این موفقیت فقط نام‌گذاری رسمی را تأیید می‌کند، نه پیاده‌سازی یا تست Migration.
+- سه فایل خالی تکراری حاصل از تلاش‌های قبلی پاک شدند؛ فقط فایل رسمی `20261231153522_create_cargo_ads.sql` باقی مانده است.
+- Workflow موقت bootstrap پس از تولید موفق فایل حذف شد؛ هیچ workflow موقت در بسته نهایی باقی نمانده است.
+- هشدار Node.js 20 مربوط به نسخه action در مرحله cleanup بود؛ Job موفق شد و این هشدار مانع اجرا نشد.
+- هیچ اتصال، Migration، SQL write/DDL، deploy، secret/config update یا تغییر داده‌ای در Supabase Production انجام نشده است.
+- گام بعد: پیاده‌سازی مستقل schema و عملیات server-side آگهی‌ها، قرارداد Edge Function، تست‌های PostgreSQL/Deno و اتصال دو اپ به API واقعی؛ بدون ایجاد Shipment و بدون تغییر جریان legacy cargo/offers/shipments.
+- اجرای CLI: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52990876842
+- commit نام Migration: https://github.com/behnamzarei20-arch/LOGIRAN/commit/f1be7500e863aead285b9fcf82511a1616b28196
+- cleanup workflow و فایل‌های خالی تکراری: `47d8107f7f9d62d594aeef91573eb196538b3f34`, `f957822ed194671c2f799b9604fb28d674ab38f7`, `2959a6fc2fc08437f62c45cfa1e4534ba5c27d46`, `b804c54f6e67191da2e4ee16c1ab7a54f1722c15`.
+
+
+### پیاده‌سازی مرحله‌ای Cargo Ads MVP — وضعیت 2026-12-31
+
+- PR کاری: https://github.com/behnamzarei20-arch/LOGIRAN/pull/278 — Draft، باز و ادغام‌نشده؛ شاخه `work/cargo-ads-mvp`.
+- Migration رسمی ایجادشده با Supabase CLI: `20261231153522_create_cargo_ads.sql`.
+- مدل مستقل آگهی شامل `public.cargo_ads`، `public.cargo_ad_offers` و `public.cargo_ad_views` است. هیچ INSERT/UPDATE/DELETE روی مدل legacy `cargo`، `offers` یا `shipments` در جریان آگهی انجام نمی‌شود؛ انتشار، بازدید و پیشنهاد آگهی Shipment نمی‌سازند.
+- انتشار: زمان `published_at` و انقضای `expires_at` در trigger دیتابیس تعیین می‌شوند؛ انقضا دقیقاً ۲۴ ساعت بعد است. مبدأ/مقصد city key canonical و متفاوت، نوع کالا، نوع بار، مقدار و واحد، خودرو، قیمت و مبنای قیمت، مسافت و اجازه دریافت پیشنهاد سمت سرور اعتبارسنجی می‌شوند. توضیحات تنها فیلد اختیاری متنی است. `partial=kg` و `full=ton`.
+- مسافت در اپ صاحب کالا با helper مشترک `getRoadDistanceKm` از ماتریس آفلاین شهر-به-شهر محاسبه و همان مقدار در آگهی ذخیره می‌شود؛ راننده آن را دوباره محاسبه نمی‌کند. مقدار فعلی از کلاینت می‌آید، در سرور از نظر نوع/محدوده کنترل می‌شود و صرفاً داده تقریبی اطلاع‌رسانی است؛ مبنای مالی/قراردادی نیست.
+- API جدید `supabase/functions/cargo-ads/index.ts` با `verify_jwt=true` و قرارداد مستقل `_shared/cargo-ads-contract.ts` ساخته شد. actor از JWT معتبر استخراج می‌شود؛ RPCها فقط برای `service_role` قابل اجرا هستند؛ جدول‌ها RLS دارند و هیچ دسترسی مستقیم anon/authenticated به جدول‌های جدید داده نشده است.
+- کنترل‌ها: نقش فعال و پروفایل فعال؛ برای انتشار، وضعیت احراز هویت صاحب کالا باید `verified` باشد؛ برای پیشنهاد، راننده فعال، آگهی فعال با `accept_offers=true`، خودرو فعال متعلق به همان راننده و نوع خودروی منطبق الزامی است. Snapshot خودرو در زمان پیشنهاد ذخیره می‌شود. یکتایی هر راننده/آگهی و هر بازدید راننده/آگهی در دیتابیس enforce می‌شود.
+- Idempotency برای انتشار و پیشنهاد، قفل ردیف کلید idempotency، pagination، indexهای feed/owner/offers/views و rate limit اتمیک per-account (۱۰ انتشار، ۲۰ پیشنهاد، ۶۰ خواندن فهرست/پیشنهادها، ۱۸۰ ثبت بازدید در دقیقه) اضافه شده‌اند.
+- UI صاحب کالا در `src/pages/owner/CargoAdsOwnerApp.tsx` با `AuthProvider` و نقش فعال shipper متصل است؛ اپ راننده `CargoAdsDriverFeed` را برای جستجوی صریح، refresh صریح، pagination، کارت محدود به زمان/مسیر/نوع کالا/قیمت و ثبت بازدید با IntersectionObserver استفاده می‌کند. وزن و توضیحات در کارت اصلی نمایش داده نمی‌شوند. منوهای راننده به آگهی‌ها/خانه/پروفایل محدود شده‌اند و جریان GPS/اطراف من حذف شده است.
+- تست دیتابیس `supabase/tests/cargo-ads-mvp.test.sql` به `scripts/test-supabase-migrations.sh` اضافه شد؛ تست‌های قرارداد Deno نیز در `supabase/functions/tests/contracts.test.ts` هستند.
+- CI روی commit `c5fb451fdd2691132384384130a946675bcea8b3` موفق شد: PostgreSQL migration chain و Cargo Ads tests، Deno contract/typecheck، TypeScript/ESLint/build و Driver PWA build. لاگ DB صریحاً `Cargo Ads MVP tests passed` را ثبت کرده است. Run: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52996562714 ؛ quality: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52996562787 ؛ PWA: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52996562717 ؛ isolated admin preview: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52996562756.
+- پس از حذف کامل entrypointهای geolocation و اصلاح volatility توابع rate-limited، CI نهایی روی head `37abeda5abaf58da59ee319172327fa42bcdfe5a` با موفقیت کامل شد:
+  - PostgreSQL migration chain و Cargo Ads DB tests + Edge contract/typecheck: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52997135474
+  - TypeScript/ESLint/production build: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52997135486
+  - Driver PWA build و route isolation: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52997135511
+  - Isolated admin preview source build: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52997135483
+  همه چهار workflow و jobهایشان `success` هستند؛ لاگ DB نیز `Cargo Ads MVP tests passed` را ثبت کرده است.
+- **موانع پیش از عرضه واقعی:** (۱) schema فعلی `identity_verification_submissions` فقط مسیر یک تصویر مدرک و یک تصویر چهره را ذخیره می‌کند؛ الزام ثبت پشت‌ورو کارت ملی و ویدیوی زنده چهره همراه کارت هنوز پیاده نشده است. Guard فعلی فقط `status='verified'` را می‌سنجد و به‌هیچ‌وجه اثبات‌کننده تکمیل الزام کامل KYC نیست. (۲) ثبت‌نام معمولی حساب را با نقش راننده می‌سازد؛ مسیر self-service امن برای درخواست/تأیید عضویت shipper و ابزار تأیید آن در همان پنل واحد ادمین هنوز وجود ندارد. بنابراین دسترسی owner فعلاً به عضویت فعال shipper که از مسیر مجاز مدیریت provision شده باشد وابسته است. این دو مورد باید قبل از عرضه عمومی صاحب‌کالا تکمیل شوند.
+- Migration جدید به `private.geo_places` و `private.has_active_user_role` از lineage فعلی main وابسته است. ممیزی read-only قبلی Production نشان داد Migration history و schema آن با main هم‌تراز نیست؛ این Migration به Production قابل اعمال نیست تا وقتی مسیر upgrade سازگار و تست‌شده جداگانه طراحی و تأیید شود.
+- هیچ SQL write/DDL، Migration، deploy، secret/config/data mutation در Supabase Production انجام نشده است. PR همچنان Draft و unmerged است؛ merge/deploy مجاز نشده.
+
 ## اتصال‌ها و سرویس‌های موردنیاز آینده
 
 > این بخش برای ثبت وابستگی‌های بیرونی و اتصال‌هایی است که در مراحل بعدی محصول لازم می‌شوند. ثبت هر مورد به معنی انتخاب قطعی تأمین‌کننده، خرید سرویس، دریافت مجوز، فعال‌سازی یا اجازه تغییر Production نیست. اصل فعلی این است که ساخت هسته محصول متوقف نماند و نقاط اتصال لازم تا حد امکان با معماری امن و قابل توسعه پیش‌بینی شوند. هر اتصال اجرایی باید پیش از شروع، دامنه، فایل‌ها/زیرساخت‌های درگیر، هزینه، قرارداد، حریم خصوصی، روش آزمون و اثرات جانبی مشخص و تأیید شود.
@@ -895,3 +957,18 @@
 - **تفکیک محیط‌ها:** آزمون در sandbox یا محیط غیر Production انجام شود. هیچ Migration، تغییر Secret، تنظیم، تراکنش یا داده‌ای در Supabase Production بدون درخواست صریح کاربر انجام نشود.
 - **معیار بستن هر مورد:** مستندات API و قرارداد، هزینه و مجوز، طرح امنیت و حریم خصوصی، آزمون‌های موفق/ناموفق و بازیابی، پایش، روش پشتیبان/تعویض و تأیید مستقل آماده باشد؛ صرف برقراری یک درخواست موفق کافی نیست.
 
+### ممیزی سازگاری Production و آزمون ارتقای Cargo Ads — 2026-12-31
+- ممیزی read-only تأیید کرد Production در PostgreSQL 17.12 است و migration history مشاهده‌شده تا `20261217075502` ادامه دارد؛ سه migration پایهٔ عضویت/فوندیشن جدیدتر در Production اعمال نشده‌اند. بنابراین اصلاحات سازگاری در این شاخه پیش از اولین اعمال Production انجام می‌شوند و هیچ Migration ثبت‌شده در Production بازنویسی یا اجرا نشده است.
+- `20261226100000_create_private_analytics_foundation.sql` اکنون ستون nullable `profiles.role` را برای schema قدیمی اضافه می‌کند و ایجاد unique index روی `shipments.cargo_id` را فقط وقتی لازم است انجام می‌دهد؛ ساختار Production که از قبل معادل یکتا دارد دوباره‌کاری نمی‌شود.
+- `20261230100000_create_user_role_memberships.sql` جدول‌های عضویت و رویداد legacy را به‌شکل افزایشی bridge می‌کند، ستون‌های قدیمی و تاریخچه را نگه می‌دارد، backfill را اعتبارسنجی می‌کند و دادهٔ نامعتبر را به‌جای حذف/تغییر رد می‌کند. `20261230101000_provision_and_authorize_role_memberships.sql` وجود trigger ثبت‌نام `auth.users` را با کنترل ابهام بررسی و در صورت نبود، دقیقاً یک trigger معتبر ایجاد می‌کند.
+- Fixtureهای snapshot با شواهد واقعی Production تکمیل شدند؛ از جمله تابع `public.handle_updated_at()` که فقط در تست قبلاً جا افتاده بود. تست، ساختار legacy و نبود `profiles.role`/trigger پیش از Migration را کنترل می‌کند.
+- تست PG17 از baseline شبیه‌سازی‌شدهٔ Production به Migrationهای Cargo Ads ارتقا می‌دهد، عضویت ادمین قدیمی را بدون promotion به اختیار خصوصی حفظ می‌کند، نقش‌سازی signup را بررسی می‌کند و تعداد Shipmentها را با snapshot پیش از Migration مقایسه می‌کند. تست عملکردی Cargo Ads همچنان در مسیر fresh-install اجرا می‌شود؛ روی snapshot legacy اجرا نمی‌شود چون schema قدیمی Production عمداً با schema fresh-install متفاوت است.
+- CI run `53023181601` نشان داد Migrationهای Cargo Ads روی baseline اجرا شدند و `production-cargo-ads-upgrade.test.sql` موفق شد؛ مرحلهٔ بعدیِ اجرای تست fresh-install روی snapshot به ستون legacy `review_method` وابسته بود و از آنجا حذف شد، چون تست fresh-install در job مستقل PostgreSQL اجرا می‌شود. اجرای اصلاح‌شده در حال بررسی است.
+- هیچ Merge یا Supabase Production mutation انجام نشده است. PR #278 باز و Draft است؛ merge فقط پس از CI نهایی و تأیید مستقل انجام می‌شود.
+
+
+### تکمیل دور دوم CI و اصلاح timestamp رویدادهای عضویت — 2026-12-31
+- اجرای آزمون KYC روی snapshot Production نشان داد ستون legacy-bridge شدهٔ `user_role_membership_events.occurred_at` بعد از backfill مقدار پیش‌فرض ندارد؛ ثبت رویداد جدید هنگام تأیید نقش با مقدار NULL شکست می‌خورد. Migration `20261230100000` اکنون پس از backfill تاریخی، `DEFAULT now()` را تنظیم می‌کند تا timestampهای قبلی از `created_at` حفظ شوند و رویدادهای آینده زمان سروری داشته باشند. تست Production نیز وجود این default را صریحاً کنترل می‌کند.
+- PR #278: run `53023737148` آزمون baseline ارتقای Cargo Ads، زنجیره PostgreSQL و Edge contract موفق؛ runهای `53023737249` (Admin Preview)، `53023737261` (Admin quality) و `53023737127` (Driver PWA) نیز موفق‌اند. هر چهار workflow مربوط به head این دور موفق گزارش شدند.
+- PR #279: run `53023749919` آزمون ترکیبی baseline Production → Cargo Ads → KYC، PostgreSQL fresh-install، Edge contract و Frontend validation را موفق اجرا کرد؛ E2E همان run در آن لحظه هنوز در حال اجرا بود. run `53023773127` نیز با assertion صریح default مربوط به `occurred_at`، baseline ترکیبی، PostgreSQL fresh-install، Edge و Frontend را موفق گذراند؛ E2E در حال اجرا بود. run نهایی head جدید `e72167543d12f467263ca5ac73a067680a2f8ea7` برای تأیید نهایی همه jobها در حال اجراست.
+- هیچ Migration یا تغییر دیگری در Supabase Production انجام نشده است. همه آزمون‌های snapshot روی PostgreSQL موقت و fixture پاک‌سازی‌شونده اجرا می‌شوند؛ این آزمون شبیه‌سازی‌شده جایگزین پذیرش مستقل در یک پروژه Supabase غیر Production نیست.
