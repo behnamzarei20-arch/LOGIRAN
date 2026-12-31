@@ -883,3 +883,11 @@
 - معیار خروج: تست Migration fresh-install و upgrade، قیود نوع/واحد، زمان سرور و انقضا، مالکیت، مجوزهای نقش، پیشنهاد بدون خودرو/خودروی غیرفعال/خودروی متعلق به دیگری، snapshot خودرو، اجازه/عدم اجازه پیشنهاد، یکتایی بازدید در race، pagination و عدم refresh خودکار؛ Deno contract/typecheck، TypeScript، lint و build.
 - شاخه کاری مستقل `work/cargo-ads-mvp` از `main` ایجاد شد. این ثبت، تأیید دامنه است نه ادعای پیاده‌سازی یا انتشار. در این نوبت هنوز کد اجرایی یا Migration نوشته نشده است؛ محیط اجرای در دسترس Supabase CLI ندارد و workflow موقت شاخه نیز از GitHub اجرا نشد، بنابراین نام Migration حدس زده نمی‌شود و هیچ Migration/تغییر Supabase Production انجام نشده است.
 - PRهای #276 و #277 همچنان باز، Draft و ادغام‌نشده‌اند؛ این بسته نباید آن‌ها را merge یا به چرخه Shipment وابسته کند.
+
+### پیگیری گام اجرایی بعدی Cargo Ads — 2026-12-31
+
+- برای تولید نام رسمی Migration، workflow موقت شاخه‌ای با Supabase CLI نسخه `3.8.0` ساخته شد؛ commit آن `5d2155db550b33a904cbc076b4f893ca1179a0cf` است. GitHub Actions برای آن commit هیچ workflow run برنگرداند؛ بنابراین تولید فایل Migration با CLI اثبات نشد.
+- محیط اجرای در دسترس نیز `supabase`، `docker` و `psql` نصب‌شده ندارد. برای رعایت قاعده نام‌گذاری، timestamp یا نام Migration دستی ساخته نمی‌شود.
+- workflow موقت حذف شد؛ commit پاک‌سازی `9fa7faa7de7242a626949ed941d261e1768b7d6e`. هیچ bootstrap workflow موقتی نباید در بسته نهایی باقی بماند.
+- **وضعیت گام:** کد اجرایی Cargo Ads هنوز شروع نشده است؛ مانع مشخص مسیر اجرای Supabase CLI و تولید Migration رسمی است. راه جایگزین امن، اجرای workflow از طریق قابلیت Actions با مجوز لازم یا فراهم شدن CLI در محیط توسعه است. این مانع مجوز تغییر Supabase Production ایجاد نمی‌کند.
+- PRهای #276 و #277 باز، Draft و ادغام‌نشده‌اند؛ تغییری در آن‌ها انجام نشد. Supabase Production بدون تغییر مانده است.
