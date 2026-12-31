@@ -303,10 +303,18 @@ GRANT EXECUTE ON FUNCTION public.execute_shipment_transition(uuid,uuid,text,text
 -- The legacy SECURITY DEFINER helpers accepted arbitrary recipients/actors and bypassed
 -- the table grants below. They have no remaining application call-sites and are replaced
 -- by execute_shipment_transition, so remove every execution grant.
-REVOKE ALL ON FUNCTION public.create_notification(uuid,text,text,text,uuid)
-  FROM PUBLIC, anon, authenticated, service_role;
-REVOKE ALL ON FUNCTION public.create_shipment_event(uuid,text,text,text,text,uuid)
-  FROM PUBLIC, anon, authenticated, service_role;
+-- These legacy helper RPCs exist in the main migration lineage but are absent
+-- from the current Production snapshot. Revoke only when the exact signature exists.
+DO $
+BEGIN
+  IF to_regprocedure('public.create_notification(uuid,text,text,text,uuid)') IS NOT NULL THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.create_notification(uuid,text,text,text,uuid) FROM PUBLIC, anon, authenticated, service_role';
+  END IF;
+  IF to_regprocedure('public.create_shipment_event(uuid,text,text,text,text,uuid)') IS NOT NULL THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.create_shipment_event(uuid,text,text,text,text,uuid) FROM PUBLIC, anon, authenticated, service_role';
+  END IF;
+END;
+$;
 
 -- The client may read shipment state and history, but all lifecycle writes must use
 -- the authenticated Edge Function + service-role RPC transaction above.
