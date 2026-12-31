@@ -109,6 +109,11 @@ BEGIN
 END;
 $membership_legacy_bridge$;
 
+-- Legacy event rows are backfilled from created_at above. Future events need
+-- the same server timestamp default when writers omit occurred_at.
+ALTER TABLE public.user_role_membership_events
+  ALTER COLUMN occurred_at SET DEFAULT now();
+
 ALTER TABLE public.user_role_membership_events
   ALTER COLUMN event_type SET NOT NULL,
   ALTER COLUMN source SET NOT NULL,
