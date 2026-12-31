@@ -729,3 +729,21 @@
 **محدودیت تست و نتیجه:** ACL، بدنه، مالکیت و call-siteهای قابل مشاهده اکنون با منبع Production واقعی بررسی شده‌اند؛ اما هیچ تابع تغییردهنده‌ای در Production برای آزمون فراخوانی نشد. ابزار GitHub در دسترس این اتصال، dispatch کردن workflow را ارائه نمی‌کند و تست PostgreSQL موقت در این نوبت اجرا نشد. بنابراین SEC-01A هنوز بسته نیست؛ باقی‌مانده دقیق آن اجرای تست مثبت/منفی روی PostgreSQL موقت، پوشش نقش/مالکیت/عدم‌دسترسی و build/runtime مسیرهای مصرف‌کننده است. اجرای هر تغییر کد/Migration نیازمند طرح فایل‌به‌فایل و تأیید صریح جداگانه است.
 
 **تصحیح سابقه دسترسی:** یادداشت‌های قدیمی که خواندن DB را ناممکن ثبت کرده‌اند، وضعیت زمان ثبت قبلی بوده‌اند؛ در این نوبت query خواندنی Production برقرار بود و بدنه توابع، grants، triggers و ساختار جدول audit بازیابی شد. این تصحیح به معنی اجرای تست نوشتنی یا تغییر Production نیست.
+
+
+### اجرای نخستین رگرسیون توابع قدیمی مجوز ادمین در محیط جداگانه — 2026-12-31
+
+- برای جلوگیری از درخواست اجرای دستی از کاربر، یک PR مستقل ساخته شد تا GitHub Actions تست را خودکار اجرا کند: PR #274.
+- فایل `supabase/tests/production-legacy-admin-authorization.test.sql` بدنه‌های مشاهده‌شده Production در تاریخ 2026-12-31 برای سه تابع `review_identity_verification`، `review_vehicle` و `transition_shipment` را در یک schema حداقلی و جداگانه بازآزمایی می‌کند؛ این تست snapshot رگرسیون است و ادعای اجرای کل schema یا تمام ۱۳ تابع Production را ندارد.
+- سناریوهای آزموده‌شده: ACL عدم اجرای anon و اجرای authenticated؛ رد کاربر عادی برای بررسی مدرک/خودرو؛ رد ادمین با profile تعلیق‌شده؛ موفقیت ادمین فعال در بررسی هویت و خودرو؛ رد لغو حمل پس از pickup توسط صاحب کالا و راننده؛ رد کاربر غیرمرتبط؛ موفقیت لغو توسط ادمین؛ صحت تغییر shipment/cargo، رویداد، اعلان و idempotency؛ رد فراخوانی بدون احراز هویت.
+- `scripts/test-production-legacy-admin-authorization.sh` دیتابیس مستقل `logiran_legacy_admin_auth` را فقط با متغیر محافظ `LOGIRAN_TEST_DISPOSABLE_DB=1` می‌سازد و پس از تست حذف می‌کند. این دیتابیس از DB تست Migration جداست.
+- workflow موجود `.github/workflows/supabase-migration-check.yml` این تست را در همان job PostgreSQL 15 اجرا می‌کند؛ هیچ Secret یا اتصال Production به workflow اضافه نشده است.
+- شواهد اجرای CI برای head اولیه PR: run `52901336986` با نتیجه success؛ هر دو job موفق:
+  - `postgres-migration-test`: اعتبارسنجی catalogue، اجرای همه Migrationها روی DB موقت، تست upgrade عضویت، و تست جدید legacy admin authorization همگی موفق.
+  - `edge-function-contract-tests`: Deno type-check و تست‌های قراردادی موفق.
+  - run `52901336984`، Admin preview quality checks نیز success شد.
+- لاگ job PostgreSQL پیام نهایی `Production legacy admin authorization regression tests passed.` را ثبت کرد.
+- PR #274 هنوز باز و ادغام‌نشده است؛ هیچ Migration، کد اجرایی، Edge Function، تنظیم یا داده‌ای در Supabase Production تغییر نکرده است.
+- **وضعیت SEC-01A: همچنان ناقص.** این گام فقط سه مسیر حساس ادمین/حمل را پوشش می‌دهد و تست‌های رگرسیون ۱۰ تابع دیگر، تطبیق کامل ACL/مالکیت و پوشش call-siteهای باقی‌مانده هنوز انجام نشده‌اند. همچنین تست حاضر روی snapshot بدنه توابع و schema حداقلی است، نه روی دیتابیس Production.
+- PR: https://github.com/behnamzarei20-arch/LOGIRAN/pull/274
+- Commitهای تست: `afa051bcc0ff22e73a9ffae5dd29511e36ef95bc`, `def942233afe12aca9d0688094a7874f45de6374`, `43a683f7267aa8f99882c1c3b4b0b2c4238d44f5`, `d12a547ba1ecfd9dac0dc62615d43335ea7e04c5`.
