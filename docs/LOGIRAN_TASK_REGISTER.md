@@ -928,3 +928,38 @@
 - این hardening و همه تست‌ها فقط در شاخه توسعه و PostgreSQL موقت CI اجرا شده‌اند؛ Supabase Production همچنان بدون تغییر است.
 
 - نتیجه نهایی run `52928577190` نیز **success** شد: Deno admin analytics typecheck، TypeScript typecheck، catalogue validation، ESLint، production build با demo disabled و scan نبود demo credentials همگی موفق شدند. بنابراین هر دو workflow روی کد head فوق موفق‌اند.
+
+
+## ممیزی سازگاری SEC-01C با Supabase Production — فقط خواندنی — 2026-12-31
+
+**دامنه و ایمنی:** پروژه Supabase با نام LOGIRAN و ref `xbqqbybxipmbfifluixy` فقط با `list_projects`، `list_migrations`، `list_edge_functions` و SELECT از کاتالوگ‌های PostgreSQL بررسی شد. هیچ INSERT/UPDATE/DELETE، DDL، Migration، deploy، secret یا تنظیمی اجرا نشد.
+
+### نتیجه قطعی: Migration فعلی SEC-01C با Production سازگار نیست و نباید deploy شود
+
+1. **تاریخچه Migration متفاوت است.** Production فقط ۱۰ migration ثبت‌شده دارد؛ آخرین نسخه `20261217075502` است. Migrationهای پایه main از جمله `20261226100000_create_private_analytics_foundation.sql`، `20261226100100_create_private_operations_foundation.sql`، `20261226100200_server_write_boundary.sql` و `20261230101000_provision_and_authorize_role_memberships.sql` در تاریخچه Production وجود ندارند.
+2. **کل schema خصوصی در Production وجود ندارد.** فهرست schemaها شامل `auth`, `extensions`, `graphql`, `graphql_public`, `public`, `realtime`, `storage`, `supabase_migrations`, `vault` است و `private` غایب است. در نتیجه `private.admin_memberships`, `private.root_authorities`, `private.admin_audit_events`, `private.operation_idempotency`, `private.has_active_user_role(uuid,text)` و `private.has_admin_permission(text)` همگی غایب‌اند؛ RPC جدید SEC-01C به این اشیا وابسته است و در ابتدای اجرا به schema/function/table ناموجود می‌رسد.
+3. **دو REVOKE در Migration به RPCهای ناموجود اشاره می‌کنند.** Production فاقد `public.create_notification(uuid,text,text,text,uuid)` و `public.create_shipment_event(uuid,text,text,text,text,uuid)` است. بنابراین این دستورات در Migration فعلی نیز بدون اصلاح امضای واقعی/guard وجود تابع، خطا می‌دهند.
+4. **مدل idempotency دو lineage متفاوت دارد.** Production دارای `public.idempotency_records` با کلید `(actor_id, operation_name, idempotency_key)` و idempotency مبتنی بر UUID/payload hash/response است؛ `private.operation_idempotency` با کلید متنی، request hash و state/result در Production وجود ندارد. این دو ساختار معادل نیستند و نباید جایگزین یکدیگر فرض شوند.
+5. **مدل ادمین متفاوت است.** Production از `public.has_active_role('admin')` و عضویت عمومی admin استفاده می‌کند؛ مدل main/SEC-01C به `private.admin_memberships` و `private.root_authorities` متکی است. هر دو جدول خصوصی و هر دو helper در Production غایب‌اند. مهاجرت هویت/اختیارات ادمین باید جداگانه طراحی شود؛ هیچ ادمینی را خودکار به root یا operations تبدیل نکن.
+6. **چرخه پذیرش Shipment متفاوت است.** بدنه زنده `public.accept_offer(uuid,uuid)` در Production هنگام قبول پیشنهاد، Shipment را مستقیماً با status=`accepted` می‌سازد و رویداد `accepted` ثبت می‌کند. مسیر main که مبنای Migration فعلی است Shipment را با status=`created` ایجاد می‌کند و RPC جدید action=`accept` فقط `created → accepted` را می‌پذیرد. پس action پذیرش SEC-01C با جریان واقعی Production سازگار نیست؛ قبل از تغییر باید قرارداد قبول پیشنهاد و Shipmentهای موجود تعیین تکلیف شود.
+7. **یک مسیر قدیمی حساس هنوز فعال است.** Production تابع `public.transition_shipment(uuid,text,text,uuid)` را با `SECURITY DEFINER` و EXECUTE برای `authenticated` و `service_role` دارد. Migration SEC-01C فعلی آن را revoke/retire نمی‌کند؛ در نتیجه حتی پس از فراهم‌کردن پیش‌نیازهای private، RPC قدیمی همچنان یک مسیر موازی تغییر وضعیت خواهد بود و باید در طراحی اصلاح شود.
+8. **بخش‌هایی از schema حمل هم‌خوان‌اند.** Production ستون‌های اصلی `shipments` شامل cargo/shipper/driver/offer/vehicle/status/timestamps/confirmation/cancellation را دارد؛ status check هر هفت مقدار `created, accepted, picked_up, in_transit, delivered, completed, cancelled` را می‌پذیرد. `shipment_events` نیز eventهای accepted/picked_up/in_transit/delivered/completed/cancelled را می‌پذیرد و notifications انواع status/pickup/delivery مورد استفاده را دارد. این هم‌خوانی جزئی، کمبود زیرساخت خصوصی یا تفاوت lifecycle را رفع نمی‌کند.
+9. **ACL جدولی فعلی Production از برخی جهات از Migration جدید محدودتر است.** کاتالوگ مجوزها نشان می‌دهد authenticated در حال حاضر UPDATE روی shipments و INSERT روی shipment_events/notifications ندارد؛ SELECT دارد. بااین‌حال RLS policyهای INSERT/UPDATE وجود دارند و RPC قدیمی SECURITY DEFINER قابل اجراست. تغییر ACL باید بر مبنای privilege واقعی و role ownership بازطراحی شود، نه با فرض اینکه وضعیت Production عین main است.
+10. **Edge Functions مستقر:** فقط `identity-verification` در فهرست ACTIVE با `verify_jwt=true` مشاهده شد؛ `shipment-operations` در Production مستقر نیست.
+
+### طبقه‌بندی نتیجه
+- `BLOCKER`: private schema و وابستگی‌های اصلی غایب؛ RPCهای هدف REVOKE غایب؛ lifecycle accept متفاوت؛ RPC قدیمی transition فعال؛ migration history عقب‌تر از main.
+- `MATCH/PARTIAL`: ستون‌ها و checkهای اصلی Shipment/Event/Notification تا حدی با نیاز انتقال وضعیت هم‌خوان‌اند؛ authenticated مستقیم مجوزهای write جدولی موردنظر را ندارد.
+- **تصمیم:** Migration فعلی `20261231070824_shipment_operations.sql` فقط برای زنجیره main و PostgreSQL موقت CI معتبر است؛ برای Production قابل اجرا نیست. هیچ تغییری روی Production انجام نشده است.
+
+### گام طراحی بعدی (هنوز اجرا نشده)
+قبل از هر کد یا Migration جدید، یک طرح سازگاری مستقل لازم است:
+- انتخاب baseline واقعی Production و تثبیت snapshot/schema inventory؛
+- تصمیم صریح درباره مهاجرت مرحله‌ای private foundation و idempotency، بدون overwrite کردن `public.idempotency_records`؛
+- تعریف نگاشت امن ادمین‌های موجود به staff/root فقط با تأیید مالک و بدون ارتقای خودکار؛
+- یکسان‌سازی پذیرش پیشنهاد و وضعیت اولیه Shipment با حفظ رکوردهای موجود؛
+- retire کردن `public.transition_shipment` فقط پس از جایگزینی و تست مسیر جدید؛
+- تطبیق امضا/ACL RPCهای واقعاً موجود و نوشتن تست upgrade از snapshot Production؛
+- بررسی Edge Function و client release order تا هیچ کلاینتی پیش از deploy امن، endpoint غایب را فراخوانی نکند.
+
+این مرحله فقط ممیزی خواندنی است؛ هر تغییر schema، Migration، Edge deploy یا data backfill نیازمند شرح فایل‌به‌فایل و تأیید صریح جداگانه است.
