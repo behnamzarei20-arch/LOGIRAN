@@ -1073,3 +1073,38 @@
 - نتیجهٔ CI: run [52943234279](https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52943234279) روی head `76fbe76cc080f783dc2a0ee18cf785795b7584f1` با نتیجهٔ `success` کامل شد. هر سه job یعنی `production-baseline-upgrade-test`، `postgres-migration-test` و `edge-function-contract-tests` موفق شدند؛ job ارتقای Production baseline شامل اجرای runner با دیتابیس منفی مستقل نیز موفق شد.
 - آزمون فقط در PostgreSQL موقت GitHub Actions اجرا می‌شود و به‌تنهایی سازگاری کامل با Production زنده را اثبات نمی‌کند.
 
+
+
+### بازبینی یکپارچهٔ PRهای SEC-01C و موانع پیش از ادغام — 2026-12-31
+
+این بازبینی از وضعیت شاخهٔ اصلی و دو PR انجام شد. نتیجه، ثبت موانع و ترتیب ادامه است؛ به‌هیچ‌وجه مجوز Merge، انتشار یا تغییر Production محسوب نمی‌شود.
+
+#### وضعیت PR و شواهد CI
+- PR #276: https://github.com/behnamzarei20-arch/LOGIRAN/pull/276 — آخرین وضعیت بازبینی‌شده: open، Draft، unmerged؛ head برابر `bd5825cfd88cc5b6915f8fa164ca16da41106158`.
+- PR #277: https://github.com/behnamzarei20-arch/LOGIRAN/pull/277 — آخرین وضعیت بازبینی‌شده: open، Draft، unmerged؛ head برابر `f895869fb916e0846aca3d8e7ad888cc030b1369` و base برابر شاخهٔ `work/sec-01c-shipment-operations`. بنابراین #277 یک PR زنجیره‌ای روی #276 است و نباید مستقل یا مستقیم به main ادغام شود.
+- CIهای مشاهده‌شده:
+  - PR #276، Migration و تست‌های PostgreSQL: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52931158241 — success روی head ثبت‌شدهٔ #276.
+  - PR #276، کنترل‌های کیفیت: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52931158234 — success روی head ثبت‌شدهٔ #276.
+  - PR #277، ارتقای baseline و تست‌های مرتبط: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52943234279 — success؛ کد تست‌شده head برابر `76fbe76cc080f783dc2a0ee18cf785795b7584f1` بود و پس از آن تغییر docs-only به head فعلی `f895869...` اضافه شده است.
+- سبز بودن CIها فقط نتایج همان headها و fixtureهای تست‌شده را ثابت می‌کند؛ به معنی آمادگی ادغام یا اثبات کامل رفتار Production نیست.
+
+#### موانع و یافته‌های بازبینی
+1. **مسیر تغییر وضعیت legacy هنوز فعال است.** در Production تابع `public.transition_shipment(uuid,text,text,uuid)` با `SECURITY DEFINER` و EXECUTE برای `authenticated` و `service_role` باقی است. PR #277 عمداً آن را تا cutover حفظ می‌کند؛ بنابراین مسیر موازی قدیمی هنوز وجود دارد و قواعد مسیر جدید را الزاماً enforce نمی‌کند. غیرفعال‌سازی باید فقط در بستهٔ cutover هماهنگ، پس از اتصال و rollout کلاینت/Edge، آزمون rollback و تأیید مستقل انجام شود.
+2. **API جدید هنوز به رابط‌های کاربری متصل نیست.** جست‌وجوی مخزن برای `transitionShipmentStatus(` فقط تعریف wrapper در `src/lib/api.ts` را نشان داد و call-site فعالی در UI اپ راننده یا صاحب کالا پیدا نشد. در نتیجه endpoint جدید و wrapper فعلاً به‌تنهایی چرخهٔ عملیاتی UI را کامل نمی‌کنند. پیش از ادغام باید مسیرهای واقعی UI، وضعیت‌های مجاز، مدیریت خطا و idempotency/retry در کلاینت طراحی و جداگانه بازبینی شوند.
+3. **Provisioning ادمین‌های عملیات/root تعیین تکلیف نشده است.** مدل Production از `public.has_active_role('admin')` و عضویت‌های عمومی قدیمی استفاده می‌کند؛ مدل جدید به `private.admin_memberships` و `private.root_authorities` متکی است. هیچ ارتقای خودکار ادمین قدیمی انجام نمی‌شود که تصمیم ایمنی درستی است، اما مسیر provisioning صریح، مورد تأیید مالک و قابل ممیزی برای `operations.manage` و root هنوز تعریف/اثبات نشده است. تا آن زمان لغو پس از pickup توسط ادمین عملیات در Production قابل اتکا و اثبات‌شده نیست؛ هیچ کاربر قدیمی نباید خودکار ارتقا یابد.
+4. **fixture سازگاری Production کامل نیست.** آزمون ارتقای Production یک snapshot ساختاری هدفمند با actorهای مصنوعی است، نه dump کامل schema زنده. CI سبز، triggerها، ownershipها، تمام ACL/RLS policyها، constraintها، indexها، توابع و داده‌های واقعی Production را به‌طور کامل پوشش نمی‌دهد. پیش از انتشار باید تفاوت‌های باقیمانده با inventory زنده به‌صورت read-only بررسی و fixture بر اساس شواهد تکمیل شود.
+5. **قرارداد پذیرش Shipment در Production با baseline کد متفاوت است.** تابع زندهٔ `public.accept_offer(uuid,uuid)` Shipment را مستقیماً با status برابر `accepted` می‌سازد؛ baseline main مورد استفادهٔ PR #276 از وضعیت `created` و انتقال `created → accepted` استفاده می‌کند. مسیر cutover باید این تفاوت را صریحاً حل کند تا پذیرش دوباره یا انتقال نامعتبر ایجاد نشود.
+6. **وضعیت زیرساخت Production همچنان با زنجیرهٔ main متفاوت است.** inventory قبلی نشان داده بود migration history Production تا `20261217075502` است، schema `private` و foundationهای موردنیاز در آن snapshot وجود نداشتند و Edge Function جدید `shipment-operations` نیز deploy نشده بود. این شواهد باید پیش از هر طرح انتشار دوباره read-only تازه‌سازی شوند؛ هیچ‌کدام مجوز اجرای Migration یا deploy نیستند.
+
+#### ترتیب پیشنهادی ادامه
+1. ابتدا قرارداد lifecycle پذیرش و انتقال را با رفتار واقعی Production هم‌راستا کنیم؛ به‌ویژه وضعیت اولیهٔ Shipment و idempotency.
+2. بستهٔ جداگانه و دقیق برای اتصال UI راننده و صاحب کالا به wrapper جدید تهیه کنیم؛ پیش از اجرا فایل‌ها، call-siteها، حالات UI، اثرات جانبی و تست‌های لازم را مشخص و تأیید صریح بگیریم.
+3. مسیر provisioning محدود و ممیزی‌پذیر برای ادمین عملیات/root طراحی شود؛ بدون ارتقای خودکار عضویت‌های قدیمی و با تست مثبت/منفی.
+4. inventory read-only و fixture ارتقای Production تکمیل شود تا اختلاف‌های schema، trigger، ACL/RLS، ownership و RPCها تا حد قابل دفاع پوشش داده شوند.
+5. پس از rollout هماهنگ endpoint و کلاینت و وجود راه بازگشت آزموده‌شده، برای retire کردن RPC قدیمی یک بستهٔ مستقل با scope و تأیید جداگانه ارائه شود.
+6. سپس combined diff، ترتیب PRهای زنجیره‌ای، CI تازه روی head نهایی و وضعیت تعارض/قابلیت ادغام دوباره بررسی شود. هیچ Merge خودکار انجام نشود.
+
+#### مرز ایمنی
+- در این بازبینی فقط GitHub و شواهد read-only قبلی بررسی شدند؛ هیچ فایل کد، Migration یا تنظیمی تغییر نکرده است.
+- هیچ SQL write/DDL، Migration، deploy، secret/config update یا data mutation در Supabase Production انجام نشده است.
+- PRهای #276 و #277 باز، Draft و ادغام‌نشده باقی می‌مانند تا موانع فوق تعیین تکلیف و برای هر بستهٔ اجرایی scope دقیق جداگانه تأیید شود.
