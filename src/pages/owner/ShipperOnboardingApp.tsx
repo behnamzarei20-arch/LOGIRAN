@@ -10,6 +10,7 @@ import {
   type ShipperIdentityStatus,
 } from '@/lib/shipperOnboarding';
 import CargoAdsOwnerApp from '@/pages/owner/CargoAdsOwnerApp';
+import { normalizeIranianDigits } from '@/lib/iranNationalId';
 
 type EvidenceFiles = {
   national_id_front: File | null;
@@ -310,7 +311,7 @@ export default function ShipperOnboardingApp() {
                   autoComplete="off"
                   maxLength={10}
                   value={nationalId}
-                  onChange={event => setNationalId(event.target.value.replace(/\D/g, '').slice(0,10))}
+                  onChange={event => setNationalId(normalizeIranianDigits(event.target.value).replace(/\D/g, '').slice(0,10))}
                   placeholder="۱۰ رقم کد ملی"
                   className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-left text-base tracking-widest outline-none focus:border-sky-700 focus:ring-4 focus:ring-sky-100"
                 />
