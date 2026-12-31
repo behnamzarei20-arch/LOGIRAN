@@ -224,15 +224,15 @@ DECLARE
 BEGIN
   SELECT EXISTS (
     SELECT 1
-    FROM pg_index AS index
-    JOIN pg_attribute AS attribute
-      ON attribute.attrelid = index.indrelid
-     AND attribute.attname = 'cargo_id'
-     AND attribute.attnum = ANY (index.indkey::smallint[])
-    WHERE index.indrelid = 'public.shipments'::regclass
-      AND index.indisunique
-      AND index.indpred IS NULL
-      AND index.indnkeyatts = 1
+    FROM pg_index AS idx
+    JOIN pg_attribute AS attr
+      ON attr.attrelid = idx.indrelid
+     AND attr.attname = 'cargo_id'
+     AND attr.attnum = ANY (idx.indkey::smallint[])
+    WHERE idx.indrelid = 'public.shipments'::regclass
+      AND idx.indisunique
+      AND idx.indpred IS NULL
+      AND idx.indnkeyatts = 1
   ) INTO v_has_single_column_unique;
 
   IF NOT v_has_single_column_unique THEN
