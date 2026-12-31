@@ -14,7 +14,7 @@ fi
 export PGHOST PGPORT PGUSER PGPASSWORD PGDATABASE
 
 readonly ORIGINAL_DATABASE="$PGDATABASE"
-readonly TEST_DATABASE="${PGDATABASE}_production_cargo_kyc"
+readonly TEST_DATABASE="${PGDATABASE}_production_cargo_ads"
 readonly INVALID_REASON_DATABASE="${PGDATABASE}_invalid_reason_code"
 readonly INVALID_REASON_LOG="/tmp/logiran-invalid-reason-code-${$}.log"
 
@@ -45,9 +45,8 @@ for migration in supabase/migrations/*.sql; do
   fi
 done
 
-psql -v ON_ERROR_STOP=1 -f supabase/tests/production-cargo-ads-kyc-upgrade.test.sql
+psql -v ON_ERROR_STOP=1 -f supabase/tests/production-cargo-ads-upgrade.test.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/cargo-ads-mvp.test.sql
-psql -v ON_ERROR_STOP=1 -f supabase/tests/shipper-onboarding-kyc.test.sql
 
 # Negative upgrade: malformed historical reason_code must stop the membership
 # bridge at its explicit guard and remain unchanged in this disposable database.
@@ -82,4 +81,4 @@ if [[ "$preserved_reason" != "$expected_reason" ]]; then
 fi
 
 echo "Invalid historical reason_code was rejected and preserved unchanged."
-echo "Combined Production baseline Cargo Ads + Shipper KYC upgrade tests passed."
+echo "Production baseline Cargo Ads upgrade tests passed."
