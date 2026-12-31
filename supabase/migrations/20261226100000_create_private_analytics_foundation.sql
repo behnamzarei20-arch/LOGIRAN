@@ -1,3 +1,22 @@
+-- Production profile compatibility: the live profiles table lacks role.
+-- Keep it nullable; never infer or bulk-assign roles to legacy profiles.
+ALTER TABLE public.profiles
+  ADD COLUMN IF NOT EXISTS role text;
+
+DO $profile_role_compat$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.profiles'::regclass
+      AND conname = 'profiles_role_compat_check'
+  ) THEN
+    ALTER TABLE public.profiles
+      ADD CONSTRAINT profiles_role_compat_check
+      CHECK (role IS NULL OR role IN ('driver', 'shipper', 'admin'));
+  END IF;
+END;
+$profile_role_compat$;
+
 -- LOGIRAN analytics and domain-event foundation.
 -- Source-controlled only. Do not apply to Supabase Production until separately reviewed.
 -- All writes originate from trusted server-side code after authentication and validation.
@@ -218,7 +237,29 @@ BEGIN
   END IF;
 END;
 $$;
-CREATE UNIQUE INDEX IF NOT EXISTS shipments_one_per_cargo_uidx ON public.shipments (cargo_id);
+DO $shipment_index_guard$
+DECLARE
+  v_has_single_column_unique boolean;
+BEGIN
+  SELECT EXISTS (
+    SELECT 1
+    FROM pg_index AS idx
+    JOIN pg_attribute AS attr
+      ON attr.attrelid = idx.indrelid
+     AND attr.attname = 'cargo_id'
+     AND attr.attnum = ANY (idx.indkey::smallint[])
+    WHERE idx.indrelid = 'public.shipments'::regclass
+      AND idx.indisunique
+      AND idx.indpred IS NULL
+      AND idx.indnkeyatts = 1
+  ) INTO v_has_single_column_unique;
+
+  IF NOT v_has_single_column_unique THEN
+    CREATE UNIQUE INDEX IF NOT EXISTS shipments_one_per_cargo_uidx
+      ON public.shipments (cargo_id);
+  END IF;
+END;
+$shipment_index_guard$;
 
 ALTER TABLE private.analytics_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE private.operation_idempotency ENABLE ROW LEVEL SECURITY;
