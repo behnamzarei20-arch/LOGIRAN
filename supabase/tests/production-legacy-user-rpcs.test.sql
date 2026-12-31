@@ -5,13 +5,14 @@
 
 -- Extend only this disposable fixture to the columns used by the live RPC bodies.
 ALTER TABLE public.profiles
-  ADD COLUMN phone text,
-  ADD COLUMN full_name text NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS phone text,
+  ADD COLUMN IF NOT EXISTS full_name text NOT NULL DEFAULT '',
   ALTER COLUMN status SET DEFAULT 'active';
 
 ALTER TABLE public.user_role_memberships
-  ADD COLUMN id uuid NOT NULL DEFAULT gen_random_uuid(),
-  ADD COLUMN granted_by uuid;
+  ADD COLUMN IF NOT EXISTS id uuid NOT NULL DEFAULT gen_random_uuid(),
+  ADD COLUMN IF NOT EXISTS granted_by uuid,
+  ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now();
 
 ALTER TABLE public.driver_profiles
   ALTER COLUMN verification_status SET DEFAULT 'unverified';
@@ -20,12 +21,13 @@ ALTER TABLE public.shipper_profiles
   ALTER COLUMN verification_status SET DEFAULT 'unverified';
 
 CREATE TABLE public.user_role_membership_events (
-  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  membership_id uuid NOT NULL,
-  user_id uuid NOT NULL,
-  role text NOT NULL,
-  action text NOT NULL,
-  actor_id uuid
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  membership_id uuid NOT NULL REFERENCES public.user_role_memberships(id) ON DELETE RESTRICT,
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
+  role text NOT NULL CHECK (role IN ('driver','shipper','admin')),
+  action text NOT NULL CHECK (action IN ('requested','activated','suspended','revoked')),
+  actor_id uuid REFERENCES auth.users(id) ON DELETE RESTRICT,
+  created_at timestamptz NOT NULL DEFAULT now()
 );
 
 ALTER TABLE public.cargo
