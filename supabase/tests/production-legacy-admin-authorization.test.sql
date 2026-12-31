@@ -387,20 +387,39 @@ GRANT EXECUTE ON FUNCTION public.review_identity_verification(uuid,text,text) TO
 GRANT EXECUTE ON FUNCTION public.review_vehicle(uuid,text,text) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.transition_shipment(uuid,text,text,uuid) TO authenticated, service_role;
 
-DO $$
+DO $
 BEGIN
   IF has_function_privilege('anon', 'public.review_identity_verification(uuid,text,text)', 'EXECUTE')
     OR has_function_privilege('anon', 'public.review_vehicle(uuid,text,text)', 'EXECUTE')
     OR has_function_privilege('anon', 'public.transition_shipment(uuid,text,text,uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'anonymous role unexpectedly has execute privilege';
   END IF;
+  IF EXISTS (
+    SELECT 1
+    FROM pg_proc AS p
+    CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl, acldefault('f', p.proowner))) AS acl
+    WHERE p.oid IN (
+      'public.review_identity_verification(uuid,text,text)'::regprocedure,
+      'public.review_vehicle(uuid,text,text)'::regprocedure,
+      'public.transition_shipment(uuid,text,text,uuid)'::regprocedure
+    )
+      AND acl.grantee = 0
+      AND acl.privilege_type = 'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'PUBLIC unexpectedly has execute privilege';
+  END IF;
   IF NOT has_function_privilege('authenticated', 'public.review_identity_verification(uuid,text,text)', 'EXECUTE')
     OR NOT has_function_privilege('authenticated', 'public.review_vehicle(uuid,text,text)', 'EXECUTE')
     OR NOT has_function_privilege('authenticated', 'public.transition_shipment(uuid,text,text,uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'authenticated execute grants do not match the Production contract';
   END IF;
+  IF NOT has_function_privilege('service_role', 'public.review_identity_verification(uuid,text,text)', 'EXECUTE')
+    OR NOT has_function_privilege('service_role', 'public.review_vehicle(uuid,text,text)', 'EXECUTE')
+    OR NOT has_function_privilege('service_role', 'public.transition_shipment(uuid,text,text,uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'service_role execute grants do not match the Production contract';
+  END IF;
 END;
-$$;
+$;
 
 -- Fixed actors: admin, suspended admin, shipper, driver, and unrelated user.
 INSERT INTO public.profiles(id,status) VALUES
