@@ -1952,5 +1952,3 @@ BEGIN
   RETURN v_response;
 END;
 $$;
-REVOKE ALL ON FUNCTION public.create_cargo_ad(uuid,text,text,jsonb) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.create_cargo_ad(uuid,text,text,jsonb) TO service_role;
