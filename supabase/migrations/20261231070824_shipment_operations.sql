@@ -305,7 +305,7 @@ GRANT EXECUTE ON FUNCTION public.execute_shipment_transition(uuid,uuid,text,text
 -- by execute_shipment_transition, so remove every execution grant.
 -- These legacy helper RPCs exist in the main migration lineage but are absent
 -- from the current Production snapshot. Revoke only when the exact signature exists.
-DO $
+DO $legacy_shipment_helper_acl$
 BEGIN
   IF to_regprocedure('public.create_notification(uuid,text,text,text,uuid)') IS NOT NULL THEN
     EXECUTE 'REVOKE ALL ON FUNCTION public.create_notification(uuid,text,text,text,uuid) FROM PUBLIC, anon, authenticated, service_role';
@@ -314,7 +314,7 @@ BEGIN
     EXECUTE 'REVOKE ALL ON FUNCTION public.create_shipment_event(uuid,text,text,text,text,uuid) FROM PUBLIC, anon, authenticated, service_role';
   END IF;
 END;
-$;
+$legacy_shipment_helper_acl$;
 
 -- The client may read shipment state and history, but all lifecycle writes must use
 -- the authenticated Edge Function + service-role RPC transaction above.
