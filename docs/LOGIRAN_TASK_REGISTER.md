@@ -1015,3 +1015,36 @@
 5. اجرای مجدد CI PostgreSQL 17 و بازبینی PR.
 
 **وضعیت ایمنی:** فقط SELECT کاتالوگ و شمارش‌های تجمیعی اجرا شد. هیچ کاربر/پروفایل واقعی خوانده یا کپی نشد؛ هیچ SQL تغییردهنده، Migration، deploy، secret یا تنظیم Production اجرا نشد. PRهای #276 و #277 همچنان باید باز و ادغام‌نشده بمانند تا این blocker برطرف شود.
+
+
+### تکمیل بستهٔ سازگاری پروفایل و ثبت‌نام در Production snapshot — 2026-12-31
+
+**دامنهٔ تأییدشده اجرا شد** روی شاخهٔ مستقل `work/sec-01c-prod-compat`؛ هیچ تغییری در Supabase Production انجام نشد.
+
+#### تغییرات
+- `supabase/migrations/20261226100000_create_private_analytics_foundation.sql`: ستون `profiles.role` پیش از ساخت triggerهای وابسته، به‌صورت nullable و با constraint مقادیر مجاز `driver/shipper/admin` افزوده می‌شود. برای ردیف‌های قدیمی مقداردهی یا حدس نقش انجام نمی‌شود.
+- `supabase/migrations/20261230100000_create_user_role_memberships.sql`: backfill فقط profileهایی را در نظر می‌گیرد که نقش معتبر و صریح driver/shipper دارند. گزارش preflight تعداد عضویت‌های عمومی admin قدیمی را از خود جدول memberships می‌شمارد و آن‌ها را بدون ارتقای خودکار به private root/operations حفظ می‌کند.
+- `supabase/migrations/20261230101000_provision_and_authorize_role_memberships.sql`: trigger ثبت‌نام `auth.users` فقط در صورت نبود trigger موجود برای `public.handle_new_user()` نصب می‌شود. اگر trigger موجود از نوع دیگری، غیرفعال، یا تکراری باشد، Migration با خطای روشن متوقف می‌شود؛ triggerهای نامرتبط حذف یا جایگزین نمی‌شوند.
+- نقش ثبت‌نام فقط از `raw_app_meta_data` سروری و با allowlist driver/shipper گرفته می‌شود؛ نقش‌های غیرمجاز مانند admin به driver پیش‌فرض محدود می‌شوند. `raw_user_meta_data.role` مبنای اعطای نقش نیست.
+- `supabase/tests/production-legacy-admin-authorization.test.sql`: fixture پایهٔ Production دیگر ستون `profiles.role` ندارد؛ ردیف‌های admin فقط در مدل legacy membership ثبت می‌شوند.
+- فایل جدید `supabase/tests/production-profile-preflight.test.sql`: پیش از Migrationها نبود ستون role و نبود trigger روی auth.users را assert می‌کند.
+- `scripts/test-production-shipment-upgrade.sh`: preflight جدید را پیش از اجرای Migrationهای پس از Production head اجرا می‌کند.
+- `supabase/tests/production-shipment-upgrade.test.sql`: حفظ null بودن role پروفایل قدیمی، وجود دقیقاً یک trigger فعال AFTER INSERT، ایجاد membership برای driver/shipper از app metadata، نادیده‌گرفتن role دستکاری‌شده در user metadata و رد اعطای admin هنگام signup را آزمایش می‌کند.
+
+#### اصلاح در مسیر تست
+- اجرای اولیه روی commit `d240c5bc0db715d2d8091d7c2a218c240c2184c2` به‌درستی شکست خورد: Migration پایهٔ analytics پیش از Migration عضویت‌ها، trigger `BEFORE UPDATE OF role` می‌ساخت و ستون هنوز وجود نداشت.
+- بر اساس همین شاهد، افزودن nullable role به ابتدای Migration پایهٔ `20261226100000` منتقل شد و افزودن تکراری از Migration عضویت‌ها حذف شد.
+- اجرای نهایی روی code head `7be6f9af70270a16e60e03f798ac889da04e8510` با موفقیت کامل پایان یافت:
+  - run `52938462318`: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52938462318
+  - `production-baseline-upgrade-test`: success؛ ساختار بدون role/trigger را پیش از Migrationها بررسی کرد، تمام Migrationهای پس از `20261217075502` را به ترتیب اعمال کرد و تست‌های signup/role و shipment را گذراند.
+  - `postgres-migration-test`: success.
+  - `edge-function-contract-tests`: success.
+  - لاگ preflight تعداد دو عضویت عمومی admin مصنوعی را حفظ‌شده و بدون ارتقای خودکار به private admin گزارش کرد.
+- اجرای ناموفق قبلی `52937976724` به‌عنوان سابقهٔ اصلاح‌شده ثبت می‌شود؛ نتیجهٔ معتبر نهایی run `52938462318` است.
+
+#### مرز اطمینان و ایمنی
+- این آزمون، snapshot ساختاری هدفمند و داده‌های کاملاً مصنوعی است؛ dump کامل Production یا اثبات تمام رفتارهای زنده نیست.
+- صفر بودن ردیف‌های Production در snapshot قبلی profiles/memberships همچنان محدودیت شواهد داده‌ای است؛ تست ثبت‌نام با actorهای مصنوعی انجام شد.
+- هیچ SQL write/DDL، Migration، deploy، secret/config یا data mutation در Supabase Production اجرا نشده است.
+- PR #277 همچنان Draft، باز و ادغام‌نشده است و PR #276 نیز نباید تا بازبینی combined diff و تعیین تکلیف موانع باقی‌مانده ادغام شود.
+- کامیت code head تست‌شده: https://github.com/behnamzarei20-arch/LOGIRAN/commit/7be6f9af70270a16e60e03f798ac889da04e8510
