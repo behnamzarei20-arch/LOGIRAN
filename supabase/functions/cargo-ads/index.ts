@@ -16,6 +16,7 @@ import { parseCargoAdsRequest } from "../_shared/cargo-ads-contract.ts";
 function mapDatabaseError(message: string): HttpError {
   const mappings: Array<[string, number]> = [
     ["SHIPPER_ROLE_REQUIRED", 403],
+    ["SHIPPER_IDENTITY_VERIFICATION_REQUIRED", 403],
     ["DRIVER_ROLE_REQUIRED", 403],
     ["ACTIVE_ACCOUNT_REQUIRED", 403],
     ["CARGO_AD_NOT_FOUND", 404],
