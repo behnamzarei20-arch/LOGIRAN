@@ -1053,5 +1053,17 @@
 - تست قراردادی منفی با یادداشت‌های sentinel و فیلدهای اضافی اضافه شد؛ اثبات می‌کند projection مالک نه `reviewer_note` و نه `decision_note` و نه فیلدهای تأییدنشده را برمی‌گرداند و وضعیت‌های عمومی حفظ می‌شوند.
 - فایل‌های تغییرکرده: `supabase/functions/_shared/shipper-onboarding-contract.ts`، `supabase/functions/shipper-onboarding/index.ts`، `supabase/functions/tests/contracts.test.ts`، `src/lib/shipperOnboarding.ts`، `src/pages/owner/ShipperOnboardingApp.tsx` و `src/pages/admin/AdminShipperIdentityReview.tsx`.
 - CI جدید روی head کد PR #279 در run شماره 53012772058 با موفقیت کامل شد: PostgreSQL migration/security tests، Edge Function type-check و contract tests، TypeScript، ESLint و production build همگی موفق‌اند. لینک: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/53012772058
-- آزمون‌های موجود PostgreSQL و Edge contracts هستند؛ تست واقعی end-to-end با Supabase Auth و Storage محلی هنوز انجام نشده و به‌عنوان مانع اعتبارسنجی باقی می‌ماند. گام بعدی طراحی و اجرای harness محلی ایزوله با CLI رسمی و بدون Supabase Preview پولی است.
+- harness آزمون یکپارچه `scripts/test-shipper-onboarding-e2e.sh` با Supabase CLI رسمی و stack محلی disposable اضافه شد؛ هیچ Supabase Preview پولی یا سرویس Production استفاده نمی‌شود. run نهایی 53015743973 با موفقیت چهار job را گذراند: PostgreSQL migration/security tests، Edge contracts/type-check، frontend typecheck/ESLint/build و آزمون واقعی Auth/Storage/Edge Function. آزمون end-to-end ساخت حساب و provisioning پروفایل، بارگذاری سه مدرک، رد دسترسی فایل برای صاحب کالای دیگر، جداسازی یادداشت داخلی، صف‌های بازبین، دریافت واقعی فایل از signed URL و مقایسه بایت‌به‌بایت، بازبینی دستی، فعال‌سازی نقش shipper و خاموش‌کردن stack را پوشش می‌دهد. لاگ صریح PASS در job `supabase-auth-storage-e2e` ثبت شده است.
 - پس از ثبت نتیجه CI و بازخوانی PR، PR #279 همچنان Draft، باز، mergeable و ادغام‌نشده است. هیچ migration جدیدی ایجاد نشد؛ هیچ Supabase Production secret/config/data/migration/deploy تغییر نکرد و هیچ PR ادغام نشد.
+
+
+### آزمون یکپارچه KYC صاحب کالا — نتیجه نهایی 2026-12-31
+
+- فایل harness: `scripts/test-shipper-onboarding-e2e.sh`; اجرای مستقل در job `supabase-auth-storage-e2e` روی Supabase محلی و دیتابیس کاملاً disposable.
+- run نهایی موفق: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/53015743973
+- شواهد job: حساب‌های Auth واقعی محلی ساخته و وارد شدند؛ trigger پروفایل فعال را provision کرد؛ صاحب کالا هر سه مدرک را در bucket خصوصی بارگذاری کرد؛ صاحب کالای دوم نتوانست فایل اول را بخواند؛ یادداشت‌های sentinel فقط در صف‌های مجاز بازبین مشاهده شدند و در پاسخ status صاحب کالا وجود نداشتند؛ دسترسی غیرمدیر به صف بازبین رد شد؛ signed URL با موفقیت از مسیر host محلی دریافت و فایل خروجی با fixture اولیه byte-for-byte مقایسه شد؛ تصمیم انسانی KYC و تأیید نقش shipper موفق شد؛ stack محلی در پایان متوقف شد.
+- هر چهار job run نهایی موفق‌اند: `supabase-auth-storage-e2e`، `postgres-migration-test`، `edge-function-contract-tests` و `frontend-validation`.
+- دو اجرای آزمایشی پیشین به‌ترتیب به خطای گذرای 502 هنگام شروع Edge Function و تفاوت hostname داخلی `kong` برای signed URL برخورد کردند. readiness check به OPTIONS واقعی و warm-up تغییر یافت؛ harness در تست signed URL فقط hostname داخلی شناخته‌شده local را به API_URL محلی نگاشت می‌کند. run نهایی با این اصلاحات PASS شد.
+- PR #279 همچنان Draft، باز، mergeable و ادغام‌نشده است؛ هیچ merge انجام نشده است.
+- موارد باقی‌مانده پیش از استقرار واقعی: تنظیم امن `SHIPPER_NATIONAL_ID_HMAC_SECRET` فقط پس از مجوز صریح در محیط هدف؛ تست/تأیید Auth و Storage در پروژه غیر Production واقعی با حساب‌های کنترل‌شده در صورت فراهم‌شدن؛ بازبینی انسانی نهایی PR و برنامه مهاجرت سازگار با lineage Production. Shahkar همچنان طبق تصمیم محصول بعد از تکمیل هسته محصول است.
+- هیچ Supabase Production migration/deploy/secret/config/data mutation انجام نشده است.
