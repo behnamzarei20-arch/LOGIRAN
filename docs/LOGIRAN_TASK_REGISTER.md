@@ -854,3 +854,17 @@
 - هیچ تغییری در Supabase Production انجام نشده و ادغام PR بدون تأیید صریح جداگانه مجاز نیست.
 - PR: https://github.com/behnamzarei20-arch/LOGIRAN/pull/275
 - آخرین commit شاخه: https://github.com/behnamzarei20-arch/LOGIRAN/commit/60ba02caa87d4fa7258196a1fc0217b3a0fc4891
+
+
+### تصحیح وضعیت نهایی SEC-01B پس از ادغام — 2026-12-31
+
+- PR #275 با روش squash در GitHub ادغام شد؛ وضعیت نهایی API: `state=closed`, `merged=true`.
+- کامیت ادغام در شاخه `main`: `ed318af7999385bca068f601b3a35293c9f4c5b5`.
+- head ادغام‌شده: `7691392591cfba31bf733d2a8ab0a0724e147dc8`.
+- هر سه check روی head نهایی موفق بودند: `postgres-migration-test`، `edge-function-contract-tests` و `validate`.
+- این یادداشت، وضعیت قدیمی PR #275 در بخش «ارائه بسته برای بازبینی» را به‌عنوان سابقه تاریخی نگه می‌دارد و نتیجه نهایی را تصحیح می‌کند.
+- Migration `20261231064417_restrict_profiles_update_columns.sql` فقط در PostgreSQL موقت CI آزمایش شده است؛ هیچ Migration، deploy یا تغییر داده/تنظیم در Supabase Production اجرا نشده است.
+- ریسک سازگاری کلاینت‌های قدیمی/خارجی که احتمالاً `city` یا `full_name` را مستقیم UPDATE می‌کنند، همچنان باید هنگام توسعه کلاینت‌ها در نظر گرفته شود؛ مسیر مجاز مستقیم authenticated فقط `avatar_url` است.
+- PR: https://github.com/behnamzarei20-arch/LOGIRAN/pull/275
+- کامیت ادغام: https://github.com/behnamzarei20-arch/LOGIRAN/commit/ed318af7999385bca068f601b3a35293c9f4c5b5
+- CI: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52918802701 و https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52918802736
