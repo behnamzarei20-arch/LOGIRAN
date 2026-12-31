@@ -70,7 +70,7 @@ BEGIN
   v_origin := 'ir-city-00-01-1101';
   v_destination := 'ir-city-00-01-2536';
 
-  IF NOT has_table_privilege('authenticated', 'public.cargo_ads', 'SELECT')
+  IF has_table_privilege('authenticated', 'public.cargo_ads', 'SELECT')
     OR has_table_privilege('authenticated', 'public.cargo_ads', 'INSERT')
     OR has_table_privilege('authenticated', 'public.cargo_ad_offers', 'SELECT')
     OR has_table_privilege('authenticated', 'public.cargo_ad_views', 'SELECT')
