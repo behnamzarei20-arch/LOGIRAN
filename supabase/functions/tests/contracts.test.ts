@@ -133,6 +133,7 @@ Deno.test("subscription purchase intent sends the explicitly selected account ro
 
 
 import { parseCargoAdsRequest } from "../_shared/cargo-ads-contract.ts";
+import { isValidIranianNationalId, normalizeIranianDigits } from "../_shared/iran-national-id.ts";
 
 Deno.test("Cargo Ads create contract enforces canonical fields and load-kind units", () => {
   const parsed = parseCargoAdsRequest({
@@ -244,4 +245,14 @@ Deno.test("Cargo Ads cursor and offer contracts reject malformed or incomplete r
       viewed_at: "2026-12-31T12:00:00Z",
     },
   }), "CARGO_AD_FIELDS_INVALID");
+});
+
+
+Deno.test("Iranian national ID validation normalizes Persian and Arabic digits", () => {
+  assert(isValidIranianNationalId("1234567891"), "valid national ID was rejected");
+  assert(isValidIranianNationalId("۱۲۳۴۵۶۷۸۹۱"), "Persian digit national ID was rejected");
+  assert(isValidIranianNationalId("١٢٣٤٥٦٧٨٩١"), "Arabic digit national ID was rejected");
+  assert(!isValidIranianNationalId("1111111111"), "repeated digit national ID was accepted");
+  assert(!isValidIranianNationalId("1234567890"), "invalid checksum was accepted");
+  assert(normalizeIranianDigits("۰۱۲۳۴۵۶۷۸۹") === "0123456789", "Persian digit normalization mismatch");
 });
