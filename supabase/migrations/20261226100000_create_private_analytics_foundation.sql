@@ -1,3 +1,22 @@
+-- Production profile compatibility: the live profiles table lacks role.
+-- Keep it nullable; never infer or bulk-assign roles to legacy profiles.
+ALTER TABLE public.profiles
+  ADD COLUMN IF NOT EXISTS role text;
+
+DO $profile_role_compat$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.profiles'::regclass
+      AND conname = 'profiles_role_compat_check'
+  ) THEN
+    ALTER TABLE public.profiles
+      ADD CONSTRAINT profiles_role_compat_check
+      CHECK (role IS NULL OR role IN ('driver', 'shipper', 'admin'));
+  END IF;
+END;
+$profile_role_compat$;
+
 -- LOGIRAN analytics and domain-event foundation.
 -- Source-controlled only. Do not apply to Supabase Production until separately reviewed.
 -- All writes originate from trusted server-side code after authentication and validation.
