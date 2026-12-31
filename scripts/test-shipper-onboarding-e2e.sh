@@ -164,6 +164,11 @@ file_url="$(call_function "$admin_token" \
   "$(jq -nc --arg id "$submission_id" '{action:"admin_file_url",submission_id:$id,evidence_kind:"national_id_front"}')")"
 jq -e '.expires_in == 60 and (.signed_url | type == "string" and length > 0)' <<<"$file_url" >/dev/null
 signed_url="$(jq -er '.signed_url' <<<"$file_url")"
+case "$signed_url" in
+  http://kong:8000/*) signed_url="$API_URL${signed_url#http://kong:8000}" ;;
+  http://127.0.0.1:54321/*) ;;
+  *) echo "FAIL: unexpected local signed URL origin" >&2; exit 1 ;;
+esac
 api "$signed_url" -o "$tmpdir/reviewer-download.png"
 cmp "$tmpdir/front.png" "$tmpdir/reviewer-download.png"
 
