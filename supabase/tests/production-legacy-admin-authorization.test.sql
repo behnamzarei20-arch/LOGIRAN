@@ -140,7 +140,7 @@ GRANT EXECUTE ON FUNCTION public.logiran_request_uid() TO service_role;
 REVOKE ALL ON FUNCTION public.has_active_role(text), public.is_admin() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.has_active_role(text), public.is_admin() TO authenticated, service_role;
 
-DO $
+DO $$
 BEGIN
   IF has_function_privilege('anon','public.has_active_role(text)','EXECUTE')
     OR has_function_privilege('anon','public.is_admin()','EXECUTE')
