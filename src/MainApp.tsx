@@ -884,15 +884,7 @@ useEffect(() => { window.localStorage.setItem('bbberah_contact_history_v2', JSON
     const h = Math.sin(dLat/2)**2 + Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;
     return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1-h));
   };
-  const requestNearbyLocation = () => {
-    if (!navigator.geolocation) { setNearbyLocationStatus('denied'); return; }
-    setNearbyLocationStatus('locating');
-    navigator.geolocation.getCurrentPosition(
-      pos => { setNearbyUserLocation({lat:pos.coords.latitude,lon:pos.coords.longitude}); setNearbyLocationStatus('ready'); },
-      () => { setNearbyUserLocation(null); setNearbyLocationStatus('denied'); },
-      { enableHighAccuracy:true, timeout:10000, maximumAge:30000 }
-    );
-  };
+
   const nearbyLoadDistanceKm = (load:Load) => {
     const point = getLoadOriginCoordinates(load);
     return nearbyUserLocation && point ? distanceKm(nearbyUserLocation, point) : Number.POSITIVE_INFINITY;
@@ -1415,19 +1407,6 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
         replacePage(locationReturnPage);
       }
     };
-    const chooseNearby = () => {
-      if (!isOrigin) return;
-      setOriginProvince('');
-      setOriginCounty('');
-      setOrigin('__nearby__');
-      setOriginText('اطراف من');
-      requestNearbyLocation();
-      setSearchSubmitted(false);
-      setActiveSearchField('destination');
-      // Replace the selector entry instead of going back: popstate would clear the nearby origin.
-      replacePage(locationReturnPage);
-    };
-
     return <div className="space-y-4">
       <Card><CardBody className="p-4">
         <div className="flex items-center gap-3 mb-4">
@@ -1438,10 +1417,6 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
           <Search className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400"/>
           <input value={query} onChange={e=>{const value=e.target.value; setQuery(value); if(isNearby){ const q=normalizeSearch(value).replace(/^شهرستان/,''); if(q){ const exactProvince=iranLocations.find(p=>normalizeSearch(p.name)===q); if(exactProvince){ chooseProvince(String(exactProvince.id)); return; } const exactCity=allDestinationCities.find(x=>normalizeSearch(x.city)===q); if(exactCity){ chooseCity(exactCity.city, exactCity.countyId); return; } } }}} placeholder={isOrigin ? 'مثال تهران' : 'مثال یزد'} className="w-full rounded-lg border-2 border-gray-400 bg-white pr-11 pl-4 py-4 outline-none focus:border-primary-700"/>
         </div>
-        {isOrigin && <button type="button" onClick={chooseNearby} className="w-full mt-3 rounded-lg bg-primary-100 text-primary-900 border border-primary-200 p-4 flex items-center justify-center gap-2 font-black active:scale-[0.99]">
-          <Navigation className="w-5 h-5" />
-          اطراف من
-        </button>}
         {!isOrigin && <button type="button" onClick={openAllDestinationCities} className="w-full mt-3 rounded-lg bg-primary-100 text-primary-900 border border-primary-200 p-4 flex items-center justify-center gap-2 font-black active:scale-[0.99]">
           <Globe2 className="w-5 h-5" />
           همه شهرها
