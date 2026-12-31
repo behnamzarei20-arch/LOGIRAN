@@ -159,7 +159,11 @@ jobs:
           set -a
           source /tmp/logiran-local-supabase.env
           set +a
-          bash scripts/test-shipper-onboarding-e2e.sh
+          if ! bash scripts/test-shipper-onboarding-e2e.sh; then
+            echo "Shipper onboarding Edge Function logs:"
+            tail -n 160 /tmp/logiran-shipper-onboarding.log || true
+            exit 1
+          fi
       - name: Stop isolated Supabase
         if: always()
         run: supabase stop --no-backup
