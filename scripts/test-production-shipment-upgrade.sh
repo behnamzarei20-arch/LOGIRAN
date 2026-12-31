@@ -29,6 +29,7 @@ export PGDATABASE="$TEST_DATABASE"
 psql -v ON_ERROR_STOP=1 -f supabase/tests/bootstrap.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/production-legacy-admin-authorization.test.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/production-legacy-user-rpcs.test.sql
+psql -v ON_ERROR_STOP=1 -f supabase/tests/production-profile-preflight.test.sql
 
 # Reconstruct the relevant Production baseline from the read-only catalog snapshot,
 # then apply only migrations newer than the observed Production head (20261217075502).
