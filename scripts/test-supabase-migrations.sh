@@ -74,4 +74,3 @@ psql -v ON_ERROR_STOP=1 -f supabase/tests/private-foundation.test.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/reporting-read-models.test.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/role-membership.test.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/profiles-column-privileges.test.sql
-psql -v ON_ERROR_STOP=1 -f supabase/tests/profiles-column-privileges.test.sql
