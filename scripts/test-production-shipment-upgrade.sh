@@ -15,10 +15,14 @@ export PGHOST PGPORT PGUSER PGPASSWORD PGDATABASE
 
 readonly ORIGINAL_DATABASE="$PGDATABASE"
 readonly TEST_DATABASE="${PGDATABASE}_production_upgrade"
+readonly INVALID_REASON_DATABASE="${PGDATABASE}_invalid_reason_code"
+readonly INVALID_REASON_LOG="/tmp/logiran-invalid-reason-code-${$}.log"
 
 cleanup() {
   export PGDATABASE="$ORIGINAL_DATABASE"
   dropdb --if-exists --maintenance-db=postgres "$TEST_DATABASE"
+  dropdb --if-exists --maintenance-db=postgres "$INVALID_REASON_DATABASE"
+  rm -f "$INVALID_REASON_LOG"
 }
 trap cleanup EXIT
 
@@ -45,17 +49,6 @@ psql -v ON_ERROR_STOP=1 -f supabase/tests/production-shipment-upgrade.test.sql
 
 # Negative upgrade test: invalid historical reason_code must stop this migration
 # with the exact guard error, while preserving the original stored value.
-readonly INVALID_REASON_DATABASE="${ORIGINAL_DATABASE}_invalid_reason_code"
-readonly INVALID_REASON_LOG="/tmp/logiran-invalid-reason-code-${$}.log"
-cleanup() {
-  export PGDATABASE="$ORIGINAL_DATABASE"
-  dropdb --if-exists --maintenance-db=postgres "$TEST_DATABASE"
-  dropdb --if-exists --maintenance-db=postgres "$INVALID_REASON_DATABASE"
-  rm -f "$INVALID_REASON_LOG"
-}
-# Replace the initial cleanup trap with the expanded cleanup for both disposable DBs.
-trap cleanup EXIT
-
 dropdb --if-exists --maintenance-db=postgres "$INVALID_REASON_DATABASE"
 createdb --maintenance-db=postgres "$INVALID_REASON_DATABASE"
 export PGDATABASE="$INVALID_REASON_DATABASE"
