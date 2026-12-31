@@ -67,7 +67,7 @@ if [[ "$migration_status" -eq 0 ]]; then
   exit 1
 fi
 
-if ! grep -Fq "Production membership event contains an invalid reason_code; reconcile it before upgrading." "$INVALID_REASON_LOG"; then
+if ! grep -Fq "Production membership event contains an invalid reason_code; reconcile the historical value before upgrading." "$INVALID_REASON_LOG"; then
   echo "Membership migration failed, but not for the expected invalid reason_code guard." >&2
   cat "$INVALID_REASON_LOG" >&2
   exit 1
