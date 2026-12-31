@@ -162,6 +162,7 @@ BEGIN
     )
     OR (p_payload->>'price_amount') IS NULL
     OR (p_payload->>'price_amount')::numeric <= 0
+    OR (p_payload->>'price_amount')::numeric > 999999999999999999
     OR p_payload->>'price_basis' NOT IN ('total','per_ton')
     OR (p_payload->>'route_distance_km') IS NULL
     OR (p_payload->>'route_distance_km')::numeric < 0
@@ -169,31 +170,6 @@ BEGIN
     OR (p_payload ? 'accept_offers' AND jsonb_typeof(p_payload->'accept_offers') <> 'boolean')
     OR length(coalesce(p_payload->>'description','')) > 4000
   THEN RAISE EXCEPTION 'CARGO_AD_FIELDS_INVALID' USING ERRCODE = 'P0001'; END IF;
-
-  SELECT * INTO v_origin FROM private.geo_places
-  WHERE city_key = p_payload->>'origin_city_key' AND is_active = true;
-  IF NOT FOUND THEN RAISE EXCEPTION 'ORIGIN_CITY_NOT_FOUND' USING ERRCODE = 'P0001'; END IF;
-  SELECT * INTO v_destination FROM private.geo_places
-  WHERE city_key = p_payload->>'destination_city_key' AND is_active = true;
-  IF NOT FOUND THEN RAISE EXCEPTION 'DESTINATION_CITY_NOT_FOUND' USING ERRCODE = 'P0001'; END IF;
-  IF v_origin.city_key = v_destination.city_key THEN
-    RAISE EXCEPTION 'CARGO_AD_ROUTE_INVALID' USING ERRCODE = 'P0001';
-  END IF;
-
-  INSERT INTO private.cargo_ad_idempotency (
-    operation_name, idempotency_key, actor_user_id, request_sha256
-  ) VALUES ('create_cargo_ad', p_idempotency_key, p_actor_user_id, p_request_sha256)
-  ON CONFLICT (operation_name, idempotency_key) DO NOTHING;
-
-  SELECT * INTO v_existing FROM private.cargo_ad_idempotency
-  WHERE operation_name = 'create_cargo_ad' AND idempotency_key = p_idempotency_key
-  FOR UPDATE;
-  IF v_existing.actor_user_id <> p_actor_user_id
-    OR v_existing.request_sha256 <> p_request_sha256
-  THEN RAISE EXCEPTION 'IDEMPOTENCY_KEY_REUSED' USING ERRCODE = 'P0001'; END IF;
-  IF v_existing.response IS NOT NULL THEN
-    RETURN v_existing.response || jsonb_build_object('duplicate', true);
-  END IF;
 
   INSERT INTO public.cargo_ads (
     owner_id, origin_city_key, destination_city_key, origin_city_name,
@@ -329,12 +305,27 @@ BEGIN
     OR p_idempotency_key IS NULL OR length(p_idempotency_key) NOT BETWEEN 1 AND 120
     OR p_request_sha256 IS NULL OR p_request_sha256 !~ '^[0-9a-f]{64}$'
     OR p_offered_price_toman IS NULL OR p_offered_price_toman <= 0
+    OR p_offered_price_toman > 999999999999999999
     OR (p_message IS NOT NULL AND length(p_message) > 500)
   THEN RAISE EXCEPTION 'CARGO_AD_OFFER_INVALID' USING ERRCODE = 'P0001'; END IF;
 
   IF NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = p_actor_user_id AND p.status = 'active')
     OR NOT private.has_active_user_role(p_actor_user_id, 'driver')
   THEN RAISE EXCEPTION 'DRIVER_ROLE_REQUIRED' USING ERRCODE = 'P0001'; END IF;
+
+  INSERT INTO private.cargo_ad_idempotency (
+    operation_name, idempotency_key, actor_user_id, request_sha256
+  ) VALUES ('submit_cargo_ad_offer', p_idempotency_key, p_actor_user_id, p_request_sha256)
+  ON CONFLICT (operation_name, idempotency_key) DO NOTHING;
+  SELECT * INTO v_existing FROM private.cargo_ad_idempotency
+  WHERE operation_name = 'submit_cargo_ad_offer' AND idempotency_key = p_idempotency_key
+  FOR UPDATE;
+  IF v_existing.actor_user_id <> p_actor_user_id
+    OR v_existing.request_sha256 <> p_request_sha256
+  THEN RAISE EXCEPTION 'IDEMPOTENCY_KEY_REUSED' USING ERRCODE = 'P0001'; END IF;
+  IF v_existing.response IS NOT NULL THEN
+    RETURN v_existing.response || jsonb_build_object('duplicate', true);
+  END IF;
 
   SELECT * INTO v_ad FROM public.cargo_ads
   WHERE id = p_cargo_ad_id AND status = 'published' AND expires_at > now()
@@ -349,20 +340,6 @@ BEGIN
   IF NOT FOUND THEN RAISE EXCEPTION 'ACTIVE_OWN_VEHICLE_REQUIRED' USING ERRCODE = 'P0001'; END IF;
   IF v_ad.required_vehicle_type <> 'any' AND v_ad.required_vehicle_type <> v_vehicle.vehicle_type THEN
     RAISE EXCEPTION 'CARGO_AD_VEHICLE_TYPE_MISMATCH' USING ERRCODE = 'P0001';
-  END IF;
-
-  INSERT INTO private.cargo_ad_idempotency (
-    operation_name, idempotency_key, actor_user_id, request_sha256
-  ) VALUES ('submit_cargo_ad_offer', p_idempotency_key, p_actor_user_id, p_request_sha256)
-  ON CONFLICT (operation_name, idempotency_key) DO NOTHING;
-  SELECT * INTO v_existing FROM private.cargo_ad_idempotency
-  WHERE operation_name = 'submit_cargo_ad_offer' AND idempotency_key = p_idempotency_key
-  FOR UPDATE;
-  IF v_existing.actor_user_id <> p_actor_user_id
-    OR v_existing.request_sha256 <> p_request_sha256
-  THEN RAISE EXCEPTION 'IDEMPOTENCY_KEY_REUSED' USING ERRCODE = 'P0001'; END IF;
-  IF v_existing.response IS NOT NULL THEN
-    RETURN v_existing.response || jsonb_build_object('duplicate', true);
   END IF;
 
   INSERT INTO public.cargo_ad_offers (
