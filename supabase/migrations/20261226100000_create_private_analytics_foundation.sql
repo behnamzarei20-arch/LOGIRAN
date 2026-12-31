@@ -218,7 +218,7 @@ BEGIN
   END IF;
 END;
 $$;
-DO $
+DO $shipment_index_guard$
 DECLARE
   v_has_single_column_unique boolean;
 BEGIN
@@ -240,7 +240,7 @@ BEGIN
       ON public.shipments (cargo_id);
   END IF;
 END;
-$;
+$shipment_index_guard$;
 
 ALTER TABLE private.analytics_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE private.operation_idempotency ENABLE ROW LEVEL SECURITY;
