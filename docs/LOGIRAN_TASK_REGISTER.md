@@ -829,3 +829,16 @@
 - **ایمنی:** شاخه موقت است؛ هیچ PR نهایی یا merge انجام نشده. Migration فقط در PostgreSQL موقت CI اجرا می‌شود. هیچ دستور `--remote`، `db push`، `apply_migration` یا تغییر Supabase Production مجاز یا اجرا نشده است.
 - **وضعیت این گام:** منتظر اجرای دستی یک‌بارهٔ workflow از سوی مالک مخزن روی شاخهٔ `work/sec-01b-cli-bootstrap` هستیم تا فایل timestampدار خروجی CLI از لاگ استخراج شود؛ پس از آن کد موقت حذف و بستهٔ نهایی چهارفایلی تکمیل و در PR مستقل ارائه می‌شود.
 - لینک merge SEC-01A: https://github.com/behnamzarei20-arch/LOGIRAN/commit/8de72c11f7f1610052e57f3e04766e435fcdfd31
+
+
+
+### تکمیل bootstrap و ساخت Migration رسمی SEC-01B — 2026-12-31
+
+- اجرای دستی workflow شماره `52917930225` روی شاخه `work/sec-01b-cli-bootstrap` با نتیجه **success** پایان یافت؛ هر دو job موفق شدند.
+- Supabase CLI نسخه pin‌شده `3.8.0` فایل را با دستور رسمی `migration new restrict_profiles_update_columns` ساخت. نام دقیق تولیدشده: `supabase/migrations/20261231064417_restrict_profiles_update_columns.sql`.
+- لاگ CI تأیید می‌کند Migration روی PostgreSQL 15 موقت اعمال شده و تست `supabase/tests/profiles-column-privileges.test.sql` با پیام `SEC-01B profiles column privilege tests passed` موفق شده است؛ تست‌های دیگر همان workflow نیز موفق‌اند.
+- bootstrap موقت CLI از `scripts/test-supabase-migrations.sh` حذف شد؛ اجرای دائمی تست SEC-01B حفظ شده است.
+- این اجرا فقط از PostgreSQL موقت GitHub Actions استفاده کرد. هیچ اتصال، Migration، deploy یا تغییری در Supabase Production انجام نشد.
+- بسته نهایی SEC-01B هنوز نیازمند بازبینی diff نهایی و اجرای CI روی وضعیت کامل PR است؛ PR پس از تکمیل بازبینی ساخته می‌شود و بدون تأیید جداگانه ادغام نخواهد شد.
+- اجرای workflow: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52917930225
+- commit ساخت Migration: https://github.com/behnamzarei20-arch/LOGIRAN/commit/9a0ec706e6e53ca272d77efd05e159be377bac40
