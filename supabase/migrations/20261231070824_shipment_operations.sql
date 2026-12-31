@@ -300,6 +300,14 @@ REVOKE ALL ON FUNCTION public.execute_shipment_transition(uuid,uuid,text,text,te
 GRANT EXECUTE ON FUNCTION public.execute_shipment_transition(uuid,uuid,text,text,text,text)
   TO service_role;
 
+-- The legacy SECURITY DEFINER helpers accepted arbitrary recipients/actors and bypassed
+-- the table grants below. They have no remaining application call-sites and are replaced
+-- by execute_shipment_transition, so remove every execution grant.
+REVOKE ALL ON FUNCTION public.create_notification(uuid,text,text,text,uuid)
+  FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.create_shipment_event(uuid,text,text,text,text,uuid)
+  FROM PUBLIC, anon, authenticated, service_role;
+
 -- The client may read shipment state and history, but all lifecycle writes must use
 -- the authenticated Edge Function + service-role RPC transaction above.
 REVOKE ALL ON public.shipments FROM PUBLIC, anon, authenticated;
