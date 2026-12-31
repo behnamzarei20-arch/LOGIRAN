@@ -2,6 +2,14 @@
 -- Runs only in a dedicated disposable PostgreSQL database.
 -- The deliberately invalid historical reason_code must survive a rejected upgrade.
 
+CREATE TABLE public.profiles (
+  id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  role text,
+  status text NOT NULL DEFAULT 'active',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
 CREATE SCHEMA private;
 CREATE OR REPLACE FUNCTION private.reject_append_only_mutation()
 RETURNS trigger
