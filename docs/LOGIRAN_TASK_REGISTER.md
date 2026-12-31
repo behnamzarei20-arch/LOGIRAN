@@ -1117,3 +1117,9 @@
 - PR #278: run `53023737148` آزمون baseline ارتقای Cargo Ads، زنجیره PostgreSQL و Edge contract موفق؛ runهای `53023737249` (Admin Preview)، `53023737261` (Admin quality) و `53023737127` (Driver PWA) نیز موفق‌اند. هر چهار workflow مربوط به head این دور موفق گزارش شدند.
 - PR #279: run `53023749919` آزمون ترکیبی baseline Production → Cargo Ads → KYC، PostgreSQL fresh-install، Edge contract و Frontend validation را موفق اجرا کرد؛ E2E همان run در آن لحظه هنوز در حال اجرا بود. run `53023773127` نیز با assertion صریح default مربوط به `occurred_at`، baseline ترکیبی، PostgreSQL fresh-install، Edge و Frontend را موفق گذراند؛ E2E در حال اجرا بود. run نهایی head جدید `e72167543d12f467263ca5ac73a067680a2f8ea7` برای تأیید نهایی همه jobها در حال اجراست.
 - هیچ Migration یا تغییر دیگری در Supabase Production انجام نشده است. همه آزمون‌های snapshot روی PostgreSQL موقت و fixture پاک‌سازی‌شونده اجرا می‌شوند؛ این آزمون شبیه‌سازی‌شده جایگزین پذیرش مستقل در یک پروژه Supabase غیر Production نیست.
+
+
+### جلوگیری از تداخل محیط‌های E2E محلی — 2026-12-31
+- در run `53023773127` تمام jobهای PostgreSQL fresh-install، Edge، Frontend و ارتقای ترکیبی Production baseline → Cargo Ads → KYC موفق شدند؛ job مربوط به Auth/Storage E2E هنگام بالا آوردن Supabase محلی به‌علت اشغال هم‌زمان پورت `54322` متوقف شد. این شکست پیش از اجرای آزمون KYC و در مرحله راه‌اندازی Docker بود، نه شکست منطق احراز یا دسترسی.
+- برای جلوگیری از تکرار، job `supabase-auth-storage-e2e` دارای concurrency group سراسری مخزن و `cancel-in-progress: false` شد تا محیط‌های محلی Supabase پشت‌سرهم اجرا شوند و دو job هم‌زمان پورت‌های ثابت یکسان را اشغال نکنند.
+- اجرای E2E کامل پس از این تغییر باید روی head نهایی تأیید شود؛ موفقیت اجرای قبلی E2E پس از helper در run `53022914314` ثبت شده، اما جایگزین تأیید نهایی روی head فعلی نیست.
