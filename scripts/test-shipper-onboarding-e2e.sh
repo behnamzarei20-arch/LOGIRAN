@@ -72,18 +72,12 @@ call_function() {
 }
 
 # Confirm the Auth trigger provisioned active profiles before any KYC operation.
-psql "$DB_URL" -v ON_ERROR_STOP=1 -v owner_id="$owner_id" -v other_id="$other_id" <<'SQL'
-DO $check$
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM public.profiles WHERE id=:'owner_id'::uuid AND status='active') THEN
-    RAISE EXCEPTION 'Owner profile was not provisioned as active';
-  END IF;
-  IF NOT EXISTS (SELECT 1 FROM public.profiles WHERE id=:'other_id'::uuid AND status='active') THEN
-    RAISE EXCEPTION 'Second owner profile was not provisioned as active';
-  END IF;
-END;
-$check$;
-SQL
+owner_profile_active="$(psql "$DB_URL" -v ON_ERROR_STOP=1 -v owner_id="$owner_id" -Atc "SELECT EXISTS (SELECT 1 FROM public.profiles WHERE id=:'owner_id'::uuid AND status='active')")"
+other_profile_active="$(psql "$DB_URL" -v ON_ERROR_STOP=1 -v other_id="$other_id" -Atc "SELECT EXISTS (SELECT 1 FROM public.profiles WHERE id=:'other_id'::uuid AND status='active')")"
+[[ "$owner_profile_active" == "t" && "$other_profile_active" == "t" ]] || {
+  echo "FAIL: Auth signup did not provision both active profiles" >&2
+  exit 1
+}
 
 created="$(call_function "$owner_token" \
   '{"action":"create_submission","file_extensions":{"national_id_front":"png","national_id_back":"png","face_video":"mp4"}}' \
