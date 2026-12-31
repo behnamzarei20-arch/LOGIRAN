@@ -16,11 +16,8 @@ ALTER TABLE public.user_role_memberships
 ALTER TABLE public.driver_profiles
   ALTER COLUMN verification_status SET DEFAULT 'unverified';
 
-CREATE TABLE public.shipper_profiles (
-  user_id uuid PRIMARY KEY,
-  verification_status text NOT NULL DEFAULT 'unverified',
-  verification_note text
-);
+ALTER TABLE public.shipper_profiles
+  ALTER COLUMN verification_status SET DEFAULT 'unverified';
 
 CREATE TABLE public.user_role_membership_events (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
