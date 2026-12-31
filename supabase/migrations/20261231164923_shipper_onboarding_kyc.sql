@@ -342,6 +342,10 @@ BEGIN
   FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'SHIPPER_IDENTITY_NOT_FOUND' USING ERRCODE = 'P0001'; END IF;
   IF v_submission.status = 'pending' THEN
+    IF v_submission.national_id_fingerprint IS DISTINCT FROM p_national_id_fingerprint
+      OR v_submission.national_id_last4 IS DISTINCT FROM p_national_id_last4 THEN
+      RAISE EXCEPTION 'SHIPPER_IDENTITY_SUBMISSION_CONFLICT' USING ERRCODE = 'P0001';
+    END IF;
     RETURN jsonb_build_object('ok',true,'duplicate',true,'submission_id',p_submission_id);
   END IF;
   IF v_submission.status NOT IN ('draft','needs_correction') THEN
@@ -538,6 +542,12 @@ BEGIN
   END IF;
 
   IF p_decision = 'approved' THEN
+    IF NOT EXISTS (
+      SELECT 1 FROM public.profiles AS profile
+      WHERE profile.id = v_request.user_id AND profile.status = 'active'
+    ) THEN
+      RAISE EXCEPTION 'ACTIVE_ACCOUNT_REQUIRED' USING ERRCODE = 'P0001';
+    END IF;
     IF NOT EXISTS (
       SELECT 1 FROM public.shipper_identity_submissions AS submission
       WHERE submission.user_id = v_request.user_id
