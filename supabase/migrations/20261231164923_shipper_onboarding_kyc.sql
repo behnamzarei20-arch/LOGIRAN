@@ -185,7 +185,7 @@ CREATE POLICY shipper_identity_evidence_upload_own_draft
     AND (storage.foldername(name))[1] = auth.uid()::text
     AND name ~ (
       '^' || auth.uid()::text ||
-      '/[0-9a-f-]{36}/(national_id_front\.(jpg|jpeg|png|webp)|national_id_back\.(jpg|jpeg|png|webp)|face_video\.(mp4|webm))$'
+      '/[0-9a-f-]{36}/(national_id_front[.](jpg|jpeg|png|webp)|national_id_back[.](jpg|jpeg|png|webp)|face_video[.](mp4|webm))$'
     )
     AND EXISTS (
       SELECT 1
@@ -196,7 +196,6 @@ CREATE POLICY shipper_identity_evidence_upload_own_draft
     )
   );
 
-
 CREATE POLICY shipper_identity_evidence_update_own_draft
   ON storage.objects FOR UPDATE TO authenticated
   USING (
@@ -204,7 +203,23 @@ CREATE POLICY shipper_identity_evidence_update_own_draft
     AND (storage.foldername(name))[1] = auth.uid()::text
     AND name ~ (
       '^' || auth.uid()::text ||
-      '/[0-9a-f-]{36}/(national_id_front\\.(jpg|jpeg|png|webp)|national_id_back\\.(jpg|jpeg|png|webp)|face_video\\.(mp4|webm))
+      '/[0-9a-f-]{36}/(national_id_front[.](jpg|jpeg|png|webp)|national_id_back[.](jpg|jpeg|png|webp)|face_video[.](mp4|webm))$'
+    )
+    AND EXISTS (
+      SELECT 1 FROM public.shipper_identity_submissions AS submission
+      WHERE submission.id::text = (storage.foldername(name))[2]
+        AND submission.user_id = auth.uid()
+        AND submission.status IN ('draft','needs_correction')
+    )
+  )
+  WITH CHECK (
+    bucket_id = 'shipper-identity-evidence'
+    AND (storage.foldername(name))[1] = auth.uid()::text
+    AND name ~ (
+      '^' || auth.uid()::text ||
+      '/[0-9a-f-]{36}/(national_id_front[.](jpg|jpeg|png|webp)|national_id_back[.](jpg|jpeg|png|webp)|face_video[.](mp4|webm))$'
+    )
+    AND EXISTS (
       SELECT 1 FROM public.shipper_identity_submissions AS submission
       WHERE submission.id::text = (storage.foldername(name))[2]
         AND submission.user_id = auth.uid()
