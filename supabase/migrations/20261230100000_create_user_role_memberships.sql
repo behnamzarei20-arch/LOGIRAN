@@ -71,6 +71,10 @@ BEGIN
           source = COALESCE(source, 'legacy_backfill'),
           idempotency_key = COALESCE(idempotency_key, 'legacy-membership-event-v1:' || id::text),
           occurred_at = COALESCE(occurred_at, created_at)
+      WHERE event_type IS NULL
+         OR source IS NULL
+         OR idempotency_key IS NULL
+         OR occurred_at IS NULL
     $sql$;
 
     IF EXISTS (
@@ -88,7 +92,8 @@ BEGIN
     UPDATE public.user_role_membership_events
     SET source = COALESCE(source, 'system'),
         idempotency_key = COALESCE(idempotency_key, 'membership-event-v1:' || id::text),
-        occurred_at = COALESCE(occurred_at, created_at);
+        occurred_at = COALESCE(occurred_at, created_at)
+    WHERE source IS NULL OR idempotency_key IS NULL OR occurred_at IS NULL;
   END IF;
 
   UPDATE public.user_role_membership_events
