@@ -1015,3 +1015,20 @@
 - Workflow برای اجرای خودکار تست‌ها روی push شاخه `work/shipper-onboarding-kyc` نیز تنظیم شد؛ bootstrap موقت CLI حذف شده و permission فقط read است.
 - آخرین تغییرات هنوز CI واقعی روی head جدید ندارند؛ کامیت‌های تغییرات در زنجیرهٔ شاخه هستند و باید PR/CI اجرا شود تا خطاهای SQL و تست‌ها بررسی شوند. این مرحله را کامل یا آماده ادغام اعلام نمی‌کنیم.
 - هیچ Migration، deploy، secret/config یا data mutation در Supabase Production انجام نشده است. هیچ merge انجام نشده است.
+
+
+### پیاده‌سازی KYC صاحب کالا، درخواست نقش و پنل بازبینی — 2026-12-31
+
+- Migration افزایشی `20261231164923_shipper_onboarding_kyc.sql` اکنون شامل جداول submission/evidence/event، درخواست نقش و رویدادهای آن، bucket خصوصی، RLS، سیاست‌های محدود Storage، idempotency، rate limit و RPCهای service_role است. Migration تاریخی احراز هویت تغییر نکرده است.
+- سه مدرک الزامی: تصویر روی کارت ملی، تصویر پشت کارت ملی، ویدیوی چهره همراه کارت. Edge Function فرمت/اندازه و امضای ابتدایی فایل را بررسی می‌کند؛ کد ملی خام ذخیره نمی‌شود و fingerprint با HMAC ساخته می‌شود. بررسی ویدیو انسانی است، نه liveness خودکار.
+- برای اصلاح پرونده، امکان جایگزینی مدارک در وضعیت draft/needs_correction فراهم شده و فایل‌های ناقصِ ثبت‌نشده هنگام شروع مجدد پاک‌سازی می‌شوند. رویدادهای ممیزی تغییرناپذیرند؛ فقط null شدن FKها هنگام حذف رکورد مجاز است تا تاریخچه باقی بماند.
+- gate انتشار آگهی در RPC و trigger به KYC v2 و وجود واقعی هر سه فایل خصوصی متصل شده؛ legacy verified به‌تنهایی کافی نیست. نقش shipper فقط پس از KYC verified، حساب فعال و تصمیم مدیر مجاز فعال می‌شود.
+- Edge Function جدید `shipper-onboarding` با JWT و کنترل actor سمت سرور، وضعیت، ساخت پرونده، ارسال مدارک، درخواست نقش، صف بازبینی، لینک signed کوتاه‌عمر و تصمیم مدیر را پوشش می‌دهد. RPCهای private از طریق wrapperهای public فقط برای service_role قابل فراخوانی‌اند.
+- مسیر صاحب کالا اکنون ابتدا از onboarding سروری عبور می‌کند؛ پس از KYC تأییدشده و نقش فعال به اپ آگهی‌ها وارد می‌شود. پنل ادمین دوم ساخته نشده؛ بخش بازبینی KYC در همان `AdminWorkspace` ادغام شده و ورود `/admin` با OTP و مجوز server-side انجام می‌شود. ورود نمایشی محلی در این مسیر امنیت ایجاد نمی‌کند و برای دسترسی واقعی پذیرفته نیست.
+- تست‌ها در اجرای GitHub Actions شماره 53007846751 موفق شدند: PostgreSQL migration chain و تست‌های قرارداد/امنیت، Edge Function type-check/tests، TypeScript typecheck، ESLint فایل‌های تغییرکرده و production build. لینک: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/53007846751
+- PR شماره 279 فقط Draft و برای بررسی/CI است؛ base شاخه `work/cargo-ads-mvp` و head `work/shipper-onboarding-kyc`. هیچ merge انجام نشده است.
+- موانع باقی‌مانده پیش از انتشار واقعی:
+  1. Secret پایدار `SHIPPER_NATIONAL_ID_HMAC_SECRET` باید در محیط Edge به‌صورت امن تنظیم شود؛ در این کار هیچ secret/config در Supabase Production تغییر نکرده است.
+  2. تطبیق رسمی شماره موبایل با کد ملی از طریق شاهکار یا روش معتبر هنوز به provider و قرارداد/دسترسی معتبر نیاز دارد؛ بررسی دستی سه مدرک به‌تنهایی این الزام جداگانه را اثبات نمی‌کند.
+  3. تست end-to-end واقعی با Supabase Auth/Storage و حساب مدیر دارای مجوز، و اتصال عملی صف به محیط واقعی، هنوز انجام نشده است.
+- هیچ Migration، deploy، secret/config یا data mutation در Supabase Production انجام نشده است. هیچ PR ادغام نشده است.
