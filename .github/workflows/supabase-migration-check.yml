@@ -8,6 +8,14 @@ on:
       - "scripts/generate-geo-catalogue.mjs"
       - "src/data/iranLocations.ts"
       - "src/data/iranDistanceLocations.ts"
+      - "src/pages/owner/**"
+      - "src/pages/admin/**"
+      - "src/lib/shipperOnboarding.ts"
+      - "src/main.tsx"
+      - "src/pages/owner/**"
+      - "src/pages/admin/**"
+      - "src/lib/shipperOnboarding.ts"
+      - "src/main.tsx"
       - ".github/workflows/supabase-migration-check.yml"
   push:
     branches: [main, work/shipper-onboarding-kyc]
@@ -24,6 +32,28 @@ permissions:
   contents: read
 
 jobs:
+
+  frontend-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: TypeScript typecheck
+        run: npm run typecheck
+      - name: ESLint onboarding and admin entry files
+        run: npx eslint src/lib/shipperOnboarding.ts src/pages/owner/OwnerRoute.tsx src/pages/owner/ShipperOnboardingApp.tsx src/pages/admin/AdminAuthRoute.tsx src/pages/admin/AdminShipperIdentityReview.tsx src/pages/admin/AdminWorkspace.tsx src/main.tsx
+      - name: Production build
+        run: npm run build
+        env:
+          VITE_ENABLE_ADMIN_DEMO_DATA: "false"
 
   edge-function-contract-tests:
     runs-on: ubuntu-latest
