@@ -4,7 +4,7 @@
 -- They are intentionally isolated from the current migration-chain test database.
 
 CREATE TABLE public.profiles (
-  id uuid PRIMARY KEY,
+  id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   status text NOT NULL,
   role text NOT NULL DEFAULT 'driver' CHECK (role IN ('driver','shipper','admin')),
   full_name text NOT NULL DEFAULT '',
@@ -442,6 +442,14 @@ BEGIN
   END IF;
 END;
 $$;
+
+-- Synthetic Auth principals mirror the foreign-key ownership in Production.
+INSERT INTO auth.users (id, raw_user_meta_data, raw_app_meta_data) VALUES
+ ('00000000-0000-0000-0000-000000000001','{}'::jsonb,'{}'::jsonb),
+ ('00000000-0000-0000-0000-000000000002','{}'::jsonb,'{}'::jsonb),
+ ('00000000-0000-0000-0000-000000000003','{}'::jsonb,'{}'::jsonb),
+ ('00000000-0000-0000-0000-000000000004','{}'::jsonb,'{}'::jsonb),
+ ('00000000-0000-0000-0000-000000000005','{}'::jsonb,'{}'::jsonb);
 
 -- Fixed actors: admin, suspended admin, shipper, driver, and unrelated user.
 INSERT INTO public.profiles(id,status,role) VALUES
