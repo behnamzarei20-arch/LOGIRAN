@@ -1060,3 +1060,15 @@
 - معیار پذیرش نهایی: CI روی head تازهٔ این شاخه موفق باشد؛ PRهای #276 و #277 باز و ادغام‌نشده باقی بمانند؛ هیچ SQL/DDL/Migration/deploy در Production اجرا نشود.
 - نتیجهٔ CI پس از اصلاح: run [52940021446](https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52940021446) روی head `2e3028b989acfead8ef376c5a4f0f57021bd1ff1` با نتیجهٔ `success` کامل شد؛ هر سه job یعنی `postgres-migration-test`، `edge-function-contract-tests` و `production-baseline-upgrade-test` موفق شدند. این CI کد اصلاح‌شده را روی PostgreSQL موقت و fixture هدفمند Production آزمود، نه روی Supabase Production.
 
+### آزمون منفی واقعی Migration برای reason_code تاریخی نامعتبر — 2026-12-31
+
+**دامنهٔ تأییدشده:** فقط سه فایل روی شاخهٔ `work/sec-01c-prod-compat`؛ بدون تغییر Migration اصلی، بدون merge و بدون هرگونه تغییر در Supabase Production.
+
+- فایل جدید `supabase/tests/production-membership-invalid-reason-code.fixture.sql` یک دیتابیس آزمایشی مستقل با schema قدیمی عضویت و یک رویداد تاریخی دارای `reason_code` با طول ۸۱ می‌سازد؛ داده‌ها کاملاً مصنوعی‌اند.
+- `scripts/test-production-shipment-upgrade.sh` پس از سناریوی مثبت، دیتابیس موقت دوم می‌سازد و فقط Migration پل عضویت `20261230100000_create_user_role_memberships.sql` را روی fixture منفی اجرا می‌کند.
+- runner موفقیت ناخواستهٔ Migration را رد می‌کند؛ همچنین صرف هر خطای عمومی را کافی نمی‌داند و باید متن دقیق guard مورد انتظار را در خروجی ببیند.
+- پس از رد Migration، runner مقدار تاریخی `reason_code` را دوباره می‌خواند و برابری دقیق آن با مقدار اولیه را assert می‌کند؛ بنابراین حذف/تهی‌سازی یا تغییر مقدار پذیرفته نمی‌شود.
+- دیتابیس منفی نیز با trap پاک‌سازی می‌شود؛ اجرای runner همچنان فقط با `LOGIRAN_TEST_DISPOSABLE_DB=1` مجاز است.
+- معیار پذیرش: اجرای CI کامل روی head جدید موفق باشد؛ PRهای #276 و #277 باز و ادغام‌نشده بمانند؛ هیچ SQL/DDL/Migration/deploy در Supabase Production اجرا نشود.
+- آزمون فقط در PostgreSQL موقت GitHub Actions اجرا می‌شود و به‌تنهایی سازگاری کامل با Production زنده را اثبات نمی‌کند.
+
