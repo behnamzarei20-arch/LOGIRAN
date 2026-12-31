@@ -40,7 +40,7 @@ BEGIN
     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid='public.cargo_ads'::regclass AND tgname='cargo_ads_require_shipper_identity_v2' AND NOT tgisinternal) THEN
     RAISE EXCEPTION 'CARGO_ADS_KYC_V2_PUBLISH_GATE_MISSING';
   END IF;
-  IF (SELECT count(*) FROM public.shipments) <> 1 THEN
+  IF (SELECT count(*) FROM public.shipments) <> (SELECT shipments_count FROM public.production_upgrade_baseline) THEN
     RAISE EXCEPTION 'KYC_OR_CARGO_ADS_MIGRATION_CREATED_OR_CHANGED_SHIPMENTS';
   END IF;
 END;
