@@ -963,3 +963,31 @@
 - بررسی Edge Function و client release order تا هیچ کلاینتی پیش از deploy امن، endpoint غایب را فراخوانی نکند.
 
 این مرحله فقط ممیزی خواندنی است؛ هر تغییر schema، Migration، Edge deploy یا data backfill نیازمند شرح فایل‌به‌فایل و تأیید صریح جداگانه است.
+
+
+## SEC-01C — پل سازگاری خط مبنای Production و آزمون ارتقا — 2026-12-31
+
+**مبنای تازه:** ممیزی فقط‌خواندنی روی پروژه Supabase با ref `xbqqbybxipmbfifluixy` تکرار شد. هیچ SQL تغییردهنده، Migration، deploy، secret یا تنظیمی در Production اجرا نشد.
+
+### یافته‌های تکمیلی از کاتالوگ زنده
+- `public.user_role_memberships` در Production با ساختار قدیمی‌تر وجود دارد: `id uuid` کلید اصلی، یکتایی `(user_id, role)`، نقش‌های `driver/shipper/admin`، وضعیت‌های `active/suspended/revoked` و ستون‌های `granted_by/created_at`. ستون‌های مورد انتظار Migration main یعنی `granted_at/updated_at` در این snapshot وجود نداشتند.
+- `public.user_role_membership_events` در Production دارای `id uuid`، `membership_id` اجباری، `user_id`، `role`، `action` اجباری، `actor_id` و `created_at` است؛ ستون‌های lineage جدید یعنی `event_type`، `actor_user_id`، `source`، `reason_code`، `idempotency_key` و `occurred_at` وجود نداشتند.
+- `public.idempotency_records` دارای `id uuid`، `actor_id`، `operation_name`، `idempotency_key uuid`، `payload_hash`، `response` و `created_at` است. این جدول و کلید UUID آن باید حفظ شود.
+- تابع Production `public.accept_offer(uuid,uuid)` Shipment را مستقیماً با وضعیت `accepted` می‌سازد و رکورد idempotency را در `public.idempotency_records` ذخیره می‌کند.
+- تابع `public.transition_shipment(uuid,text,text,uuid)` همچنان مسیر legacy با `SECURITY DEFINER` و مجوز اجرای authenticated/service_role است؛ در این بسته عمداً قطع نشده، چون cutover باید پس از هماهنگی کلاینت و endpoint جدید انجام شود.
+
+### تغییرات شاخه `work/sec-01c-prod-compat`
+- `supabase/migrations/20261230100000_create_user_role_memberships.sql`: پل افزایشی برای ستون‌های قدیمی عضویت و رویداد اضافه شد. `granted_at/updated_at` به جدول عضویت افزوده می‌شوند؛ ستون‌های جدید رویداد افزوده و از `action/actor_id/created_at` به‌صورت قابل‌ردیابی backfill می‌شوند. `membership_id/action` قدیمی حذف نمی‌شوند، اما برای درج رویدادهای جدید nullable می‌شوند. شناسه‌ها و تاریخچه قدیمی حفظ می‌شوند.
+- `supabase/migrations/20261231070824_shipment_operations.sql`: REVOKE توابع کمکی قدیمی فقط در صورت وجود امضای دقیق تابع اجرا می‌شود؛ نبودن آن‌ها در Production دیگر باعث شکست Migration نمی‌شود.
+- fixtureهای `production-legacy-admin-authorization.test.sql` و `production-legacy-user-rpcs.test.sql` به ساختار مشاهده‌شده Production نزدیک‌تر شدند؛ شامل شناسه UUID رویدادها، زمان‌ها، کلید اصلی/یکتایی عضویت و ستون‌های پروفایل.
+- `scripts/test-production-shipment-upgrade.sh` و `supabase/tests/production-shipment-upgrade.test.sql` افزوده شدند. این تست‌ها در دیتابیس موقت مستقل، snapshot ساختاری پاک‌سازی‌شده را می‌سازند و migrationهای پس از آخرین نسخه مشاهده‌شده Production یعنی `20261217075502` را به ترتیب اجرا می‌کنند.
+- Workflow یک job مستقل PostgreSQL 17 برای اجرای این آزمون اضافه کرده است.
+- آزمون سازگاری بررسی می‌کند: حفظ idempotency قدیمی، عدم ارتقای خودکار ادمین عمومی به root/operations، حفظ Shipmentهای موجود با وضعیت accepted، انتقال accepted → picked_up، replay idempotency، رد پذیرش دوباره، و حفظ مسیر legacy تا cutover برنامه‌ریزی‌شده.
+
+### مرز ایمنی و وضعیت
+- این fixture فقط schema و actorهای مصنوعی دارد؛ داده یا شناسهٔ کاربر Production در آن کپی نشده است.
+- تغییر Migrationهای فوق فقط در شاخه توسعه و برای lineageای است که در Production هنوز اعمال نشده‌اند؛ هیچ Migration تاریخی اعمال‌شده در Production بازنویسی نشده است.
+- تست CI این بسته هنوز باید از طریق PR اجرا و نتیجه آن بررسی شود؛ تا پیش از موفقیت همه jobها، سازگاری ارتقا اثبات‌شده محسوب نمی‌شود.
+- هیچ Migration، deploy، تغییر ACL، داده یا تنظیمی در Supabase Production اجرا نشده است.
+- `public.transition_shipment` فعلاً فعال باقی می‌ماند؛ غیرفعال‌سازی آن یک مرحله cutover جداگانه پس از rollout کلاینت/Edge و آزمون rollback است.
+- شاخه: `work/sec-01c-prod-compat`؛ این شاخه روی شاخه SEC-01C سوار است و باید ابتدا بازبینی/ادغام شود تا تغییرات آن وارد PR اصلی SEC-01C شوند.
