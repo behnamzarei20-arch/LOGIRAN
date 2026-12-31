@@ -1130,21 +1130,6 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
   };
 
   const HomePage = () => {
-    const [frequentRoutesOpen, setFrequentRoutesOpen] = useState(false);
-    useEffect(() => {
-      if (!frequentRoutesOpen) return;
-      return registerBackHandler(() => { setFrequentRoutesOpen(false); return true; }, 150);
-    }, [frequentRoutesOpen]);
-    const frequentMenuRef = useRef<HTMLDivElement>(null);
-    const frequentRoutes = [{from:'تهران',to:'مشهد'},{from:'کرج',to:'اصفهان'},{from:'تبریز',to:'تهران'}];
-    useEffect(() => {
-      if (!frequentRoutesOpen) return;
-      const closeOnOutsidePress = (event: PointerEvent) => {
-        if (!frequentMenuRef.current?.contains(event.target as Node)) setFrequentRoutesOpen(false);
-      };
-      document.addEventListener('pointerdown', closeOnOutsidePress);
-      return () => document.removeEventListener('pointerdown', closeOnOutsidePress);
-    }, [frequentRoutesOpen]);
     const resolveUncertainContact = (item: typeof contactHistory[number], status:'agreed'|'declined') => {
       const load = loads.find(l=>l.id===item.loadId);
       if (!load) return;
@@ -1196,15 +1181,6 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
       setLocationReturnPage('home');
       go('destination-select');
     };
-    const chooseNearbyOrigin = () => {
-      setOriginProvince('');
-      setOriginCounty('');
-      setOrigin('__nearby__');
-      setOriginText('اطراف من');
-      requestNearbyLocation();
-      setSearchSubmitted(false);
-      setActiveSearchField('destination');
-    };
     const chooseAllDestinations = () => {
       setDestinationProvince('');
       setDestinationCounty('');
@@ -1236,10 +1212,6 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
               </span>
               
             </button>
-            <button type="button" onClick={chooseNearbyOrigin} aria-pressed={origin === '__nearby__'} className={`home-location-quick-button flex min-h-11 shrink-0 flex-col items-center justify-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-black transition-colors ${origin === '__nearby__' ? 'border-amber-500 bg-amber-100 text-amber-900 shadow-inner' : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-amber-50'}`}>
-              <Navigation className={`h-4 w-4 ${origin === '__nearby__' ? 'text-amber-800' : 'text-amber-600'}`} aria-hidden="true"/>
-              اطراف من
-            </button>
           </div>
         </div>
         </div>
@@ -1269,18 +1241,7 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
         </button>
       </section>
 
-      <div ref={frequentMenuRef} className="mt-1 w-full shrink-0" dir="rtl">
-        <div className="grid min-h-[58px] grid-cols-3 gap-2">
-          {frequentRoutesOpen ? frequentRoutes.map(route=><button key={route.from+'-'+route.to} type="button" onClick={()=>{setFrequentRoute({from:route.from,to:route.to});setFrequentRoutesOpen(false);go('frequent-route');}} className="flex min-h-[58px] flex-row items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-2 py-2 text-[11px] font-black text-slate-800 shadow-sm active:bg-amber-50">
-            <span>{route.from}</span><span className="text-amber-600">&gt;</span><span>{route.to}</span>
-          </button>) : <div className="col-span-3 min-h-[58px]" aria-hidden="true"/>}
-        </div>
-        <div className="mt-2 flex justify-start">
-          <button type="button" onClick={()=>setFrequentRoutesOpen(value=>!value)} aria-expanded={frequentRoutesOpen} aria-label="مسیرهای پرتکرار" className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-amber-700 shadow-md transition-transform active:scale-95">
-            <Route className="h-5 w-5"/>
-          </button>
-        </div>
-      </div>
+
     </div>;
   };
 
