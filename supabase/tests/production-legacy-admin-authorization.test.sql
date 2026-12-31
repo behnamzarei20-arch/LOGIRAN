@@ -133,6 +133,29 @@ LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path TO ''
 AS $function$ SELECT public.has_active_role('admin'); $function$;
 
+-- Match the live helper ACLs: role checks are callable by authenticated users,
+-- while request identity extraction is not exposed as a client RPC.
+REVOKE ALL ON FUNCTION public.logiran_request_uid() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.logiran_request_uid() TO service_role;
+REVOKE ALL ON FUNCTION public.has_active_role(text), public.is_admin() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.has_active_role(text), public.is_admin() TO authenticated, service_role;
+
+DO $
+BEGIN
+  IF has_function_privilege('anon','public.has_active_role(text)','EXECUTE')
+    OR has_function_privilege('anon','public.is_admin()','EXECUTE')
+    OR has_function_privilege('authenticated','public.logiran_request_uid()','EXECUTE')
+    OR has_function_privilege('anon','public.logiran_request_uid()','EXECUTE') THEN
+    RAISE EXCEPTION 'helper function client ACLs are broader than the Production contract';
+  END IF;
+  IF NOT has_function_privilege('authenticated','public.has_active_role(text)','EXECUTE')
+    OR NOT has_function_privilege('authenticated','public.is_admin()','EXECUTE')
+    OR NOT has_function_privilege('service_role','public.logiran_request_uid()','EXECUTE') THEN
+    RAISE EXCEPTION 'helper function grants do not match the Production contract';
+  END IF;
+END;
+$;
+
 -- Exact Production body snapshot.
 CREATE OR REPLACE FUNCTION public.review_identity_verification(
   p_submission_id uuid,
