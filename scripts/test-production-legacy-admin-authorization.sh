@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ "\${LOGIRAN_TEST_DISPOSABLE_DB:-}" != "1" ]]; then
+if [[ "${LOGIRAN_TEST_DISPOSABLE_DB:-}" != "1" ]]; then
   echo "Refusing to create/drop a database without LOGIRAN_TEST_DISPOSABLE_DB=1" >&2
   exit 2
 fi
 
-: "\${PGHOST:=127.0.0.1}"
-: "\${PGPORT:=5432}"
-: "\${PGUSER:=postgres}"
-: "\${PGPASSWORD:=postgres}"
-: "\${PGDATABASE:=logiran}"
+: "${PGHOST:=127.0.0.1}"
+: "${PGPORT:=5432}"
+: "${PGUSER:=postgres}"
+: "${PGPASSWORD:=postgres}"
+: "${PGDATABASE:=logiran}"
 export PGHOST PGPORT PGUSER PGPASSWORD PGDATABASE
 
 readonly ORIGINAL_DATABASE="$PGDATABASE"
-readonly TEST_DATABASE="\${PGDATABASE}_legacy_admin_auth"
+readonly TEST_DATABASE="${PGDATABASE}_legacy_admin_auth"
 
 cleanup() {
   export PGDATABASE="$ORIGINAL_DATABASE"
