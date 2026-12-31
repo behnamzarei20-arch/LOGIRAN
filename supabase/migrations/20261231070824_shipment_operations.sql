@@ -68,7 +68,7 @@ DECLARE
   v_request_hash text;
   v_notification_body text;
 BEGIN
-  IF p_actor_user_id IS NULL OR p_shipment_id IS NULL
+  IF p_actor_user_id IS NULL OR p_shipment_id IS NULL OR p_action IS NULL
     OR p_action NOT IN ('accept','picked_up','in_transit','delivered','completed','cancel')
     OR p_idempotency_key IS NULL
     OR length(p_idempotency_key) NOT BETWEEN 1 AND 120
