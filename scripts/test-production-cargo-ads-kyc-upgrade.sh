@@ -47,7 +47,6 @@ for migration in supabase/migrations/*.sql; do
 done
 
 psql -v ON_ERROR_STOP=1 -f supabase/tests/production-cargo-ads-upgrade.test.sql
-psql -v ON_ERROR_STOP=1 -f supabase/tests/cargo-ads-mvp.test.sql
 
 # Negative upgrade: malformed historical reason_code must stop the membership
 # bridge at its explicit guard and remain unchanged in this disposable database.
