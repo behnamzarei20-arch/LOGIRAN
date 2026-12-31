@@ -604,7 +604,7 @@ AS $function$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM public.shipper_identity_submissions AS submission
-    WHERE submission.user_id = NEW.shipper_id
+    WHERE submission.user_id = NEW.owner_id
       AND submission.status = 'verified'
       AND (
         SELECT count(*) FROM public.shipper_identity_evidence AS evidence
