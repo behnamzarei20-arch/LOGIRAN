@@ -136,6 +136,31 @@ BEGIN
     RAISE EXCEPTION 'LEGACY_MEMBERSHIP_EVENT_BRIDGE_FAILED';
   END IF;
 
+  -- Every legacy actor must be copied even when the other bridge fields were
+  -- already populated by an earlier/partial upgrade attempt.
+  IF EXISTS (
+    SELECT 1
+    FROM public.user_role_membership_events
+    WHERE actor_id IS NOT NULL
+      AND actor_user_id IS DISTINCT FROM actor_id
+  ) THEN
+    RAISE EXCEPTION 'LEGACY_MEMBERSHIP_EVENT_ACTOR_BACKFILL_FAILED';
+  END IF;
+
+  -- Invalid reason codes must be rejected, never silently nulled or truncated.
+  BEGIN
+    INSERT INTO public.user_role_membership_events (
+      user_id, role, event_type, source, reason_code, idempotency_key, occurred_at
+    ) VALUES (
+      '00000000-0000-0000-0000-000000000004',
+      'driver', 'activated', 'system', repeat('x', 81),
+      'production-invalid-reason-code-regression-v1', now()
+    );
+    RAISE EXCEPTION 'TEST_EXPECTED_INVALID_REASON_CODE_REJECTION';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+
   SELECT shipment.id INTO v_shipment_id
   FROM public.shipments AS shipment
   WHERE shipment.shipper_id = '00000000-0000-0000-0000-000000000003'
