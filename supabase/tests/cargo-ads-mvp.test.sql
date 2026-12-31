@@ -48,11 +48,11 @@ INSERT INTO public.identity_verification_submissions (
 
 -- KYC v2 fixture: legacy verification alone must no longer authorize publication.
 INSERT INTO public.shipper_identity_submissions (
-  id,user_id,status,national_id_fingerprint,national_id_last4,submitted_at,reviewed_at
+  id,user_id,status,create_idempotency_key,national_id_fingerprint,national_id_last4,submitted_at,reviewed_at
 ) VALUES (
   'a3000000-0000-4000-8000-000000000001',
   'a1000000-0000-4000-8000-000000000001',
-  'verified',repeat('a',64),'0001',now(),now()
+  'verified','cargo-ads-v2-identity-fixture',repeat('a',64),'0001',now(),now()
 );
 INSERT INTO storage.objects(bucket_id,name) VALUES
   ('shipper-identity-evidence','a1000000-0000-4000-8000-000000000001/a3000000-0000-4000-8000-000000000001/national_id_front.jpg'),
