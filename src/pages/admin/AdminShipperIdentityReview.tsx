@@ -10,9 +10,10 @@ type IdentityItem = {
   national_id_last4: string | null;
   submitted_at: string | null;
   created_at: string;
+  reviewer_note?: string | null;
   evidence: Array<{ evidence_kind: EvidenceKind; content_type: string; size_bytes: number }>;
 };
-type RoleRequest = { id: string; user_id: string; status: string; requested_at: string };
+type RoleRequest = { id: string; user_id: string; status: string; requested_at: string; decision_note?: string | null };
 type SignedFile = { url: string; expiresAt: number };
 
 const evidenceLabels: Record<EvidenceKind, string> = {
@@ -154,6 +155,7 @@ export default function AdminShipperIdentityReview() {
               <div><b className="block text-sm text-slate-900">پرونده {item.id.slice(0, 8)}</b><span className="mt-1 block text-xs text-slate-500">شناسه کاربر: {item.user_id}</span></div>
               <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-black text-amber-800">در انتظار بررسی</span>
             </div>
+            {item.reviewer_note && <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">یادداشت داخلی بازبین: {item.reviewer_note}</p>}
             <div className="grid grid-cols-2 gap-2 text-xs">
               <p className="rounded-lg bg-slate-50 p-2 text-slate-600">چهار رقم پایانی کد ملی: <b className="text-slate-900">{item.national_id_last4 ?? '—'}</b></p>
               <p className="rounded-lg bg-slate-50 p-2 text-slate-600">زمان ارسال: <b className="text-slate-900">{dateTime(item.submitted_at)}</b></p>
@@ -187,9 +189,12 @@ export default function AdminShipperIdentityReview() {
         {roleRequests.map(item => (
           <article key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <div className="min-w-0"><b className="block text-sm text-slate-900">درخواست {item.id.slice(0, 8)}</b><span className="mt-1 block text-xs text-slate-500">کاربر: {item.user_id}</span><span className="mt-1 block text-xs text-slate-500">زمان درخواست: {dateTime(item.requested_at)}</span></div>
-            <div className="flex gap-2">
+            <div className="flex flex-col items-end gap-2">
+              {item.decision_note && <p className="max-w-sm rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs leading-5 text-amber-900">یادداشت داخلی: {item.decision_note}</p>}
+              <div className="flex gap-2">
               <button type="button" disabled={!!busy} onClick={() => void decideRole(item, 'approved')} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-black text-white disabled:opacity-50">تأیید نقش</button>
               <button type="button" disabled={!!busy} onClick={() => void decideRole(item, 'rejected')} className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-black text-rose-800 disabled:opacity-50">رد درخواست</button>
+              </div>
             </div>
           </article>
         ))}
