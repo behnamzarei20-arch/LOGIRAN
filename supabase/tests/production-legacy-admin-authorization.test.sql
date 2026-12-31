@@ -3,6 +3,18 @@
 -- Function bodies below are snapshots read from Production on 2026-12-31.
 -- They are intentionally isolated from the current migration-chain test database.
 
+-- Shared Production trigger helper used by updated_at triggers on existing tables.
+CREATE OR REPLACE FUNCTION public.handle_updated_at()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path TO ''
+AS $function$
+BEGIN
+  NEW.updated_at = now();
+  RETURN NEW;
+END;
+$function$;
+
 CREATE TABLE public.profiles (
   id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   status text NOT NULL,
