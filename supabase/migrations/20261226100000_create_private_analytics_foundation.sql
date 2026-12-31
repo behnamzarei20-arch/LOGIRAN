@@ -218,7 +218,29 @@ BEGIN
   END IF;
 END;
 $$;
-CREATE UNIQUE INDEX IF NOT EXISTS shipments_one_per_cargo_uidx ON public.shipments (cargo_id);
+DO $
+DECLARE
+  v_has_single_column_unique boolean;
+BEGIN
+  SELECT EXISTS (
+    SELECT 1
+    FROM pg_index AS index
+    JOIN pg_attribute AS attribute
+      ON attribute.attrelid = index.indrelid
+     AND attribute.attname = 'cargo_id'
+     AND attribute.attnum = ANY (index.indkey::smallint[])
+    WHERE index.indrelid = 'public.shipments'::regclass
+      AND index.indisunique
+      AND index.indpred IS NULL
+      AND index.indnkeyatts = 1
+  ) INTO v_has_single_column_unique;
+
+  IF NOT v_has_single_column_unique THEN
+    CREATE UNIQUE INDEX IF NOT EXISTS shipments_one_per_cargo_uidx
+      ON public.shipments (cargo_id);
+  END IF;
+END;
+$;
 
 ALTER TABLE private.analytics_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE private.operation_idempotency ENABLE ROW LEVEL SECURITY;
