@@ -90,6 +90,61 @@ CREATE TABLE public.cargo_ad_views (
 );
 CREATE INDEX cargo_ad_views_owner_count_idx ON public.cargo_ad_views (cargo_ad_id);
 
+CREATE TABLE private.cargo_ad_rate_limits (
+  actor_user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  operation_name text NOT NULL CHECK (operation_name IN (
+    'create_ad', 'list_ads', 'list_my_ads', 'list_offers', 'submit_offer', 'record_view'
+  )),
+  window_started_at timestamptz NOT NULL,
+  request_count integer NOT NULL CHECK (request_count > 0),
+  PRIMARY KEY (actor_user_id, operation_name)
+);
+REVOKE ALL ON TABLE private.cargo_ad_rate_limits FROM PUBLIC, anon, authenticated;
+GRANT ALL ON TABLE private.cargo_ad_rate_limits TO service_role;
+
+CREATE OR REPLACE FUNCTION private.enforce_cargo_ad_rate_limit(
+  p_actor_user_id uuid,
+  p_operation_name text,
+  p_max_requests integer
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $cargo_ad_rate_limit$
+DECLARE
+  v_now timestamptz := clock_timestamp();
+  v_count integer;
+BEGIN
+  IF p_actor_user_id IS NULL OR p_operation_name NOT IN (
+    'create_ad', 'list_ads', 'list_my_ads', 'list_offers', 'submit_offer', 'record_view'
+  ) OR p_max_requests NOT BETWEEN 1 AND 1000 THEN
+    RAISE EXCEPTION 'CARGO_AD_RATE_LIMIT_CONFIG_INVALID' USING ERRCODE = 'P0001';
+  END IF;
+
+  INSERT INTO private.cargo_ad_rate_limits AS rate (
+    actor_user_id, operation_name, window_started_at, request_count
+  ) VALUES (p_actor_user_id, p_operation_name, v_now, 1)
+  ON CONFLICT (actor_user_id, operation_name) DO UPDATE
+  SET window_started_at = CASE
+        WHEN rate.window_started_at <= v_now - interval '1 minute' THEN v_now
+        ELSE rate.window_started_at
+      END,
+      request_count = CASE
+        WHEN rate.window_started_at <= v_now - interval '1 minute' THEN 1
+        ELSE rate.request_count + 1
+      END
+  RETURNING request_count INTO v_count;
+
+  IF v_count > p_max_requests THEN
+    RAISE EXCEPTION 'CARGO_AD_RATE_LIMITED' USING ERRCODE = 'P0001';
+  END IF;
+END;
+$cargo_ad_rate_limit$;
+REVOKE ALL ON FUNCTION private.enforce_cargo_ad_rate_limit(uuid,text,integer)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION private.enforce_cargo_ad_rate_limit(uuid,text,integer) TO service_role;
+
 CREATE TABLE private.cargo_ad_idempotency (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   operation_name text NOT NULL CHECK (operation_name IN ('create_cargo_ad', 'submit_cargo_ad_offer')),
@@ -186,6 +241,7 @@ BEGIN
     RETURN v_existing.response || jsonb_build_object('duplicate', true);
   END IF;
 
+  PERFORM private.enforce_cargo_ad_rate_limit(p_actor_user_id, 'create_ad', 10);
   SELECT * INTO v_origin FROM private.geo_places
   WHERE city_key = p_payload->>'origin_city_key' AND is_active = true;
   IF NOT FOUND THEN RAISE EXCEPTION 'ORIGIN_CITY_NOT_FOUND' USING ERRCODE = 'P0001'; END IF;
@@ -252,6 +308,8 @@ BEGIN
     OR (p_before_published_at IS NULL) <> (p_before_id IS NULL)
   THEN RAISE EXCEPTION 'CARGO_AD_PAGE_INVALID' USING ERRCODE = 'P0001'; END IF;
 
+  PERFORM private.enforce_cargo_ad_rate_limit(p_actor_user_id, 'list_ads', 60);
+
   RETURN QUERY
   SELECT ad.id, ad.origin_city_key, ad.destination_city_key,
     ad.origin_city_name, ad.destination_city_name, ad.goods_type,
@@ -289,6 +347,8 @@ BEGIN
     OR NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = p_actor_user_id AND p.status = 'active')
     OR NOT private.has_active_user_role(p_actor_user_id, 'shipper')
   THEN RAISE EXCEPTION 'SHIPPER_ROLE_REQUIRED' USING ERRCODE = 'P0001'; END IF;
+
+  PERFORM private.enforce_cargo_ad_rate_limit(p_actor_user_id, 'list_my_ads', 60);
 
   RETURN QUERY
   SELECT ad.id, ad.origin_city_key, ad.destination_city_key,
@@ -352,6 +412,8 @@ BEGIN
     RETURN v_existing.response || jsonb_build_object('duplicate', true);
   END IF;
 
+  PERFORM private.enforce_cargo_ad_rate_limit(p_actor_user_id, 'submit_offer', 20);
+
   SELECT * INTO v_ad FROM public.cargo_ads
   WHERE id = p_cargo_ad_id AND status = 'published' AND expires_at > now()
   FOR UPDATE;
@@ -406,6 +468,8 @@ BEGIN
     OR NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = p_actor_user_id AND p.status = 'active')
   THEN RAISE EXCEPTION 'DRIVER_ROLE_REQUIRED' USING ERRCODE = 'P0001'; END IF;
 
+  PERFORM private.enforce_cargo_ad_rate_limit(p_actor_user_id, 'record_view', 180);
+
   SELECT * INTO v_ad FROM public.cargo_ads
   WHERE id = p_cargo_ad_id AND status = 'published' AND expires_at > now();
   IF NOT FOUND THEN RAISE EXCEPTION 'CARGO_AD_NOT_ACTIVE' USING ERRCODE = 'P0001'; END IF;
@@ -436,6 +500,7 @@ BEGIN
     OR NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = p_actor_user_id AND p.status = 'active')
     OR NOT private.has_active_user_role(p_actor_user_id, 'shipper')
   THEN RAISE EXCEPTION 'SHIPPER_ROLE_REQUIRED' USING ERRCODE = 'P0001'; END IF;
+  PERFORM private.enforce_cargo_ad_rate_limit(p_actor_user_id, 'list_offers', 60);
   IF NOT EXISTS (SELECT 1 FROM public.cargo_ads ad WHERE ad.id = p_cargo_ad_id AND ad.owner_id = p_actor_user_id) THEN
     RAISE EXCEPTION 'CARGO_AD_NOT_FOUND' USING ERRCODE = 'P0001';
   END IF;
