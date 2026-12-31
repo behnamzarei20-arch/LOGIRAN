@@ -238,6 +238,21 @@ BEGIN
     RAISE EXCEPTION 'SHIPMENT_TRANSITION_RPC_GRANTS_INVALID';
   END IF;
 
+  IF has_function_privilege('authenticated',
+       'public.create_notification(uuid,text,text,text,uuid)','EXECUTE')
+    OR has_function_privilege('anon',
+       'public.create_notification(uuid,text,text,text,uuid)','EXECUTE')
+    OR has_function_privilege('service_role',
+       'public.create_notification(uuid,text,text,text,uuid)','EXECUTE')
+    OR has_function_privilege('authenticated',
+       'public.create_shipment_event(uuid,text,text,text,text,uuid)','EXECUTE')
+    OR has_function_privilege('anon',
+       'public.create_shipment_event(uuid,text,text,text,text,uuid)','EXECUTE')
+    OR has_function_privilege('service_role',
+       'public.create_shipment_event(uuid,text,text,text,text,uuid)','EXECUTE') THEN
+    RAISE EXCEPTION 'LEGACY_SHIPMENT_WRITE_RPC_GRANTS_INVALID';
+  END IF;
+
   IF NOT has_table_privilege('authenticated','public.shipments','SELECT')
     OR has_table_privilege('authenticated','public.shipments','INSERT')
     OR has_table_privilege('authenticated','public.shipments','UPDATE')
