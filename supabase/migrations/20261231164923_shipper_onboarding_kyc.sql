@@ -600,6 +600,8 @@ BEGIN
         SELECT count(*) FROM public.shipper_identity_evidence AS evidence
         WHERE evidence.submission_id = submission.id
           AND evidence.user_id = submission.user_id
+          AND EXISTS (SELECT 1 FROM storage.objects AS object
+            WHERE object.bucket_id = 'shipper-identity-evidence' AND object.name = evidence.object_path)
       ) = 3
   ) THEN
     RAISE EXCEPTION 'SHIPPER_IDENTITY_VERIFICATION_REQUIRED' USING ERRCODE = 'P0001';
