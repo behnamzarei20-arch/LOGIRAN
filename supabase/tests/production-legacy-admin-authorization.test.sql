@@ -6,7 +6,6 @@
 CREATE TABLE public.profiles (
   id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   status text NOT NULL,
-  role text NOT NULL DEFAULT 'driver' CHECK (role IN ('driver','shipper','admin')),
   full_name text NOT NULL DEFAULT '',
   phone text,
   avatar_url text,
