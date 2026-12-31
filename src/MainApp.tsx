@@ -996,9 +996,9 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
   </header>;
 
   const BottomNav = () => <nav dir="rtl" aria-label="منوی اصلی" className={`fixed bottom-0 inset-x-0 z-30 pb-[env(safe-area-inset-bottom)] ${effectiveDark ? 'bg-gray-950' : 'bg-white'}`}>
-    <div className="relative w-full max-w-none mx-auto grid grid-cols-5 h-[72px] px-2 items-center gap-1">
+    <div className="relative w-full max-w-none mx-auto grid grid-cols-3 h-[72px] px-3 items-center gap-2">
       {[
-        ['features','امکانات',Store],['calls','تماس‌ها',PhoneCall],['home','خانه',Home],['offers','پیشنهادها',MessageCircle],['profile','پروفایل',User]
+        ['search','آگهی‌ها',Search],['home','خانه',Home],['profile','پروفایل',User]
       ].map(([p,l,I])=>{
         const active = activeMainSection === p;
         return <button key={p as string} type="button" onClick={()=>go(p as Page)} aria-current={active?'page':undefined} className={`h-14 min-w-0 rounded-2xl flex flex-col items-center justify-center gap-1 transition-colors ${active ? 'bg-[#F5A623] text-white shadow-[0_0_0_5px_rgba(245,166,35,0.13)] font-black' : 'bg-transparent text-gray-500 font-bold hover:text-accent-500'}`}>
