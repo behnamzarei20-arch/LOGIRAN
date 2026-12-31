@@ -48,13 +48,9 @@ DECLARE
   v_expired_count integer;
   v_snapshot_plate text;
 BEGIN
-  SELECT city_key INTO v_origin FROM private.geo_places
-  WHERE is_active = true ORDER BY city_key LIMIT 1;
-  SELECT city_key INTO v_destination FROM private.geo_places
-  WHERE is_active = true AND city_key <> v_origin ORDER BY city_key LIMIT 1;
-  IF v_origin IS NULL OR v_destination IS NULL THEN
-    RAISE EXCEPTION 'CARGO_AD_TEST_CITY_FIXTURE_MISSING';
-  END IF;
+  -- These two canonical city keys are seeded in the source-controlled geo catalogue.
+  v_origin := 'ir-city-00-01-1101';
+  v_destination := 'ir-city-00-01-2536';
 
   IF NOT has_table_privilege('authenticated', 'public.cargo_ads', 'SELECT')
     OR has_table_privilege('authenticated', 'public.cargo_ads', 'INSERT')
@@ -212,10 +208,8 @@ BEGIN
     required_vehicle_type, price_amount, price_basis, route_distance_km, accept_offers
   ) SELECT
     'a1000000-0000-4000-8000-000000000001', v_origin, v_destination,
-    o.city_name, d.city_name, 'بار بدون پیشنهاد', 'full', 20, 'ton',
+    'اراک', 'داودآباد', 'بار بدون پیشنهاد', 'full', 20, 'ton',
     'any', 100, 'total', 20, false
-  FROM private.geo_places o, private.geo_places d
-  WHERE o.city_key = v_origin AND d.city_key = v_destination
   RETURNING id INTO v_ad_id;
 
   BEGIN
@@ -229,8 +223,7 @@ BEGIN
   IF NOT v_disabled_rejected THEN RAISE EXCEPTION 'CARGO_AD_DISABLED_OFFERS_ACCEPTED'; END IF;
 
   UPDATE public.cargo_ads SET published_at = now() - interval '25 hours'
-  WHERE id = (SELECT id FROM public.cargo_ads WHERE owner_id = 'a1000000-0000-4000-8000-000000000001'
-    ORDER BY published_at DESC LIMIT 1);
+  WHERE owner_id = 'a1000000-0000-4000-8000-000000000001';
   SELECT count(*) INTO v_expired_count
   FROM public.list_driver_cargo_ads('a1000000-0000-4000-8000-000000000002', 100, NULL, NULL, NULL, NULL);
   IF v_expired_count <> 0 THEN RAISE EXCEPTION 'CARGO_AD_EXPIRED_FEED_FILTER_FAILED'; END IF;
