@@ -143,6 +143,17 @@ jq -e '
   and (.role_request | has("decision_note") | not)
 ' <<<"$owner_status" >/dev/null
 
+# PostgREST must not bypass the allow-listed owner status projection.
+for table in shipper_identity_submissions shipper_identity_evidence shipper_identity_events shipper_role_requests shipper_role_request_events; do
+  direct_status="$(curl --silent --show-error -o "$tmpdir/direct-$table.json" -w '%{http_code}' \
+    "$API_URL/rest/v1/$table?select=*" \
+    -H "apikey: $ANON_KEY" -H "Authorization: Bearer $owner_token")"
+  if [[ "$direct_status" -ge 200 && "$direct_status" -lt 300 ]]; then
+    echo "FAIL: authenticated owner read $table directly through PostgREST (HTTP $direct_status)" >&2
+    exit 1
+  fi
+done
+
 admin_queue="$(call_function "$admin_token" '{"action":"admin_queue","limit":50}')"
 jq -e --arg id "$submission_id" '
   .items[] | select(.id == $id) | .reviewer_note == "INTERNAL_REVIEWER_NOTE_E2E"
