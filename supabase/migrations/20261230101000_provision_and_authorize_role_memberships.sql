@@ -67,7 +67,7 @@ DECLARE
   v_invalid_count integer;
 BEGIN
   SELECT count(*),
-         count(*) FILTER (WHERE trigger_row.tgtype <> 5 OR trigger_row.tgenabled = 'D')
+         count(*) FILTER (WHERE trigger_row.tgtype <> 5 OR trigger_row.tgenabled NOT IN ('O', 'A'))
   INTO v_trigger_count, v_invalid_count
   FROM pg_trigger AS trigger_row
   WHERE trigger_row.tgrelid = 'auth.users'::regclass
