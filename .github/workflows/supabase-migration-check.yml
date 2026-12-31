@@ -10,7 +10,7 @@ on:
       - "src/data/iranDistanceLocations.ts"
       - ".github/workflows/supabase-migration-check.yml"
   push:
-    branches: [main]
+    branches: [main, work/shipper-onboarding-kyc]
     paths:
       - "supabase/**"
       - "scripts/test-supabase-migrations.sh"
