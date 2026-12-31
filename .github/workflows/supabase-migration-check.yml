@@ -86,3 +86,36 @@ jobs:
         env:
           LOGIRAN_TEST_DISPOSABLE_DB: "1"
         run: bash scripts/test-production-legacy-admin-authorization.sh
+
+  production-baseline-upgrade-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: logiran
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d logiran"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: logiran
+      LOGIRAN_TEST_DISPOSABLE_DB: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Upgrade sanitized Production baseline through current migrations
+        run: bash scripts/test-production-shipment-upgrade.sh
