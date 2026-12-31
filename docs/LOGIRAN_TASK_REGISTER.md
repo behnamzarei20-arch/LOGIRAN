@@ -747,3 +747,29 @@
 - **وضعیت SEC-01A: همچنان ناقص.** این گام فقط سه مسیر حساس ادمین/حمل را پوشش می‌دهد و تست‌های رگرسیون ۱۰ تابع دیگر، تطبیق کامل ACL/مالکیت و پوشش call-siteهای باقی‌مانده هنوز انجام نشده‌اند. همچنین تست حاضر روی snapshot بدنه توابع و schema حداقلی است، نه روی دیتابیس Production.
 - PR: https://github.com/behnamzarei20-arch/LOGIRAN/pull/274
 - Commitهای تست: `afa051bcc0ff22e73a9ffae5dd29511e36ef95bc`, `def942233afe12aca9d0688094a7874f45de6374`, `43a683f7267aa8f99882c1c3b4b0b2c4238d44f5`, `d12a547ba1ecfd9dac0dc62615d43335ea7e04c5`.
+
+
+### تکمیل تست رگرسیون ۱۰ تابع باقی‌مانده Production — 2026-12-31
+
+- در ادامه PR #274، فایل `supabase/tests/production-legacy-user-rpcs.test.sql` به harness موجود اضافه شد و runner در `scripts/test-production-legacy-admin-authorization.sh` اجرای آن را پس از تست سه تابع حساس ادمین/حمل انجام می‌دهد.
+- این فایل snapshot بدنه توابع زنده Production را که در Migrationهای فعلی main وجود ندارند، در دیتابیس PostgreSQL موقت و جداگانه تست می‌کند. توابع پوشش‌داده‌شده در این مرحله:
+  - `accept_offer`: پذیرش پیشنهاد فقط توسط صاحب بار، ساخت shipment، تغییر cargo/offer، رویداد، اعلان و idempotency replay.
+  - `close_cargo`: بستن بار توسط صاحب فعال، رد پیشنهادهای معلق و idempotency replay.
+  - `create_offer`: نیاز به راننده فعال و احرازشده، خودروی فعال واجد شرایط، کمیسیون و idempotency.
+  - `ensure_profile`: ایجاد profile از actor/JWT و جلوگیری از overwrite پروفایل موجود.
+  - `has_active_role` و `is_admin`: تشخیص نقش فعال بر مبنای actor و رد نقش نامعتبر.
+  - `mark_notification_read`: امکان علامت‌گذاری اعلان خود کاربر و رد تغییر اعلان کاربر دیگر.
+  - `publish_cargo`: اعتبارسنجی ورودی/مسیر، مالکیت shipper و idempotency و رد استفاده مجدد از کلید با payload متفاوت.
+  - `register_vehicle`: ثبت خودرو در وضعیت pending، ثبت رویداد اولیه و idempotency replay.
+  - `request_role_membership`: فعال‌سازی driver/shipper، ایجاد profile و تاریخچه، و رد self-assignment نقش admin.
+- مجموعاً هر ۱۳ تابع SECURITY DEFINER عمومی Production در inventory این SEC اکنون در harness رگرسیون دارای پوشش تست هستند: سه تابع بررسی هویت/خودرو/حمل در فایل قبلی و ده تابع فوق در فایل جدید. این پوشش به معنی تست کامل تمام شاخه‌ها، همه race conditionها یا کل schema زنده نیست؛ harness از schema حداقلی و snapshot بدنه‌ها استفاده می‌کند.
+- اجرای CI روی head فعلی `97983bd43f42956026e646d471a06562d1b05db2`:
+  - run `52902473591` — workflow اعتبارسنجی Migrationها: success.
+  - job `postgres-migration-test`: success؛ اجرای Migration chain، تست upgrade عضویت، و اجرای هر دو فایل رگرسیون با پیام نهایی `Production legacy admin and user RPC regression tests passed.`.
+  - job `edge-function-contract-tests`: success؛ Deno type-check و contract tests.
+  - run `52902473573` — Admin preview quality checks: بررسی شود/در زمان ثبت، اجرای run با وضعیت in_progress گزارش شده بود.
+- PR #274 همچنان باز و ادغام‌نشده است. هیچ تغییر در کد اجرایی برنامه، Migration، Edge Function یا Supabase Production انجام نشده؛ تمام تست‌ها فقط در PostgreSQL موقت GitHub Actions اجرا شده‌اند.
+- **وضعیت SEC-01A: تست رگرسیون هر ۱۳ تابع در snapshot فعلی انجام شد، اما SEC-01A هنوز بسته نیست.** باقی‌مانده: بررسی call-siteها و build/runtime، پوشش کامل‌تر ACL/مالکیت و شاخه‌های منفی، تطبیق نسخه‌های deployed و main، و تعیین تکلیف شکاف قدیمی مجوز admin در Production. این تست‌ها به‌تنهایی Production را اصلاح یا مدل ادمین main را deploy نمی‌کنند.
+- PR: https://github.com/behnamzarei20-arch/LOGIRAN/pull/274
+- تست head: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52902473591
+- commit تست تکمیلی: https://github.com/behnamzarei20-arch/LOGIRAN/commit/97983bd43f42956026e646d471a06562d1b05db2
