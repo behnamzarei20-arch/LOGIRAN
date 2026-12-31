@@ -1032,3 +1032,6 @@
   2. تطبیق رسمی شماره موبایل با کد ملی از طریق شاهکار یا روش معتبر هنوز به provider و قرارداد/دسترسی معتبر نیاز دارد؛ بررسی دستی سه مدرک به‌تنهایی این الزام جداگانه را اثبات نمی‌کند.
   3. تست end-to-end واقعی با Supabase Auth/Storage و حساب مدیر دارای مجوز، و اتصال عملی صف به محیط واقعی، هنوز انجام نشده است.
 - هیچ Migration، deploy، secret/config یا data mutation در Supabase Production انجام نشده است. هیچ PR ادغام نشده است.
+
+
+- سند `docs/SHIPPER_ONBOARDING_KYC_DESIGN.md` با وضعیت اجرایی و موانع انتشار به‌روزرسانی شد؛ کامیت: https://github.com/behnamzarei20-arch/LOGIRAN/commit/e8fad0668fe60269ef8471fa4c62bc2b7f244d6c
