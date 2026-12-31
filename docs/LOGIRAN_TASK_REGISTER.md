@@ -905,3 +905,14 @@
 - به علت عدم دسترسی محیط اجرا به شبکه GitHub، clone محلی و اجرای مستقیم Deno/PostgreSQL در این محیط ممکن نشد؛ اعتبارسنجی نهایی باید از CI واقعی PR انجام شود.
 - ریسک باز: تطبیق رفتار RPC و ACLهای Migration با schema واقعی Production جداگانه لازم است؛ این PR صرفاً source-main/harness را پوشش می‌دهد و مجوز deploy نیست.
 - شاخه توسعه: work/sec-01c-shipment-operations.
+
+
+### نتیجه CI و اصلاح آزمون SEC-01C — 2026-12-31
+
+- اجرای نخست PR #276 با run شماره 52928047044: job قراردادهای Edge موفق شد؛ job PostgreSQL به‌درستی Migrationها را اعمال کرد اما assertion تعداد اعلان‌های لغو را اشتباه برابر ۲ انتظار داشت، درحالی‌که دو اعلان قبلی accept/picked_up نیز برای همان Shipment وجود داشت. این خطای fixture/test بود، نه شکست تراکنش RPC.
+- تست اصلاح شد تا چهار اعلان مورد انتظار (accept، pickup و دو اعلان لغو ادمین) را بررسی کند؛ هیچ منطق Production یا Migration برای عبور صوری از تست تغییر نکرد.
+- اجرای دوم روی head کد `123a127843c467d8774919740bcfc4538b0f2dc9` با run `52928224509` کاملاً موفق شد: `edge-function-contract-tests` و `postgres-migration-test` هر دو success؛ لاگ runner پیام `SEC-01C shipment transition tests passed` را ثبت کرد. تست upgrade از pre-membership snapshot و تست legacy admin/user RPC نیز موفق شدند.
+- بررسی کامل کیفیت PR با run `52928224503` نیز success شد: TypeScript typecheck، Deno admin analytics typecheck، catalogue validation، ESLint، production build با demo disabled و بررسی نبود demo credentials همگی موفق.
+- لینک‌ها: [CI مهاجرت و Shipment](https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52928224509) · [کیفیت و Build](https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52928224503) · [اجرای نخست و علت اصلاح](https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52928047044).
+- این CIها فقط PostgreSQL موقت GitHub Actions را هدف گرفتند؛ هیچ Migration، deploy، secret update یا data/config mutation در Supabase Production انجام نشده است.
+- PR #276 همچنان Draft و ادغام‌نشده است؛ موفقیت CI مجوز Merge یا Production deployment نیست.
