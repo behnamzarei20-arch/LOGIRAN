@@ -549,7 +549,7 @@ $$;
 -- Helper RPCs: role membership is actor-bound, profiles are not overwritten,
 -- and self-service role requests cannot create an admin membership.
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
-DO $
+DO $$
 BEGIN
   IF NOT public.has_active_role('shipper') OR public.has_active_role('admin') THEN
     RAISE EXCEPTION 'has_active_role returned an unexpected result for the shipper';
