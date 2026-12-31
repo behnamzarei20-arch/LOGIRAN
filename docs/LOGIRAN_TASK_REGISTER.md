@@ -1048,3 +1048,14 @@
 - هیچ SQL write/DDL، Migration، deploy، secret/config یا data mutation در Supabase Production اجرا نشده است.
 - PR #277 همچنان Draft، باز و ادغام‌نشده است و PR #276 نیز نباید تا بازبینی combined diff و تعیین تکلیف موانع باقی‌مانده ادغام شود.
 - کامیت code head تست‌شده: https://github.com/behnamzarei20-arch/LOGIRAN/commit/7be6f9af70270a16e60e03f798ac889da04e8510
+
+### اصلاح بازبینی Migration عضویت‌ها — 2026-12-31
+
+**دامنهٔ تأییدشده:** فقط سه فایل روی شاخهٔ مستقل `work/sec-01c-prod-compat`؛ بدون merge و بدون هرگونه تغییر در Supabase Production.
+
+- در `supabase/migrations/20261230100000_create_user_role_memberships.sql` شرط backfill اکنون `actor_user_id IS NULL` را نیز پوشش می‌دهد؛ بنابراین مقدار actor legacy حتی وقتی سایر lineage fields از قبل پر شده‌اند، از قلم نمی‌افتد.
+- پاک‌سازی خاموش `reason_code` نامعتبر حذف شد. Migration اکنون پیش از ادامه، وجود مقدار خارج از بازهٔ ۱ تا ۸۰ را با خطای روشن اعلام می‌کند و دادهٔ تاریخی را تغییر/تهی نمی‌کند؛ رفع دادهٔ ناسازگار باید آگاهانه و پیش از ارتقا انجام شود.
+- `supabase/tests/production-shipment-upgrade.test.sql` تطبیق actor legacy را assert می‌کند و رد مقدار `reason_code` خارج از constraint را می‌آزماید.
+- محدودیت آزمون: این تست fixture پس از Migration، رفتار backfill و constraint نهایی را می‌سنجد؛ اجرای واقعی Migration روی یک دیتابیس جداگانه با رکورد reason_code نامعتبر در این بستهٔ سه‌فایلی شبیه‌سازی نشده است. برای اثبات end-to-end شکست خود Migration در برابر دادهٔ ناسازگار، باید runner/fixture جداگانه‌ای در بسته‌ای مستقل اضافه شود.
+- معیار پذیرش نهایی: CI روی head تازهٔ این شاخه موفق باشد؛ PRهای #276 و #277 باز و ادغام‌نشده باقی بمانند؛ هیچ SQL/DDL/Migration/deploy در Production اجرا نشود.
+
