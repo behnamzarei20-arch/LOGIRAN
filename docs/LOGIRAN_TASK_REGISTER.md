@@ -1058,4 +1058,5 @@
 - `supabase/tests/production-shipment-upgrade.test.sql` تطبیق actor legacy را assert می‌کند و رد مقدار `reason_code` خارج از constraint را می‌آزماید.
 - محدودیت آزمون: این تست fixture پس از Migration، رفتار backfill و constraint نهایی را می‌سنجد؛ اجرای واقعی Migration روی یک دیتابیس جداگانه با رکورد reason_code نامعتبر در این بستهٔ سه‌فایلی شبیه‌سازی نشده است. برای اثبات end-to-end شکست خود Migration در برابر دادهٔ ناسازگار، باید runner/fixture جداگانه‌ای در بسته‌ای مستقل اضافه شود.
 - معیار پذیرش نهایی: CI روی head تازهٔ این شاخه موفق باشد؛ PRهای #276 و #277 باز و ادغام‌نشده باقی بمانند؛ هیچ SQL/DDL/Migration/deploy در Production اجرا نشود.
+- نتیجهٔ CI پس از اصلاح: run [52940021446](https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52940021446) روی head `2e3028b989acfead8ef376c5a4f0f57021bd1ff1` با نتیجهٔ `success` کامل شد؛ هر سه job یعنی `postgres-migration-test`، `edge-function-contract-tests` و `production-baseline-upgrade-test` موفق شدند. این CI کد اصلاح‌شده را روی PostgreSQL موقت و fixture هدفمند Production آزمود، نه روی Supabase Production.
 
