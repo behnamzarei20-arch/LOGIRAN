@@ -58,9 +58,18 @@ export async function cargoAdsRequest<T>(
     headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
   });
   if (error) {
-    const context = (error as { context?: { error?: string; message?: string } }).context;
-    const message = context?.error || context?.message || error.message;
-    throw new Error(message || 'ارتباط با سرویس آگهی‌ها برقرار نشد.');
+    let message = error.message || 'ارتباط با سرویس آگهی‌ها برقرار نشد.';
+    const context = (error as { context?: unknown }).context;
+    if (context instanceof Response) {
+      try {
+        const body = await context.clone().json() as { error?: unknown; message?: unknown };
+        if (typeof body.error === 'string') message = body.error;
+        else if (typeof body.message === 'string') message = body.message;
+      } catch {
+        // Keep the SDK error when the response body is not JSON.
+      }
+    }
+    throw new Error(message);
   }
   if (!data || typeof data !== 'object' || data.ok !== true) {
     throw new Error(typeof data?.error === 'string' ? data.error : 'پاسخ سرویس آگهی معتبر نیست.');
