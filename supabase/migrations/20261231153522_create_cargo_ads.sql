@@ -424,8 +424,7 @@ BEGIN
   PERFORM private.enforce_cargo_ad_rate_limit(p_actor_user_id, 'submit_offer', 20);
 
   SELECT * INTO v_ad FROM public.cargo_ads
-  WHERE id = p_cargo_ad_id AND status = 'published' AND expires_at > now()
-;
+  WHERE id = p_cargo_ad_id AND status = 'published' AND expires_at > now();
   IF NOT FOUND THEN RAISE EXCEPTION 'CARGO_AD_NOT_ACTIVE' USING ERRCODE = 'P0001'; END IF;
   IF NOT v_ad.accept_offers THEN RAISE EXCEPTION 'CARGO_AD_OFFERS_DISABLED' USING ERRCODE = 'P0001'; END IF;
   IF v_ad.owner_id = p_actor_user_id THEN RAISE EXCEPTION 'CANNOT_OFFER_OWN_CARGO_AD' USING ERRCODE = 'P0001'; END IF;
