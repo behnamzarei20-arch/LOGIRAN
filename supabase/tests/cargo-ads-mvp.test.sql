@@ -100,6 +100,11 @@ BEGIN
     RAISE EXCEPTION 'CARGO_AD_RLS_NOT_ENABLED';
   END IF;
 
+  IF (SELECT provolatile FROM pg_proc WHERE oid = 'public.list_driver_cargo_ads(uuid,integer,timestamptz,uuid,text,text)'::regprocedure) <> 'v'
+    OR (SELECT provolatile FROM pg_proc WHERE oid = 'public.list_owner_cargo_ads(uuid)'::regprocedure) <> 'v'
+    OR (SELECT provolatile FROM pg_proc WHERE oid = 'public.list_owner_cargo_ad_offers(uuid,uuid)'::regprocedure) <> 'v'
+  THEN RAISE EXCEPTION 'CARGO_AD_RATE_LIMITED_READ_RPC_NOT_VOLATILE'; END IF;
+
   SELECT count(*) INTO v_shipments_before FROM public.shipments;
 
   PERFORM private.enforce_cargo_ad_rate_limit('a1000000-0000-4000-8000-000000000002', 'list_ads', 2);
