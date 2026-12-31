@@ -891,3 +891,18 @@
 - workflow موقت حذف شد؛ commit پاک‌سازی `9fa7faa7de7242a626949ed941d261e1768b7d6e`. هیچ bootstrap workflow موقتی نباید در بسته نهایی باقی بماند.
 - **وضعیت گام:** کد اجرایی Cargo Ads هنوز شروع نشده است؛ مانع مشخص مسیر اجرای Supabase CLI و تولید Migration رسمی است. راه جایگزین امن، اجرای workflow از طریق قابلیت Actions با مجوز لازم یا فراهم شدن CLI در محیط توسعه است. این مانع مجوز تغییر Supabase Production ایجاد نمی‌کند.
 - PRهای #276 و #277 باز، Draft و ادغام‌نشده‌اند؛ تغییری در آن‌ها انجام نشد. Supabase Production بدون تغییر مانده است.
+
+
+### اجرای موفق bootstrap و ثبت نام رسمی Migration آگهی‌ها — 2026-12-31
+
+- اجرای GitHub Actions با شناسه `52990876842` و نتیجه `success` بررسی شد؛ Job با Supabase CLI نسخه pin‌شده `3.8.0` اجرا شد.
+- لاگ مرحله CLI صریحاً ثبت می‌کند: `Created new migration at supabase/migrations/20261231153522_create_cargo_ads.sql`.
+- CLI فایل را با commit `f1be7500e863aead285b9fcf82511a1616b28196` روی شاخه `work/cargo-ads-mvp` قرار داده است. این فایل در حال حاضر placeholder خالی است و هنوز SQL اجرایی در آن نوشته نشده؛ بنابراین این موفقیت فقط نام‌گذاری رسمی را تأیید می‌کند، نه پیاده‌سازی یا تست Migration.
+- سه فایل خالی تکراری حاصل از تلاش‌های قبلی پاک شدند؛ فقط فایل رسمی `20261231153522_create_cargo_ads.sql` باقی مانده است.
+- Workflow موقت bootstrap پس از تولید موفق فایل حذف شد؛ هیچ workflow موقت در بسته نهایی باقی نمانده است.
+- هشدار Node.js 20 مربوط به نسخه action در مرحله cleanup بود؛ Job موفق شد و این هشدار مانع اجرا نشد.
+- هیچ اتصال، Migration، SQL write/DDL، deploy، secret/config update یا تغییر داده‌ای در Supabase Production انجام نشده است.
+- گام بعد: پیاده‌سازی مستقل schema و عملیات server-side آگهی‌ها، قرارداد Edge Function، تست‌های PostgreSQL/Deno و اتصال دو اپ به API واقعی؛ بدون ایجاد Shipment و بدون تغییر جریان legacy cargo/offers/shipments.
+- اجرای CLI: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52990876842
+- commit نام Migration: https://github.com/behnamzarei20-arch/LOGIRAN/commit/f1be7500e863aead285b9fcf82511a1616b28196
+- cleanup workflow و فایل‌های خالی تکراری: `47d8107f7f9d62d594aeef91573eb196538b3f34`, `f957822ed194671c2f799b9604fb28d674ab38f7`, `2959a6fc2fc08437f62c45cfa1e4534ba5c27d46`, `b804c54f6e67191da2e4ee16c1ab7a54f1722c15`.
