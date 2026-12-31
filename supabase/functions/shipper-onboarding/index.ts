@@ -1,4 +1,5 @@
 import { isValidIranianNationalId, normalizeIranianDigits } from "../_shared/iran-national-id.ts";
+import { projectOwnerRoleRequest, projectOwnerSubmission } from "../_shared/shipper-onboarding-contract.ts";
 import {
   admin,
   CORS_HEADERS,
@@ -247,10 +248,10 @@ async function handle(request: Request): Promise<Response> {
       assertKeys(body, ["action"]);
       const [submissions, requests, memberships] = await Promise.all([
         admin.from("shipper_identity_submissions")
-          .select("id,status,national_id_last4,submitted_at,reviewed_at,reviewer_note,created_at,updated_at")
+          .select("id,status,national_id_last4,submitted_at,reviewed_at")
           .eq("user_id", actor.userId).order("created_at", { ascending: false }).limit(1).maybeSingle(),
         admin.from("shipper_role_requests")
-          .select("id,status,requested_at,decided_at,decision_note")
+          .select("id,status,requested_at,decided_at")
           .eq("user_id", actor.userId).order("requested_at", { ascending: false }).limit(1).maybeSingle(),
         admin.from("user_role_memberships")
           .select("role,status").eq("user_id", actor.userId).eq("status", "active"),
@@ -267,9 +268,9 @@ async function handle(request: Request): Promise<Response> {
       }
       return response(200, {
         ok: true,
-        submission: submissions.data ?? null,
+        submission: projectOwnerSubmission(submissions.data as Record<string, unknown> | null),
         evidence_kinds: evidence,
-        role_request: requests.data ?? null,
+        role_request: projectOwnerRoleRequest(requests.data as Record<string, unknown> | null),
         active_roles: (memberships.data ?? []).map((item) => item.role),
       });
     }
