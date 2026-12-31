@@ -217,12 +217,13 @@ DECLARE
   v_pending_count bigint;
 BEGIN
   SELECT count(*) INTO v_legacy_admin_count
-  FROM public.profiles WHERE role = 'admin';
+  FROM public.user_role_memberships
+  WHERE role = 'admin' AND status = 'active';
   SELECT count(*) INTO v_pending_count
   FROM public.profiles
   WHERE role IN ('driver', 'shipper') AND status = 'pending';
 
-  RAISE NOTICE 'INF-01 preflight: % legacy admin profile(s) excluded from public memberships',
+  RAISE NOTICE 'INF-01 preflight: % active legacy public admin membership(s) preserved without private admin promotion',
     v_legacy_admin_count;
   RAISE NOTICE 'INF-01 preflight: % pending driver/shipper profile(s) left without membership',
     v_pending_count;
