@@ -5,7 +5,7 @@
  * starts that section at its root and discards the previous section's stack.
  * Pages opened inside a section remain ordinary back-stack entries.
  */
-export const MAIN_SECTION_PAGES = ['features', 'calls', 'offers', 'profile'] as const;
+export const MAIN_SECTION_PAGES = ['search', 'profile'] as const;
 
 const MAIN_SECTION_SET: ReadonlySet<string> = new Set(MAIN_SECTION_PAGES);
 
