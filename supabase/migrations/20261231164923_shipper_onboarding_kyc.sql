@@ -178,6 +178,44 @@ REVOKE ALL ON FUNCTION private.enforce_shipper_onboarding_rate_limit(uuid,text,i
 GRANT EXECUTE ON FUNCTION private.enforce_shipper_onboarding_rate_limit(uuid,text,integer)
   TO service_role;
 
+-- PostgREST-facing wrappers remain executable by service_role only. The private
+-- schema itself does not need to be exposed to the API gateway.
+CREATE OR REPLACE FUNCTION public.shipper_identity_admin_has_permission(
+  p_user_id uuid,
+  p_permission text
+)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+  SELECT private.shipper_identity_admin_has_permission(p_user_id,p_permission);
+$function$;
+
+CREATE OR REPLACE FUNCTION public.enforce_shipper_onboarding_rate_limit(
+  p_actor_user_id uuid,
+  p_operation_name text,
+  p_max_requests integer
+)
+RETURNS void
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+  SELECT private.enforce_shipper_onboarding_rate_limit(
+    p_actor_user_id,p_operation_name,p_max_requests
+  );
+$function$;
+
+REVOKE ALL ON FUNCTION public.shipper_identity_admin_has_permission(uuid,text)
+  FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.enforce_shipper_onboarding_rate_limit(uuid,text,integer)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.shipper_identity_admin_has_permission(uuid,text),
+  public.enforce_shipper_onboarding_rate_limit(uuid,text,integer)
+  TO service_role;
+
 -- Browser users can read only their own onboarding state. All writes and all
 -- reviewer access go through the authenticated Edge Function + service_role RPCs.
 ALTER TABLE public.shipper_identity_submissions ENABLE ROW LEVEL SECURITY;
