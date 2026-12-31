@@ -85,6 +85,15 @@ BEGIN
     IF SQLERRM <> 'IDENTITY_REVIEW_PERMISSION_REQUIRED' THEN RAISE; END IF;
   END;
 
+  BEGIN
+    PERFORM public.submit_shipper_identity_submission(
+      '00000000-0000-0000-0000-000000000601',v_submission,v_fingerprint,'1234'
+    );
+    RAISE EXCEPTION 'Submission without three evidence objects was accepted';
+  EXCEPTION WHEN SQLSTATE 'P0001' THEN
+    IF SQLERRM <> 'SHIPPER_IDENTITY_EVIDENCE_INCOMPLETE' THEN RAISE; END IF;
+  END;
+
   v_path_prefix := '00000000-0000-0000-0000-000000000601/'||v_submission::text||'/';
   INSERT INTO storage.objects(bucket_id,name) VALUES
     ('shipper-identity-evidence',v_path_prefix||'national_id_front.jpg'),
