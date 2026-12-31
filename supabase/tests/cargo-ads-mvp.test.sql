@@ -47,6 +47,9 @@ DECLARE
   v_duplicate_offer_rejected boolean := false;
   v_expired_count integer;
   v_snapshot_plate text;
+  v_shipments_before integer;
+  v_shipments_after integer;
+  v_rate_rejected boolean := false;
 BEGIN
   -- These two canonical city keys are seeded in the source-controlled geo catalogue.
   v_origin := 'ir-city-00-01-1101';
@@ -62,6 +65,7 @@ BEGIN
   IF has_function_privilege('authenticated', 'public.create_cargo_ad(uuid,text,text,jsonb)', 'EXECUTE')
     OR has_function_privilege('authenticated', 'public.submit_cargo_ad_offer(uuid,text,text,uuid,uuid,numeric,text)', 'EXECUTE')
     OR has_function_privilege('authenticated', 'public.record_cargo_ad_view(uuid,uuid)', 'EXECUTE')
+    OR has_function_privilege('authenticated', 'private.enforce_cargo_ad_rate_limit(uuid,text,integer)', 'EXECUTE')
   THEN
     RAISE EXCEPTION 'CARGO_AD_RPC_DIRECT_EXECUTE_NOT_CLOSED';
   END IF;
@@ -71,6 +75,16 @@ BEGIN
   THEN
     RAISE EXCEPTION 'CARGO_AD_RLS_NOT_ENABLED';
   END IF;
+
+  SELECT count(*) INTO v_shipments_before FROM public.shipments;
+
+  PERFORM private.enforce_cargo_ad_rate_limit('a1000000-0000-4000-8000-000000000002', 'list_ads', 2);
+  PERFORM private.enforce_cargo_ad_rate_limit('a1000000-0000-4000-8000-000000000002', 'list_ads', 2);
+  BEGIN
+    PERFORM private.enforce_cargo_ad_rate_limit('a1000000-0000-4000-8000-000000000002', 'list_ads', 2);
+  EXCEPTION WHEN OTHERS THEN v_rate_rejected := SQLERRM = 'CARGO_AD_RATE_LIMITED';
+  END;
+  IF NOT v_rate_rejected THEN RAISE EXCEPTION 'CARGO_AD_RATE_LIMIT_NOT_ENFORCED'; END IF;
 
   v_create := public.create_cargo_ad(
     'a1000000-0000-4000-8000-000000000001',
@@ -222,11 +236,17 @@ BEGIN
   END;
   IF NOT v_disabled_rejected THEN RAISE EXCEPTION 'CARGO_AD_DISABLED_OFFERS_ACCEPTED'; END IF;
 
-  UPDATE public.cargo_ads SET published_at = now() - interval '25 hours'
+  UPDATE public.cargo_ads
+  SET published_at = now() - interval '25 hours', expires_at = now() - interval '1 hour'
   WHERE owner_id = 'a1000000-0000-4000-8000-000000000001';
   SELECT count(*) INTO v_expired_count
   FROM public.list_driver_cargo_ads('a1000000-0000-4000-8000-000000000002', 100, NULL, NULL, NULL, NULL);
   IF v_expired_count <> 0 THEN RAISE EXCEPTION 'CARGO_AD_EXPIRED_FEED_FILTER_FAILED'; END IF;
+
+  SELECT count(*) INTO v_shipments_after FROM public.shipments;
+  IF v_shipments_after <> v_shipments_before THEN
+    RAISE EXCEPTION 'CARGO_AD_OPERATION_CREATED_SHIPMENT';
+  END IF;
 
   RAISE NOTICE 'Cargo Ads MVP tests passed';
 END;
