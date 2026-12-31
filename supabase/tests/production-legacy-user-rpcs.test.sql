@@ -551,7 +551,8 @@ $$;
 
 -- Helper RPCs: role membership is actor-bound, profiles are not overwritten,
 -- and self-service role requests cannot create an admin membership.
-DO $$
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
+DO $
 BEGIN
   IF NOT public.has_active_role('shipper') OR public.has_active_role('admin') THEN
     RAISE EXCEPTION 'has_active_role returned an unexpected result for the shipper';
@@ -560,6 +561,11 @@ BEGIN
     RAISE EXCEPTION 'has_active_role accepted an unsupported role';
   END IF;
   IF public.is_admin() THEN RAISE EXCEPTION 'non-admin actor was recognized as admin'; END IF;
+  PERFORM set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+  IF NOT public.has_active_role('admin') OR NOT public.is_admin() THEN
+    RAISE EXCEPTION 'active legacy admin was not recognized';
+  END IF;
+  PERFORM set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
 END;
 $$;
 
@@ -688,7 +694,7 @@ BEGIN
     RAISE EXCEPTION 'create_offer accepted a non-positive price';
   EXCEPTION WHEN SQLSTATE '22023' THEN NULL;
   END;
-  SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
+  PERFORM set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
   v_shipment:=public.accept_offer(v_offer,'70000000-0000-0000-0000-000000000006');
   v_shipment_replay:=public.accept_offer(v_offer,'70000000-0000-0000-0000-000000000006');
   IF v_shipment<>v_shipment_replay OR NOT EXISTS(SELECT 1 FROM public.shipments WHERE id=v_shipment
