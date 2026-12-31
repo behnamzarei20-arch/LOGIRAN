@@ -3,9 +3,10 @@ import type { Session } from '@supabase/supabase-js';
 import { ShieldCheck, Loader2, LogOut } from 'lucide-react';
 import { hasSupabaseConfig, supabase } from '@/lib/supabase';
 import { AdminWorkspace } from '@/pages/admin/AdminWorkspace';
+import { normalizeIranianDigits } from '@/lib/iranNationalId';
 
 function normalizePhone(value: string): string | null {
-  const digits = value.replace(/\D/g, '');
+  const digits = normalizeIranianDigits(value).replace(/\D/g, '');
   if (/^09\d{9}$/.test(digits)) return '+98' + digits.slice(1);
   if (/^989\d{9}$/.test(digits)) return '+' + digits;
   return null;
