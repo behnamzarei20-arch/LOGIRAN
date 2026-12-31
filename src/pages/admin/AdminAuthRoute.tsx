@@ -52,7 +52,7 @@ export default function AdminAuthRoute() {
       if (error || !data || data.ok !== true) {
         setAuthorized(false);
         const code = typeof data?.error === 'string' ? data.error : 'IDENTITY_PERMISSION_REQUIRED';
-        setNotice(code === 'IDENTITY_PERMISSION_REQUIRED' || code === 'IDENTITY_PERMISSION_REQUIRED'
+        setNotice(code === 'IDENTITY_PERMISSION_REQUIRED'
           ? 'این حساب مجوز ورود به بخش بررسی هویت را ندارد.'
           : 'اعتبارسنجی دسترسی مدیر انجام نشد. اتصال و مجوزها را بررسی کنید.');
       } else {
