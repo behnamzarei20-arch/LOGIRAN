@@ -264,11 +264,11 @@ export default function ShipperOnboardingApp() {
             <h2 className="font-black text-slate-900">وضعیت احراز هویت</h2>
             <StatusPill status={submission?.status ?? 'not_submitted'}/>
           </div>
-          {submission?.reviewer_note && (
-            <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm leading-6 text-amber-900">توضیح بازبین: {submission.reviewer_note}</p>
-          )}
           {submission?.status === 'pending' && (
             <div className="flex items-start gap-3 rounded-xl bg-amber-50 p-3 text-sm leading-6 text-amber-900"><Clock3 className="mt-0.5 shrink-0"/>مدارک دریافت شده‌اند و در صف بررسی انسانی قرار دارند. لطفاً تا اعلام نتیجه منتظر بمانید.</div>
+          )}
+          {submission?.status === 'needs_correction' && (
+            <p className="rounded-xl bg-amber-50 p-3 text-sm leading-6 text-amber-900">مدارک نیازمند اصلاح هستند. لطفاً تصاویر واضح و معتبر و ویدیوی موردنیاز را دوباره بارگذاری کنید.</p>
           )}
           {submission?.status === 'verified' && (
             <div className="flex items-start gap-3 rounded-xl bg-emerald-50 p-3 text-sm leading-6 text-emerald-900"><CheckCircle2 className="mt-0.5 shrink-0"/>احراز هویت تأیید شده است. مرحله بعد ثبت درخواست نقش صاحب کالا است.</div>
