@@ -19,11 +19,47 @@ on:
       - "src/data/iranDistanceLocations.ts"
       - ".github/workflows/supabase-migration-check.yml"
   workflow_dispatch:
+    inputs:
+      bootstrap_sec_01c_migration:
+        description: "Generate the official SEC-01C migration filename with pinned Supabase CLI 3.8.0"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
+
+  sec-01c-cli-bootstrap:
+    if: github.event_name == 'workflow_dispatch' && inputs.bootstrap_sec_01c_migration == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout selected branch
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Generate migration using pinned Supabase CLI
+        id: generate
+        shell: bash
+        run: |
+          npx --yes supabase@3.8.0 migration new shipment_operations
+          migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_shipment_operations.sql' -print -quit)"
+          test -n "$migration_file"
+          echo "migration_file=$migration_file" >> "$GITHUB_OUTPUT"
+          echo "Generated migration: $migration_file"
+          cat "$migration_file"
+      - name: Upload generated migration artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sec-01c-generated-migration
+          path: ${{ steps.generate.outputs.migration_file }}
+          if-no-files-found: error
 
   edge-function-contract-tests:
     runs-on: ubuntu-latest
