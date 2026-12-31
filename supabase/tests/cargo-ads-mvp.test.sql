@@ -57,7 +57,7 @@ INSERT INTO public.shipper_identity_submissions (
 INSERT INTO storage.objects(bucket_id,name) VALUES
   ('shipper-identity-evidence','a1000000-0000-4000-8000-000000000001/a3000000-0000-4000-8000-000000000001/national_id_front.jpg'),
   ('shipper-identity-evidence','a1000000-0000-4000-8000-000000000001/a3000000-0000-4000-8000-000000000001/national_id_back.jpg'),
-  ('shipper-identity-evidence','shipper-identity-evidence','a1000000-0000-4000-8000-000000000001/a3000000-0000-4000-8000-000000000001/face_video.mp4');
+  ('shipper-identity-evidence','a1000000-0000-4000-8000-000000000001/a3000000-0000-4000-8000-000000000001/face_video.mp4');
 INSERT INTO public.shipper_identity_evidence(
   submission_id,user_id,evidence_kind,object_path,content_type,size_bytes
 ) VALUES
