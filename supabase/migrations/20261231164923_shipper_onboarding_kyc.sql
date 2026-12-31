@@ -212,28 +212,15 @@ REVOKE ALL ON TABLE public.shipper_identity_submissions,
   public.shipper_identity_evidence, public.shipper_identity_events,
   public.shipper_role_requests, public.shipper_role_request_events
   FROM PUBLIC, anon, authenticated;
-GRANT SELECT ON TABLE public.shipper_identity_submissions,
-  public.shipper_identity_evidence, public.shipper_identity_events,
-  public.shipper_role_requests, public.shipper_role_request_events TO authenticated;
+-- KYC records contain internal reviewer/decision notes and private evidence metadata.
+-- Authenticated owners must use the allow-listed Edge Function response; no direct
+-- Data API table reads are permitted. service_role remains the only table reader.
 GRANT ALL ON TABLE public.shipper_identity_submissions,
   public.shipper_identity_evidence, public.shipper_identity_events,
   public.shipper_role_requests, public.shipper_role_request_events TO service_role;
 
-CREATE POLICY shipper_identity_submission_select_own
-  ON public.shipper_identity_submissions FOR SELECT TO authenticated
-  USING (auth.uid() = user_id);
-CREATE POLICY shipper_identity_evidence_select_own
-  ON public.shipper_identity_evidence FOR SELECT TO authenticated
-  USING (auth.uid() = user_id);
-CREATE POLICY shipper_identity_events_select_own
-  ON public.shipper_identity_events FOR SELECT TO authenticated
-  USING (auth.uid() = user_id);
-CREATE POLICY shipper_role_requests_select_own
-  ON public.shipper_role_requests FOR SELECT TO authenticated
-  USING (auth.uid() = user_id);
-CREATE POLICY shipper_role_request_events_select_own
-  ON public.shipper_role_request_events FOR SELECT TO authenticated
-  USING (auth.uid() = user_id);
+-- Deliberately no authenticated SELECT policies on KYC tables.
+-- RLS is enabled above; Edge Functions use service_role after actor/permission checks.
 
 CREATE OR REPLACE FUNCTION private.guard_shipper_identity_event_mutation()
 RETURNS trigger
