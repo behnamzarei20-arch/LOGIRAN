@@ -116,6 +116,51 @@ async function requireIdentityPermission(actorId: string, permission: "identity.
   if (data !== true) throw new HttpError(403, "IDENTITY_PERMISSION_REQUIRED");
 }
 
+async function verifyEvidenceMagic(objectPath: string, contentType: string): Promise<void> {
+  const { data, error } = await admin.storage.from(BUCKET).createSignedUrl(objectPath, 60);
+  if (error || !data?.signedUrl) throw new HttpError(503, "IDENTITY_EVIDENCE_READ_UNAVAILABLE");
+  const fileResponse = await fetch(data.signedUrl, { headers: { Range: "bytes=0-15" } });
+  if (!fileResponse.ok) throw new HttpError(400, "IDENTITY_EVIDENCE_READ_FAILED");
+  let bytes: Uint8Array;
+  if (fileResponse.status === 206) {
+    bytes = new Uint8Array(await fileResponse.arrayBuffer());
+  } else {
+    const reader = fileResponse.body?.getReader();
+    if (!reader) throw new HttpError(400, "IDENTITY_EVIDENCE_READ_FAILED");
+    const chunks: Uint8Array[] = [];
+    let length = 0;
+    while (length < 16) {
+      const part = await reader.read();
+      if (part.done) break;
+      chunks.push(part.value);
+      length += part.value.length;
+    }
+    await reader.cancel();
+    bytes = new Uint8Array(Math.min(16, length));
+    let offset = 0;
+    for (const chunk of chunks) {
+      const take = Math.min(chunk.length, bytes.length - offset);
+      bytes.set(chunk.subarray(0, take), offset);
+      offset += take;
+      if (offset >= bytes.length) break;
+    }
+  }
+  const starts = (...signature: number[]) => signature.every((value, index) => bytes[index] === value);
+  let valid = false;
+  if (contentType === "image/jpeg") valid = starts(0xff, 0xd8, 0xff);
+  if (contentType === "image/png") valid = starts(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
+  if (contentType === "image/webp") {
+    valid = starts(0x52, 0x49, 0x46, 0x46) &&
+      bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50;
+  }
+  if (contentType === "video/mp4") {
+    valid = bytes.length >= 8 && bytes[4] === 0x66 && bytes[5] === 0x74 &&
+      bytes[6] === 0x79 && bytes[7] === 0x70;
+  }
+  if (contentType === "video/webm") valid = starts(0x1a, 0x45, 0xdf, 0xa3);
+  if (!valid) throw new HttpError(400, "IDENTITY_EVIDENCE_CONTENT_INVALID");
+}
+
 async function readEvidenceFiles(actorId: string, submissionId: string) {
   const prefix = actorId + "/" + submissionId;
   const { data, error } = await admin.storage.from(BUCKET).list(prefix, {
@@ -146,11 +191,13 @@ async function readEvidenceFiles(actorId: string, submissionId: string) {
     if (!Number.isSafeInteger(sizeBytes) || sizeBytes <= 0 || sizeBytes > maxBytes) {
       throw new HttpError(400, "IDENTITY_EVIDENCE_SIZE_INVALID");
     }
+    const objectPath = prefix + "/" + file.name;
+    await verifyEvidenceMagic(objectPath, contentType);
     rows.push({
       submission_id: submissionId,
       user_id: actorId,
       evidence_kind: kind,
-      object_path: prefix + "/" + file.name,
+      object_path: objectPath,
       content_type: contentType,
       size_bytes: sizeBytes,
     });
