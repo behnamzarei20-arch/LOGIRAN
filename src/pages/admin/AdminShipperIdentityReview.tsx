@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Check, Clock3, FileImage, FileVideo2, RefreshCw, ShieldCheck, X, AlertTriangle } from 'lucide-react';
+import { Check, Clock3, FileCheck2, FileImage, FileVideo2, RefreshCw, ShieldCheck, X, AlertTriangle } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 
 type EvidenceKind = 'national_id_front' | 'national_id_back' | 'face_video';
