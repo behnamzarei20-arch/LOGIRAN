@@ -24,6 +24,7 @@ on:
     paths:
       - "supabase/**"
       - "scripts/test-supabase-migrations.sh"
+      - "scripts/test-shipper-onboarding-e2e.sh"
       - "scripts/generate-geo-catalogue.mjs"
       - "src/data/iranLocations.ts"
       - "src/data/iranDistanceLocations.ts"
@@ -135,7 +136,7 @@ jobs:
           sudo apt-get install -y postgresql-client jq
       - name: Configure disposable local HMAC secret
         run: |
-          printf '%s\\n' 'SHIPPER_NATIONAL_ID_HMAC_SECRET=logiran-local-e2e-only-secret-32-bytes-minimum' > supabase/functions/.env
+          printf '%s\n' 'SHIPPER_NATIONAL_ID_HMAC_SECRET=logiran-local-e2e-only-secret-32-bytes-minimum' > supabase/functions/.env
       - name: Start isolated local Supabase
         run: supabase start --exclude studio,logflare,vector,supavisor,postgres-meta,mailpit,imgproxy
       - name: Export local credentials
