@@ -25,7 +25,7 @@ BEGIN
   WHERE trigger_row.tgrelid = 'auth.users'::regclass
     AND trigger_row.tgfoid = 'public.handle_new_user()'::regprocedure
     AND trigger_row.tgtype = 5
-    AND trigger_row.tgenabled <> 'D'
+    AND trigger_row.tgenabled IN ('O', 'A')
     AND NOT trigger_row.tgisinternal;
   IF v_trigger_count <> 1 THEN
     RAISE EXCEPTION 'AUTH_SIGNUP_TRIGGER_MISSING_OR_DUPLICATED';
