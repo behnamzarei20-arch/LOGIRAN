@@ -868,3 +868,40 @@
 - PR: https://github.com/behnamzarei20-arch/LOGIRAN/pull/275
 - کامیت ادغام: https://github.com/behnamzarei20-arch/LOGIRAN/commit/ed318af7999385bca068f601b3a35293c9f4c5b5
 - CI: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52918802701 و https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52918802736
+
+
+## SEC-01C — پیاده‌سازی انتقال وضعیت Shipment (شاخه توسعه) — 2026-12-31
+
+**مبنای کار:** دفتر مرکزی وظایف از شاخه main با blob `2be4f4716e490d271b94e88a905d628f52beb153` و راهنمای مهارت Supabase دوباره خوانده شد. دامنه، همان SEC-01C تأییدشده در گفت‌وگو است. این بسته فقط در شاخه توسعه نوشته می‌شود؛ هیچ تغییر Production مجاز یا انجام نشده است.
+
+### یافته‌های مبنایی
+- مسیر execute_cargo_operation در main، هنگام پذیرش پیشنهاد، Shipment را با وضعیت اولیه created می‌سازد؛ بنابراین نخستین انتقال معتبر راننده created → accepted است.
+- private.operation_idempotency دارای کلید یکتای (operation_name, idempotency_key)، actor، request hash و state/result است؛ RPC جدید از همین سازوکار استفاده می‌کند.
+- private.has_admin_permission(text) بر auth.uid() تکیه دارد؛ RPC فراخوانی‌شده با service_role نباید از آن برای تشخیص actor استفاده کند. مجوز root و عضویت فعال operations در خود RPC با p_actor_user_id بررسی می‌شود و mapping مجوز operations.manage نیز اضافه شده است.
+- جست‌وجوی call-siteها helperهای قدیمی updateShipmentStatus، createShipmentEvent و createNotification را بدون مصرف‌کننده بیرونی قابل مشاهده نشان داد؛ مسیر write مستقیم غیراتمیک حذف و wrapper سروری جایگزین شده است. getUnreadNotificationCount حفظ شده است.
+- سابقه ممیزی Production در همین دفتر نشان می‌دهد schema و lineage واقعی Production با main یکسان نیست و برخی schemaهای خصوصی main در Production غایب‌اند؛ بنابراین این Migration تا طراحی reconcile/upgrade سازگار، برای Production قابل اجرا تلقی نمی‌شود.
+
+### تغییرات شاخه work/sec-01c-shipment-operations
+- supabase/migrations/20261231070824_shipment_operations.sql: RPC اتمیک public.execute_shipment_transition، قفل ردیف Shipment، idempotency، بررسی actor/profile/membership، انتقال‌های مجاز، به‌روزرسانی cargo، event و notification و audit برای لغو پس از pickup؛ revoke دسترسی‌های مستقیم authenticated برای write روی shipments/events/notifications.
+- supabase/functions/shipment-operations/index.ts: Edge Function احراز bearer JWT و فراخوانی RPC با service_role.
+- supabase/functions/_shared/shipment-contract.ts: اعتبارسنجی UUID، action و اندازه reason.
+- supabase/functions/_shared/runtime.ts: افزودن authenticateActiveUser بدون تغییر semantics تابع authenticateAccount.
+- supabase/functions/tests/contracts.test.ts: تست قرارداد Shipment.
+- supabase/tests/shipment-transition.test.sql: تست چرخه کامل، replay idempotency، نقش نامجاز، لغو پیش از pickup، محدودیت لغو پس از pickup، دلیل اجباری، audit، notifications و ACL.
+- scripts/test-supabase-migrations.sh: افزودن تست SQL جدید به runner.
+- .github/workflows/supabase-migration-check.yml: افزودن Edge Function جدید به type-check.
+- supabase/config.toml: verify_jwt = true برای endpoint جدید.
+- src/lib/api.ts: حذف write مستقیم قدیمی و افزودن wrapper transitionShipmentStatus.
+
+### قواعد انتقال پیاده‌شده
+- راننده: created → accepted → picked_up → in_transit → delivered.
+- صاحب کالا: delivered → completed.
+- طرف حمل فقط پیش از pickup می‌تواند لغو کند؛ پس از pickup فقط root فعال یا operations فعال مجاز با دلیل حداقل ۸ نویسه می‌تواند لغو کند.
+- هر انتقال در یک transaction شامل status، cargo، event و notification است؛ replay همان idempotency key نتیجه تکراری برمی‌گرداند.
+- داده و عملیات Production، Migration history و deploy تغییر نکرده‌اند.
+
+### وضعیت آزمون و مانع
+- تا زمان ثبت این یادداشت، CI روی PR نهایی هنوز اجرا/تأیید نشده است؛ هیچ تستی را موفق اعلام نکن.
+- به علت عدم دسترسی محیط اجرا به شبکه GitHub، clone محلی و اجرای مستقیم Deno/PostgreSQL در این محیط ممکن نشد؛ اعتبارسنجی نهایی باید از CI واقعی PR انجام شود.
+- ریسک باز: تطبیق رفتار RPC و ACLهای Migration با schema واقعی Production جداگانه لازم است؛ این PR صرفاً source-main/harness را پوشش می‌دهد و مجوز deploy نیست.
+- شاخه توسعه: work/sec-01c-shipment-operations.
