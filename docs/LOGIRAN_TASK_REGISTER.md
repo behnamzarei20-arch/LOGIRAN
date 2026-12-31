@@ -773,3 +773,20 @@
 - PR: https://github.com/behnamzarei20-arch/LOGIRAN/pull/274
 - تست head: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52902473591
 - commit تست تکمیلی: https://github.com/behnamzarei20-arch/LOGIRAN/commit/97983bd43f42956026e646d471a06562d1b05db2
+
+
+### تکمیل کنترل ACL توابع کمکی و اجرای نهایی SEC-01A regression harness — 2026-12-31
+
+- در بازبینی نهایی harness مشخص شد توابع کمکی `has_active_role` و `is_admin` نیز باید ACL زنده‌شان را صریحاً در fixture بازتاب دهند؛ همچنین `logiran_request_uid` و `logiran_request_jwt` نباید به نقش‌های client دسترسی مستقیم داشته باشند.
+- فایل `supabase/tests/production-legacy-admin-authorization.test.sql` اکنون ACL این helperها را اعمال و بررسی می‌کند: `has_active_role` و `is_admin` برای authenticated/service_role و بدون anon/PUBLIC؛ استخراج UID/JWT فقط service_role و owner. ACL سه تابع admin/shipment نیز service_role را جداگانه assert می‌کند.
+- فایل `supabase/tests/production-legacy-user-rpcs.test.sql` برای هشت RPC باقی‌مانده علاوه بر authenticated/anon، grantهای service_role را هم assert می‌کند و دسترسی مستقیم authenticated/anon به `logiran_request_jwt` را رد می‌کند.
+- اجرای نهایی پس از این اصلاحات:
+  - head کد تست‌شده: `1af37d1c98206622b91f91e81386bf18a9ca7a91`
+  - run `52902875166`: هر دو job موفق؛ `postgres-migration-test` و `edge-function-contract-tests`.
+  - گام `Test Production legacy admin authorization contract in isolated PostgreSQL` موفق و پیام نهایی runner: `Production legacy admin and user RPC regression tests passed.`
+  - run `52902875132` و `52902875166` مربوط به نوبت قبلی بررسی شده‌اند؛ run نهایی این اصلاحات همان `52902875166` است.
+- این اصلاحات پس از یک اجرای ناموفق اولیه انجام شد که syntax delimiter بلوک ACL helper را کشف کرد؛ delimiter اصلاح شد و اجرای بعدی کامل موفق شد. نتیجه ناموفق اولیه به‌عنوان نتیجه نهایی استفاده نمی‌شود.
+- PR #274 باز و ادغام‌نشده باقی می‌ماند. این بسته صرفاً تست و مستندسازی است؛ Production هیچ تغییری نکرده است.
+- **SEC-01A هنوز بسته نیست:** تست‌های رگرسیون ۱۳ تابع و ACL پایه تکمیل شده‌اند؛ بررسی کامل call-site/build/runtime، همه شاخه‌های منفی و race conditions، و رفع امن شکاف واقعی مدل ادمین Production همچنان باقی است.
+- commit تست نهایی: https://github.com/behnamzarei20-arch/LOGIRAN/commit/1af37d1c98206622b91f91e81386bf18a9ca7a91
+- CI نهایی: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52902875166
