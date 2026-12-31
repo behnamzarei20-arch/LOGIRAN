@@ -299,6 +299,29 @@ ON CONFLICT (id) DO UPDATE SET
   file_size_limit = 104857600,
   allowed_mime_types = ARRAY['image/jpeg','image/png','image/webp','video/mp4','video/webm'];
 
+-- Storage policies need to validate draft ownership without granting owners
+-- direct SELECT on the sensitive KYC tables. This narrow predicate exposes no row data.
+CREATE OR REPLACE FUNCTION private.shipper_identity_submission_is_writable(p_submission_id text)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+  SELECT auth.uid() IS NOT NULL
+    AND p_submission_id IS NOT NULL
+    AND EXISTS (
+      SELECT 1
+      FROM public.shipper_identity_submissions AS submission
+      WHERE submission.id::text = p_submission_id
+        AND submission.user_id = auth.uid()
+        AND submission.status IN ('draft','needs_correction')
+    );
+$function$;
+REVOKE ALL ON FUNCTION private.shipper_identity_submission_is_writable(text) FROM PUBLIC, anon;
+GRANT USAGE ON SCHEMA private TO authenticated;
+GRANT EXECUTE ON FUNCTION private.shipper_identity_submission_is_writable(text) TO authenticated, service_role;
+
 CREATE POLICY shipper_identity_evidence_upload_own_draft
   ON storage.objects FOR INSERT TO authenticated
   WITH CHECK (
@@ -308,13 +331,7 @@ CREATE POLICY shipper_identity_evidence_upload_own_draft
       '^' || auth.uid()::text ||
       '/[0-9a-f-]{36}/(national_id_front[.](jpg|jpeg|png|webp)|national_id_back[.](jpg|jpeg|png|webp)|face_video[.](mp4|webm))$'
     )
-    AND EXISTS (
-      SELECT 1
-      FROM public.shipper_identity_submissions AS submission
-      WHERE submission.id::text = (storage.foldername(name))[2]
-        AND submission.user_id = auth.uid()
-        AND submission.status IN ('draft','needs_correction')
-    )
+    AND private.shipper_identity_submission_is_writable((storage.foldername(name))[2])
   );
 
 CREATE POLICY shipper_identity_evidence_update_own_draft
@@ -326,12 +343,7 @@ CREATE POLICY shipper_identity_evidence_update_own_draft
       '^' || auth.uid()::text ||
       '/[0-9a-f-]{36}/(national_id_front[.](jpg|jpeg|png|webp)|national_id_back[.](jpg|jpeg|png|webp)|face_video[.](mp4|webm))$'
     )
-    AND EXISTS (
-      SELECT 1 FROM public.shipper_identity_submissions AS submission
-      WHERE submission.id::text = (storage.foldername(name))[2]
-        AND submission.user_id = auth.uid()
-        AND submission.status IN ('draft','needs_correction')
-    )
+    AND private.shipper_identity_submission_is_writable((storage.foldername(name))[2])
   )
   WITH CHECK (
     bucket_id = 'shipper-identity-evidence'
@@ -340,12 +352,7 @@ CREATE POLICY shipper_identity_evidence_update_own_draft
       '^' || auth.uid()::text ||
       '/[0-9a-f-]{36}/(national_id_front[.](jpg|jpeg|png|webp)|national_id_back[.](jpg|jpeg|png|webp)|face_video[.](mp4|webm))$'
     )
-    AND EXISTS (
-      SELECT 1 FROM public.shipper_identity_submissions AS submission
-      WHERE submission.id::text = (storage.foldername(name))[2]
-        AND submission.user_id = auth.uid()
-        AND submission.status IN ('draft','needs_correction')
-    )
+    AND private.shipper_identity_submission_is_writable((storage.foldername(name))[2])
   );
 
 CREATE POLICY shipper_identity_evidence_read_own
@@ -360,13 +367,7 @@ CREATE POLICY shipper_identity_evidence_delete_own_draft
   USING (
     bucket_id = 'shipper-identity-evidence'
     AND (storage.foldername(name))[1] = auth.uid()::text
-    AND EXISTS (
-      SELECT 1
-      FROM public.shipper_identity_submissions AS submission
-      WHERE submission.id::text = (storage.foldername(name))[2]
-        AND submission.user_id = auth.uid()
-        AND submission.status IN ('draft','needs_correction')
-    )
+    AND private.shipper_identity_submission_is_writable((storage.foldername(name))[2])
   );
 
 CREATE OR REPLACE FUNCTION private.shipper_identity_admin_has_permission(
