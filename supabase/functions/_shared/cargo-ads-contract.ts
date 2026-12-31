@@ -101,6 +101,7 @@ function parseCreate(value: unknown): CreatePayload {
 
 export function parseCargoAdsRequest(value: unknown): CargoAdsRequest {
   if (!isObject(value) || typeof value.action !== "string") throw new Error("CARGO_AD_REQUEST_INVALID");
+  keysOnly(value, ["action", "payload"]);
   const action = value.action;
   const payload = value.payload === undefined ? {} : value.payload;
   if (!isObject(payload)) throw new Error("CARGO_AD_FIELDS_INVALID");
