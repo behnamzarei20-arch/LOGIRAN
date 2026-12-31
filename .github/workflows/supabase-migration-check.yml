@@ -6,15 +6,26 @@ on:
       - "supabase/**"
       - "scripts/test-supabase-migrations.sh"
       - "scripts/test-production-cargo-ads-kyc-upgrade.sh"
+      - "scripts/test-shipper-onboarding-e2e.sh"
       - "scripts/generate-geo-catalogue.mjs"
       - "src/data/iranLocations.ts"
       - "src/data/iranDistanceLocations.ts"
+      - "src/pages/owner/**"
+      - "src/pages/admin/**"
+      - "src/lib/shipperOnboarding.ts"
+      - "src/main.tsx"
+      - "src/pages/owner/**"
+      - "src/pages/admin/**"
+      - "src/lib/shipperOnboarding.ts"
+      - "src/main.tsx"
       - ".github/workflows/supabase-migration-check.yml"
+      - "scripts/test-shipper-onboarding-e2e.sh"
   push:
-    branches: [main]
+    branches: [main, work/shipper-onboarding-kyc]
     paths:
       - "supabase/**"
       - "scripts/test-supabase-migrations.sh"
+      - "scripts/test-shipper-onboarding-e2e.sh"
       - "scripts/generate-geo-catalogue.mjs"
       - "src/data/iranLocations.ts"
       - "src/data/iranDistanceLocations.ts"
@@ -25,6 +36,27 @@ permissions:
   contents: read
 
 jobs:
+
+  frontend-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: TypeScript typecheck
+        run: npm run typecheck
+      - name: ESLint onboarding and admin entry files
+        run: npx eslint src/lib/shipperOnboarding.ts src/pages/owner/OwnerRoute.tsx src/pages/owner/ShipperOnboardingApp.tsx src/pages/admin/AdminAuthRoute.tsx src/pages/admin/AdminShipperIdentityReview.tsx src/pages/admin/AdminWorkspace.tsx src/main.tsx
+      - name: Production build
+        run: npm run build
+        env:
+          VITE_ENABLE_ADMIN_DEMO_DATA: "false"
 
   edge-function-contract-tests:
     runs-on: ubuntu-latest
@@ -41,7 +73,8 @@ jobs:
           deno check --config supabase/functions/deno.json \
             supabase/functions/event-ingest/index.ts \
             supabase/functions/cargo-operations/index.ts \
-            supabase/functions/cargo-ads/index.ts
+            supabase/functions/cargo-ads/index.ts \
+            supabase/functions/shipper-onboarding/index.ts
       - name: Run Edge Function contract tests
         run: deno test --config supabase/functions/deno.json supabase/functions/tests
 
@@ -88,7 +121,57 @@ jobs:
           LOGIRAN_TEST_DISPOSABLE_DB: "1"
         run: bash scripts/test-production-legacy-admin-authorization.sh
 
-  production-baseline-cargo-ads-upgrade-test:
+  supabase-auth-storage-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: shipper-onboarding-e2e-${{ github.repository }}
+      cancel-in-progress: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.8.0
+      - name: Install PostgreSQL client and JSON tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client jq
+      - name: Configure disposable local HMAC secret
+        run: |
+          printf '%s\n' 'SHIPPER_NATIONAL_ID_HMAC_SECRET=logiran-local-e2e-only-secret-32-bytes-minimum' > supabase/functions/.env
+      - name: Start isolated local Supabase
+        run: supabase start --exclude studio,logflare,vector,supavisor,postgres-meta,mailpit,imgproxy
+      - name: Export local credentials
+        run: supabase status -o env > /tmp/logiran-local-supabase.env
+      - name: Serve the KYC Edge Function
+        run: |
+          supabase functions serve shipper-onboarding --env-file supabase/functions/.env > /tmp/logiran-shipper-onboarding.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl --silent --output /dev/null --write-out '%{http_code}' -X OPTIONS http://127.0.0.1:54321/functions/v1/shipper-onboarding | grep -Eq '^200'; then
+              sleep 5
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/logiran-shipper-onboarding.log
+          exit 1
+      - name: Exercise Auth, Storage, KYC and role approval
+        run: |
+          set -a
+          source /tmp/logiran-local-supabase.env
+          set +a
+          if ! bash scripts/test-shipper-onboarding-e2e.sh; then
+            echo "Shipper onboarding Edge Function logs:"
+            tail -n 160 /tmp/logiran-shipper-onboarding.log || true
+            exit 1
+          fi
+      - name: Stop isolated Supabase
+        if: always()
+        run: supabase stop --no-backup
+
+  production-baseline-cargo-ads-kyc-upgrade-test:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     services:
@@ -117,7 +200,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql-client
-      - name: Upgrade sanitized Production baseline through Cargo Ads migrations
+      - name: Upgrade sanitized Production baseline through Cargo Ads and KYC migrations
         env:
           LOGIRAN_TEST_DISPOSABLE_DB: "1"
         run: bash scripts/test-production-cargo-ads-kyc-upgrade.sh

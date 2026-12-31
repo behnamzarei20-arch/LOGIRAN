@@ -133,6 +133,8 @@ Deno.test("subscription purchase intent sends the explicitly selected account ro
 
 
 import { parseCargoAdsRequest } from "../_shared/cargo-ads-contract.ts";
+import { isValidIranianNationalId, normalizeIranianDigits } from "../_shared/iran-national-id.ts";
+import { projectOwnerRoleRequest, projectOwnerSubmission } from "../_shared/shipper-onboarding-contract.ts";
 
 Deno.test("Cargo Ads create contract enforces canonical fields and load-kind units", () => {
   const parsed = parseCargoAdsRequest({
@@ -244,4 +246,44 @@ Deno.test("Cargo Ads cursor and offer contracts reject malformed or incomplete r
       viewed_at: "2026-12-31T12:00:00Z",
     },
   }), "CARGO_AD_FIELDS_INVALID");
+});
+
+
+Deno.test("Iranian national ID validation normalizes Persian and Arabic digits", () => {
+  assert(isValidIranianNationalId("1234567891"), "valid national ID was rejected");
+  assert(isValidIranianNationalId("۱۲۳۴۵۶۷۸۹۱"), "Persian digit national ID was rejected");
+  assert(isValidIranianNationalId("١٢٣٤٥٦٧٨٩١"), "Arabic digit national ID was rejected");
+  assert(!isValidIranianNationalId("1111111111"), "repeated digit national ID was accepted");
+  assert(!isValidIranianNationalId("1234567890"), "invalid checksum was accepted");
+  assert(normalizeIranianDigits("۰۱۲۳۴۵۶۷۸۹") === "0123456789", "Persian digit normalization mismatch");
+});
+
+
+Deno.test("owner KYC status projection never exposes internal reviewer or decision notes", () => {
+  const submission = projectOwnerSubmission({
+    id: "submission-1",
+    status: "needs_correction",
+    national_id_last4: "1234",
+    submitted_at: "2026-12-31T10:00:00.000Z",
+    reviewed_at: "2026-12-31T11:00:00.000Z",
+    reviewer_note: "INTERNAL_REVIEWER_SECRET",
+    internal_flag: "must-not-leak",
+  });
+  assert(submission !== null, "owner submission projection missing");
+  assert(!("reviewer_note" in submission), "internal reviewer note leaked to owner projection");
+  assert(!("internal_flag" in submission), "unapproved submission field leaked to owner projection");
+  assert(submission.status === "needs_correction", "owner-facing status was not preserved");
+
+  const roleRequest = projectOwnerRoleRequest({
+    id: "role-request-1",
+    status: "rejected",
+    requested_at: "2026-12-31T10:00:00.000Z",
+    decided_at: "2026-12-31T11:00:00.000Z",
+    decision_note: "INTERNAL_DECISION_SECRET",
+    internal_flag: "must-not-leak",
+  });
+  assert(roleRequest !== null, "owner role request projection missing");
+  assert(!("decision_note" in roleRequest), "internal decision note leaked to owner projection");
+  assert(!("internal_flag" in roleRequest), "unapproved role request field leaked to owner projection");
+  assert(roleRequest.status === "rejected", "owner-facing role status was not preserved");
 });

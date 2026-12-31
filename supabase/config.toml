@@ -11,3 +11,6 @@ verify_jwt = true
 
 [functions.cargo-ads]
 verify_jwt = true
+
+[functions.shipper-onboarding]
+verify_jwt = true

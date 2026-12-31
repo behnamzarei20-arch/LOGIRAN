@@ -47,6 +47,8 @@ for migration in supabase/migrations/*.sql; do
 done
 
 psql -v ON_ERROR_STOP=1 -f supabase/tests/production-cargo-ads-upgrade.test.sql
+psql -v ON_ERROR_STOP=1 -f supabase/tests/production-shipper-kyc-upgrade.test.sql
+psql -v ON_ERROR_STOP=1 -f supabase/tests/shipper-onboarding-kyc.test.sql
 
 # Negative upgrade: malformed historical reason_code must stop the membership
 # bridge at its explicit guard and remain unchanged in this disposable database.
@@ -81,4 +83,4 @@ if [[ "$preserved_reason" != "$expected_reason" ]]; then
 fi
 
 echo "Invalid historical reason_code was rejected and preserved unchanged."
-echo "Production baseline Cargo Ads upgrade tests passed."
+echo "Combined Production baseline Cargo Ads + Shipper KYC upgrade tests passed."

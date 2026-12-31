@@ -45,6 +45,26 @@ INSERT INTO public.identity_verification_submissions (
   '0001', 'test/shipper/document.jpg', 'test/shipper/face.jpg', now()
 );
 
+
+-- KYC v2 fixture: legacy verification alone must no longer authorize publication.
+INSERT INTO public.shipper_identity_submissions (
+  id,user_id,status,create_idempotency_key,national_id_fingerprint,national_id_last4,submitted_at,reviewed_at
+) VALUES (
+  'a3000000-0000-4000-8000-000000000001',
+  'a1000000-0000-4000-8000-000000000001',
+  'verified','cargo-ads-v2-identity-fixture',repeat('a',64),'0001',now(),now()
+);
+INSERT INTO storage.objects(bucket_id,name) VALUES
+  ('shipper-identity-evidence','a1000000-0000-4000-8000-000000000001/a3000000-0000-4000-8000-000000000001/national_id_front.jpg'),
+  ('shipper-identity-evidence','a1000000-0000-4000-8000-000000000001/a3000000-0000-4000-8000-000000000001/national_id_back.jpg'),
+  ('shipper-identity-evidence','a1000000-0000-4000-8000-000000000001/a3000000-0000-4000-8000-000000000001/face_video.mp4');
+INSERT INTO public.shipper_identity_evidence(
+  submission_id,user_id,evidence_kind,object_path,content_type,size_bytes
+) VALUES
+  ('a3000000-0000-4000-8000-000000000001','a1000000-0000-4000-8000-000000000001','national_id_front','a1000000-0000-4000-8000-000000000001/a3000000-0000-4000-8000-000000000001/national_id_front.jpg','image/jpeg',1000),
+  ('a3000000-0000-4000-8000-000000000001','a1000000-0000-4000-8000-000000000001','national_id_back','a1000000-0000-4000-8000-000000000001/a3000000-0000-4000-8000-000000000001/national_id_back.jpg','image/jpeg',1000),
+  ('a3000000-0000-4000-8000-000000000001','a1000000-0000-4000-8000-000000000001','face_video','a1000000-0000-4000-8000-000000000001/a3000000-0000-4000-8000-000000000001/face_video.mp4','video/mp4',10000);
+
 SET LOCAL ROLE service_role;
 
 DO $$

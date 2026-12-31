@@ -931,6 +931,143 @@
 - Migration جدید به `private.geo_places` و `private.has_active_user_role` از lineage فعلی main وابسته است. ممیزی read-only قبلی Production نشان داد Migration history و schema آن با main هم‌تراز نیست؛ این Migration به Production قابل اعمال نیست تا وقتی مسیر upgrade سازگار و تست‌شده جداگانه طراحی و تأیید شود.
 - هیچ SQL write/DDL، Migration، deploy، secret/config/data mutation در Supabase Production انجام نشده است. PR همچنان Draft و unmerged است؛ merge/deploy مجاز نشده.
 
+
+### آغاز بسته تکمیل احراز صاحب کالا و درخواست نقش — 2026-12-31
+
+- به درخواست مالک محصول، شاخه مستقل `work/shipper-onboarding-kyc` از head بررسی‌شده PR #278 (`375007677b0f59d318154452226862fc00acb96e`) ساخته شد. این شاخه PR #278 را تغییر نمی‌دهد و هنوز PR یا ادغامی ایجاد نشده است.
+- دامنه آغازشده: تکمیل KYC صاحب کالا با تصویر جلو و پشت کارت ملی و ویدیوی زنده چهره همراه کارت؛ ارسال امن به Storage خصوصی؛ بررسی انسانی در پنل جامع ادمین؛ و مسیر درخواست/تأیید عضویت shipper با provisioning سمت سرور و audit trail. هیچ‌یک از این اقدامات نباید به کاربر نقش یا وضعیت verified را از کلاینت اعطا کند.
+- بررسی کد نشان داد در شاخه فعلی Edge Function مستقلی به نام `identity-verification` وجود ندارد؛ Migration تاریخی `20261016090000_manual_identity_verification_mvp.sql` فقط ستون مسیر یک تصویر مدرک و یک عکس چهره را تعریف کرده و خودش flow امن submit/review را پیاده نمی‌کند. Migration تاریخی بازنویسی نخواهد شد؛ طراحی باید افزایشی باشد.
+- مدل نقش عمومی `user_role_memberships` فقط `driver` و `shipper` را می‌پذیرد؛ مدل ادمین در `private.root_authorities` و `private.admin_memberships` مستقل است. درخواست shipper باید با رویدادهای append-only ثبت شود و فعال‌سازی تنها توسط مجوز مناسب در همان پنل واحد انجام شود؛ هیچ مدیر legacy خودکار ارتقا نمی‌یابد.
+- انتشار آگهی در Migration فعلی فقط status برابر `verified` را بررسی می‌کند؛ این guard تا زمان تکمیل مدل جدید باید به‌گونه‌ای تقویت شود که احراز ناقص یا قدیمی، بدون شواهد لازم، واجد شرایط انتشار نشود.
+- طرح مذاکره پیشنهادها در `docs/CARGO_AD_OFFERS_NEGOTIATION_DESIGN.md` ثبت شد: رشته واحد برای هر راننده/آگهی، پیشنهاد اولیه، پذیرش/رد/قیمت متقابل، حداکثر سه نوبت تغییر قیمت، تاریخچه تغییرناپذیر، و عدم ایجاد Shipment. این سیاست پیشنهادی است و تا تأیید مالک محصول پیاده‌سازی نمی‌شود.
+- محدودیت ابزار/ساخت: Migration جدید باید با Supabase CLI `migration new` تولید شود؛ timestamp یا نام آن دستی ساخته نمی‌شود. پیاده‌سازی دیتابیس تنها روی PostgreSQL موقت CI آزموده خواهد شد. هیچ SQL write/DDL، Migration، deploy، secret/config/data mutation در Supabase Production مجاز یا اجرا نشده است.
+- گام بعدی: تکمیل inventory کد/قراردادها، ساخت bootstrap محدود CLI در GitHub Actions برای تولید نام رسمی Migration، سپس پیاده‌سازی schema افزایشی، Edge Functionهای submit/review و role-request/approval، UI پنل واحد و تست‌های SQL/Deno/React. هر مسیر حساس باید fail-closed باشد.
+
+
+
+### تأیید نهایی جریان پیشنهاد آگهی و ادامه بسته KYC/نقش صاحب کالا — 2026-12-31
+
+- مالک محصول جریان مذاکره را تأیید کرد: راننده یک پیشنهاد اولیه می‌فرستد؛ صاحب کالا فقط یک بار می‌تواند قبول، رد یا یک قیمت جایگزین اعلام کند. رد صاحب کالا مذاکره را می‌بندد. پس از قبول یا اعلام قیمت جایگزین، تصمیم ادامه فقط با راننده است: تماس با صاحب کالا یا رد/انصراف. قیمت متقابل دوم و رفت‌وبرگشت بیشتر وجود ندارد.
+- این تصمیم در `docs/CARGO_AD_OFFERS_NEGOTIATION_DESIGN.md` ثبت شد و طرح قبلی حداکثر سه نوبت تغییر قیمت صریحاً جایگزین شد. هنوز کد اجرایی مذاکره تغییر نکرده است.
+- بازبینی دقیق‌تر شاخه `work/shipper-onboarding-kyc` نشان داد `src/features/verification/verificationStatus.ts` فقط adapter آزمایشی localStorage و یک interface ناقص دارد؛ مدل submit فعلی تنها یک `identityDocument` و یک `facePhoto` می‌پذیرد. این adapter نباید مرجع احراز یا مجوز انتشار باشد.
+- `src/pages/owner/OwnerRoute.tsx` کاربر فاقد نقش فعال shipper را متوقف می‌کند و مسیر درخواست نقش یا نمایش وضعیت درخواست ندارد.
+- `src/pages/admin/AdminWorkspace.tsx` در حال حاضر داده‌های درخواست احراز را از `src/features/admin/demoData` وارد می‌کند؛ UI موجود به‌تنهایی صف واقعی و امن بررسی KYC نیست. پیاده‌سازی جدید باید در همان پنل جامع و با مجوز admin موجود ادغام شود؛ پنل مستقل ساخته نشود.
+- Edge Function مستقل برای submit/review KYC در شاخه وجود ندارد. Storage bucket خصوصی و جریان معتبر بارگذاری front/back کارت ملی و ویدیوی زنده نیز هنوز ساخته نشده است.
+- Migration تاریخی `20261016090000_manual_identity_verification_mvp.sql` دست‌نخورده می‌ماند. طرح افزایشی باید evidenceهای مجزا، وضعیت/تاریخچه بازبینی، درخواست نقش shipper و audit trail را پوشش دهد؛ هیچ فایل Migration timestampدار دستی نام‌گذاری نمی‌شود و ساخت آن باید با Supabase CLI انجام شود.
+- الزام امنیتی: فایل‌های هویتی فقط در bucket خصوصی، مسیرهای مقید به user/submission، کنترل نوع و اندازه، دسترسی بازبین مجاز، عدم افشای raw national ID و عدم اعتماد به `user_metadata` یا وضعیت localStorage. ویدیوی بارگذاری‌شده به‌تنهایی اثبات liveness خودکار نیست؛ بررسی انسانی باید صریح باشد و هیچ ادعای تشخیص زنده‌بودن خودکار مطرح نشود.
+- وضعیت فعلی: این commit فقط مستندات تصمیم مذاکره را به‌روزرسانی می‌کند؛ هنوز کد اجرایی KYC/درخواست نقش نوشته یا تست نشده است. مرحله بعد inventory کامل Auth/admin permissions و طراحی قرارداد سرور و Migration افزایشی است.
+- هیچ Migration، deploy، secret/config یا data mutation در Supabase Production انجام نشده است.
+
+
+### ادامه بررسی اجرایی KYC صاحب کالا و نقش صاحب کالا — 2026-12-31
+
+- بازبینی دوبارهٔ main در ابتدای این نوبت انجام شد؛ SHA دفتر main همچنان `2be4f4716e490d271b94e88a905d628f52beb153` است. کار این بسته روی شاخهٔ مستقل `work/shipper-onboarding-kyc` ادامه دارد و main تغییر نکرده است.
+- بازبینی شاخه نشان داد migration تاریخی احراز هویت فقط `identity_document_path` و `face_photo_path` دارد؛ bucket فعلی فقط MIMEهای تصویر را می‌پذیرد و policy مشاهدهٔ مدیر به تابع قدیمی `public.is_admin()` متکی است.
+- مدل واقعی اختیار ادمین در migrationهای جدید از `private.root_authorities` و `private.admin_memberships` و تابع `private.has_admin_permission` استفاده می‌کند. هر مسیر review و مشاهده مدارک باید با همین مدل و مجوز `identity.read/review` هماهنگ شود؛ استفاده از `public.is_admin()` یا نقش نمایشی UI قابل قبول نیست.
+- جدول `user_role_memberships` و رویدادهای append-only آن از قبل وجود دارند؛ جدول فقط نقش‌های driver/shipper را می‌پذیرد و دسترسی نوشتن client را بسته است. درخواست نقش shipper باید در جدول درخواست مستقل و audit trail ذخیره شود؛ فعال‌سازی membership فقط از مسیر server-side و پس از احراز KYC کامل و تأیید مجاز انجام شود.
+- `src/pages/admin/AdminWorkspace.tsx` و مسیرهای `/admin` و `?admin-preview` در وضعیت فعلی پیش‌نمایش Demo هستند؛ login آن با حساب‌های محلی و رمز نمایشی انجام می‌شود و در buildهای hosted غیرفعال است. بنابراین اتصال بررسی واقعی مدارک به این login نمایشی ناامن است. باید همان تجربه/پنل واحد به احراز هویت و اختیار واقعی متصل شود؛ پنل موازی ساخته نمی‌شود و هیچ عملیات حساس نباید به prop `role` یا state مرورگر اعتماد کند.
+- `src/pages/owner/CargoAdsOwnerApp.tsx` جریان آگهی واقعی را با Edge Function موجود مدیریت می‌کند؛ `OwnerRoute.tsx` حساب فاقد نقش shipper را فعلاً متوقف می‌کند. فرم درخواست نقش و وضعیت KYC باید در همین مسیر صاحب کالا اضافه شوند.
+- `src/lib/supabase.ts` فقط در صورت `VITE_AUTH_ENABLED=true` و تنظیمات واقعی، کلاینت Supabase را فعال می‌کند؛ حالت demo auth جداست. Edge Functionهای جدید باید bearer JWT را اعتبارسنجی کنند و نقش/هویت را از DB استخراج کنند.
+- طرح فنی افزایشی پیشنهادی: سه مدرک مجزا (روی کارت ملی، پشت کارت ملی، ویدیوی چهره همراه کارت) در bucket خصوصی؛ نگهداری مسیرها و metadata محدود در DB؛ بررسی انسانی و ثبت append-only؛ کنترل اندازه/MIME/مالکیت مسیر در سرور؛ عدم ذخیره کد ملی خام؛ و عدم ادعای liveness خودکار صرفاً بر اساس فایل ویدیو.
+- تصمیم پیاده‌سازی: وضعیت قدیمی `verified` به‌تنهایی برای مجوز انتشار آگهی صاحب کالا کافی نخواهد بود؛ gate سروری باید وجود و تأیید هر سه مدرک نسخهٔ جدید را اثبات کند. رکوردهای قدیمی حفظ می‌شوند و به‌صورت مخرب بازنویسی نمی‌شوند.
+- هیچ کد اجرایی، migration یا deploy در این مرحله اضافه نشده؛ این commit فقط ثبت یافته‌ها و مسیر اجرایی است. Migration باید با Supabase CLI رسمی تولید شود و تست شود فقط روی PostgreSQL موقت GitHub Actions. Supabase Production بدون درخواست صریح تغییر نمی‌کند.
+
+
+### تثبیت طرح اجرایی KYC و درخواست نقش صاحب کالا — 2026-12-31
+
+- سند فنی افزایشی در `docs/SHIPPER_ONBOARDING_KYC_DESIGN.md` ایجاد شد؛ شامل مدل submissions/evidence/events، bucket خصوصی، قرارداد Edge Function، درخواست/تأیید نقش، gate انتشار آگهی، ادغام در پنل واحد و ماتریس تست امنیتی.
+- تصمیم فنی مهم: جریان جدید صاحب کالا در جداول مستقل `shipper_identity_submissions` و `shipper_identity_evidence` پیاده شود تا migration تاریخی و KYC قدیمی دست‌نخورده بمانند. وضعیت legacy `verified` برای انتشار آگهی صاحب کالا کافی نیست.
+- مجوز ادمین از `private.root_authorities` و `private.admin_memberships` و مجوز `identity.read/review` می‌آید؛ سیاست تاریخی Storage که `public.is_admin()` را صدا می‌زند نباید به‌عنوان مرجع مجوز جریان جدید استفاده شود.
+- کشف مهم: پنل `AdminWorkspace` و route `/admin` فعلاً login نمایشی/داده محلی دارند و در build میزبانی‌شده غیرفعال‌اند. برای بررسی مدارک واقعی باید همان پنل واحد به Supabase Auth و مجوز server-side وصل شود؛ استفاده از ورود نمایشی یا ساخت پنل دوم ممنوع است.
+- گام بعدی اجرایی: تولید migration timestampدار فقط با Supabase CLI رسمی و افزودن تست‌های PostgreSQL disposable؛ سپس Edge Function، UI صاحب کالا، gate انتشار آگهی و اتصال صف واقعی به پنل واحد.
+- هنوز کد اجرایی یا Migration اضافه نشده و هیچ تست جدیدی اجرا نشده است. این سند صرفاً طراحی را تثبیت می‌کند. هیچ Migration، deploy یا تغییر داده/تنظیم Supabase Production انجام نشده است.
+- کامیت سند طراحی: https://github.com/behnamzarei20-arch/LOGIRAN/commit/cb78b085b2faeff661a246c232fa06237da6ba6b
+
+
+### آماده‌سازی تولید Migration رسمی KYC با CLI در GitHub Actions — 2026-12-31
+
+- محیط اجرای فعلی Supabase CLI، Deno و psql نصب‌شده ندارد و دسترسی شبکهٔ container نیز برای دریافت ابزارها در دسترس نیست؛ بنابراین timestamp فایل Migration را جعل یا دستی تعیین نمی‌کنیم.
+- برای ادامه بدون Supabase Production یا محیط پولی، workflow موجود `.github/workflows/supabase-migration-check.yml` روی شاخهٔ کاری به‌صورت موقت توسعه یافت: گزینهٔ دستی `generate_shipper_kyc_migration` فقط روی `work/shipper-onboarding-kyc` فعال است؛ Supabase CLI نسخه `3.8.0` دستور رسمی `supabase migration new shipper_onboarding_kyc` را اجرا می‌کند و فایل تولیدشده را به همان شاخه commit/push می‌کند.
+- این job به صورت پیش‌فرض خاموش است و در PR/push اجرا نمی‌شود. اجرای دستی و انتخاب checkbox توسط مالک مخزن لازم است. job روی main یا شاخه دیگری مجاز نیست.
+- پس از ایجاد Migration، job موقت bootstrap از workflow حذف می‌شود؛ Migration نهایی فقط روی PostgreSQL موقت GitHub Actions تست خواهد شد.
+- workflow commit: https://github.com/behnamzarei20-arch/LOGIRAN/commit/63650ba5a08abc55a06e0c852c1a6d6072e587f9
+- workflow manual run: https://github.com/behnamzarei20-arch/LOGIRAN/actions/workflows/supabase-migration-check.yml
+- هنوز Migration SQL، کد Edge Function یا UI اجرایی ایجاد نشده است. هیچ اتصال یا تغییری در Supabase Production انجام نشده است.
+
+
+### تولید Migration رسمی و پاک‌سازی Workflow موقت KYC — 2026-12-31
+
+- اجرای دستی GitHub Actions شماره 53002750488 با موفقیت انجام شد؛ job تولید migration با Supabase CLI نسخه 3.8.0 موفق بود.
+- فایل رسمی ایجادشده: `supabase/migrations/20261231164923_shipper_onboarding_kyc.sql`. فایل در زمان ثبت این یادداشت خالی است (blob SHA: `e69de29bb2d1d6434b8b29ae775ad8c2e48c5391`)، بنابراین هنوز هیچ schema یا policy اجرایی ندارد.
+- کامیت تولید فایل: https://github.com/behnamzarei20-arch/LOGIRAN/commit/e9455b7c4fd531cefc27f76ab904b4e3999ccb1f
+- job موقت تولید migration و ورودی دستی آن از workflow حذف شد و permission به `contents: read` کاهش یافت؛ workflow commit: https://github.com/behnamzarei20-arch/LOGIRAN/commit/d4865186e71f19c9007e353ea71b1145d4ee3ebd
+- اجرای قبلی workflow روی head پیش از تولید migration بوده است؛ موفقیت آن تست Migration جدید را اثبات نمی‌کند. اجرای CI جدید روی head پس از تکمیل SQL لازم است.
+- گام بعدی: بازبینی دقیق schema عضویت‌ها و مجوزهای ادمین، سپس نوشتن SQL افزایشی و تست آن فقط روی PostgreSQL موقت CI. هیچ تغییر Supabase Production انجام نشده است.
+
+
+### پیاده‌سازی اولیه Migration و تست‌های KYC صاحب کالا — 2026-12-31
+
+- در Migration رسمی `20261231164923_shipper_onboarding_kyc.sql` جداول افزایشی پرونده احراز هویت، evidence، رویدادهای ممیزی، درخواست نقش و رویدادهای درخواست نقش اضافه شدند؛ migration تاریخی دست‌نخورده است.
+- bucket خصوصی `shipper-identity-evidence` با MIMEهای تصویر و ویدیو ایجاد می‌شود؛ سیاست‌های Storage مسیر را به کاربر و submission خودش محدود می‌کنند و upload/replace/delete فقط در draft یا needs_correction مجاز است. لینک فایل مدیر باید از Edge Function و به‌صورت signed URL کوتاه‌عمر ارائه شود.
+- RPCهای service_role برای ایجاد draft، ارسال پرونده، ثبت درخواست نقش، بازبینی KYC و تصمیم نقش اضافه شدند. مجوز review از root authority یا staff فعال identity گرفته می‌شود؛ approval نقش فقط پس از KYC کامل و verified و فعال بودن حساب انجام می‌شود.
+- gate انتشار آگهی بازنویسی افزایشی شد تا وضعیت legacy به‌تنهایی کافی نباشد؛ هم RPC و هم trigger درج آگهی باید پرونده v2 و هر سه شیء واقعی Storage را بررسی کنند.
+- تست قراردادی `supabase/tests/shipper-onboarding-kyc.test.sql` اضافه و به `scripts/test-supabase-migrations.sh` متصل شد؛ شامل RLS/grants، رد evidence ناقص، رد reviewer فاقد مجوز، approval مشروط به KYC، فعال‌سازی membership و append-only audit است.
+- Workflow برای اجرای خودکار تست‌ها روی push شاخه `work/shipper-onboarding-kyc` نیز تنظیم شد؛ bootstrap موقت CLI حذف شده و permission فقط read است.
+- آخرین تغییرات هنوز CI واقعی روی head جدید ندارند؛ کامیت‌های تغییرات در زنجیرهٔ شاخه هستند و باید PR/CI اجرا شود تا خطاهای SQL و تست‌ها بررسی شوند. این مرحله را کامل یا آماده ادغام اعلام نمی‌کنیم.
+- هیچ Migration، deploy، secret/config یا data mutation در Supabase Production انجام نشده است. هیچ merge انجام نشده است.
+
+
+### پیاده‌سازی KYC صاحب کالا، درخواست نقش و پنل بازبینی — 2026-12-31
+
+- Migration افزایشی `20261231164923_shipper_onboarding_kyc.sql` اکنون شامل جداول submission/evidence/event، درخواست نقش و رویدادهای آن، bucket خصوصی، RLS، سیاست‌های محدود Storage، idempotency، rate limit و RPCهای service_role است. Migration تاریخی احراز هویت تغییر نکرده است.
+- سه مدرک الزامی: تصویر روی کارت ملی، تصویر پشت کارت ملی، ویدیوی چهره همراه کارت. Edge Function فرمت/اندازه و امضای ابتدایی فایل را بررسی می‌کند؛ کد ملی خام ذخیره نمی‌شود و fingerprint با HMAC ساخته می‌شود. بررسی ویدیو انسانی است، نه liveness خودکار.
+- برای اصلاح پرونده، امکان جایگزینی مدارک در وضعیت draft/needs_correction فراهم شده و فایل‌های ناقصِ ثبت‌نشده هنگام شروع مجدد پاک‌سازی می‌شوند. رویدادهای ممیزی تغییرناپذیرند؛ فقط null شدن FKها هنگام حذف رکورد مجاز است تا تاریخچه باقی بماند.
+- gate انتشار آگهی در RPC و trigger به KYC v2 و وجود واقعی هر سه فایل خصوصی متصل شده؛ legacy verified به‌تنهایی کافی نیست. نقش shipper فقط پس از KYC verified، حساب فعال و تصمیم مدیر مجاز فعال می‌شود.
+- Edge Function جدید `shipper-onboarding` با JWT و کنترل actor سمت سرور، وضعیت، ساخت پرونده، ارسال مدارک، درخواست نقش، صف بازبینی، لینک signed کوتاه‌عمر و تصمیم مدیر را پوشش می‌دهد. RPCهای private از طریق wrapperهای public فقط برای service_role قابل فراخوانی‌اند.
+- مسیر صاحب کالا اکنون ابتدا از onboarding سروری عبور می‌کند؛ پس از KYC تأییدشده و نقش فعال به اپ آگهی‌ها وارد می‌شود. پنل ادمین دوم ساخته نشده؛ بخش بازبینی KYC در همان `AdminWorkspace` ادغام شده و ورود `/admin` با OTP و مجوز server-side انجام می‌شود. ورود نمایشی محلی در این مسیر امنیت ایجاد نمی‌کند و برای دسترسی واقعی پذیرفته نیست.
+- تست‌ها در اجرای GitHub Actions شماره 53007846751 موفق شدند: PostgreSQL migration chain و تست‌های قرارداد/امنیت، Edge Function type-check/tests، TypeScript typecheck، ESLint فایل‌های تغییرکرده و production build. لینک: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/53007846751
+- PR شماره 279 فقط Draft و برای بررسی/CI است؛ base شاخه `work/cargo-ads-mvp` و head `work/shipper-onboarding-kyc`. هیچ merge انجام نشده است.
+- موانع باقی‌مانده پیش از انتشار واقعی:
+  1. Secret پایدار `SHIPPER_NATIONAL_ID_HMAC_SECRET` باید در محیط Edge به‌صورت امن تنظیم شود؛ در این کار هیچ secret/config در Supabase Production تغییر نکرده است.
+  2. تطبیق رسمی شماره موبایل با کد ملی از طریق شاهکار یا روش معتبر هنوز به provider و قرارداد/دسترسی معتبر نیاز دارد؛ بررسی دستی سه مدرک به‌تنهایی این الزام جداگانه را اثبات نمی‌کند.
+  3. تست end-to-end واقعی با Supabase Auth/Storage و حساب مدیر دارای مجوز، و اتصال عملی صف به محیط واقعی، هنوز انجام نشده است.
+- هیچ Migration، deploy، secret/config یا data mutation در Supabase Production انجام نشده است. هیچ PR ادغام نشده است.
+
+
+- سند `docs/SHIPPER_ONBOARDING_KYC_DESIGN.md` با وضعیت اجرایی و موانع انتشار به‌روزرسانی شد؛ کامیت: https://github.com/behnamzarei20-arch/LOGIRAN/commit/e8fad0668fe60269ef8471fa4c62bc2b7f244d6c
+### بازبینی امنیتی PR #279 و تعیین اصلاح پیش از آزمون یکپارچه — 2026-12-31
+
+- بازبینی read-only کد head فعلی 76db9c0897947af6419cf6df0e089829df193f62 و CIهای آن انجام شد. PR #279 باز، Draft، mergeable و ادغام‌نشده است؛ CIهای تازه روی head شامل postgres-migration-test، edge-function-contract-tests و frontend-validation همگی موفق‌اند. این CIها تست یکپارچه واقعی با Supabase Auth/Storage نیستند.
+- **یافته محرمانگی قابل اصلاح پیش از پذیرش:** action برابر status در supabase/functions/shipper-onboarding/index.ts ستون reviewer_note را با service-role می‌خواند و همان submission را بدون projection محدود به مالک پرونده برمی‌گرداند. src/pages/owner/ShipperOnboardingApp.tsx نیز آن را با عنوان «توضیح بازبین» نمایش می‌دهد. در نتیجه یادداشت داخلی بازبین به کاربر صاحب پرونده افشا می‌شود و با الزام ID-04 دفتر (جداسازی یادداشت داخلی از پیام قابل نمایش به کاربر) سازگار نیست.
+- این یافته با کد فعلی تأیید شده است؛ هنوز اصلاح اجرایی نشده. اصلاح پیشنهادی: نگه‌داشتن reviewer_note فقط برای بازبین مجاز در مسیر ادمین، حذف آن از پاسخ status و مدل کلاینت صاحب کالا، و افزودن فیلد/کد پیام جداگانه و کنترل‌شده برای راهنمای اصلاح قابل نمایش به کاربر؛ تست منفی API باید ثابت کند یادداشت داخلی در پاسخ مالک وجود ندارد و بازبین مجاز همچنان آن را می‌بیند.
+- **گام بعدی پیشنهادی در همان دامنه مصوب KYC:** پس از تأیید اصلاح فوق، افزودن/اجرای آزمون integration محلی و رایگان Supabase برای Auth، Storage، Edge Function، بارگذاری سه مدرک، بازبینی مدیر و درخواست/تأیید نقش؛ بدون Supabase Preview پولی و بدون دست‌زدن به Production. شاهکار طبق توافق، پس از تکمیل ساخت محصول پیگیری می‌شود و مانع این مرحله نیست.
+- فایل‌ها و اثر اصلاح محدود به supabase/functions/shipper-onboarding/index.ts، src/lib/shipperOnboarding.ts، src/pages/owner/ShipperOnboardingApp.tsx، SQL/contract tests مرتبط و در صورت نیاز migration افزایشی خواهد بود؛ ابتدا باید بررسی شود آیا جداسازی پاسخ و پیام قابل نمایش بدون migration ممکن است. هیچ تغییر اجرایی در این بازبینی انجام نشده است.
+- شواهد CI تازه PR #279: run 53008261784 (Migration و Edge contracts) و runهای مرتبط validation frontend؛ سه job در run 53007846751 قبلی نیز موفق بودند. PR: https://github.com/behnamzarei20-arch/LOGIRAN/pull/279
+- هیچ merge، Migration، deploy، secret/config یا data mutation در Supabase Production انجام نشده است.
+
+### اصلاح محرمانگی پاسخ صاحب کالا و جداسازی یادداشت‌های بازبین — 2026-12-31
+
+- یافته افشای `reviewer_note` در action برابر `status` اصلاح شد: query مالک دیگر ستون‌های داخلی `reviewer_note` و `decision_note` را نمی‌خواند و پاسخ به‌کمک projection صریح allow-list ساخته می‌شود؛ افزودن ستون جدید یا migration لازم نبود.
+- یادداشت داخلی بازبین و تصمیم نقش از type کلاینت و UI صاحب کالا حذف شدند. برای وضعیت `needs_correction` فقط پیام عمومی و غیرحساس نمایش داده می‌شود؛ هیچ متن آزاد داخلی به مالک برگردانده نمی‌شود.
+- مسیرهای `admin_queue` و `admin_role_queue` یادداشت‌ها را فقط پس از بررسی مجوز سمت سرور `identity.read` برمی‌گردانند و پنل موجود ادمین آن‌ها را در بخش‌های مدیریتی نمایش می‌دهد. هیچ پنل موازی ایجاد نشده است.
+- تست قراردادی منفی با یادداشت‌های sentinel و فیلدهای اضافی اضافه شد؛ اثبات می‌کند projection مالک نه `reviewer_note` و نه `decision_note` و نه فیلدهای تأییدنشده را برمی‌گرداند و وضعیت‌های عمومی حفظ می‌شوند.
+- فایل‌های تغییرکرده: `supabase/functions/_shared/shipper-onboarding-contract.ts`، `supabase/functions/shipper-onboarding/index.ts`، `supabase/functions/tests/contracts.test.ts`، `src/lib/shipperOnboarding.ts`، `src/pages/owner/ShipperOnboardingApp.tsx` و `src/pages/admin/AdminShipperIdentityReview.tsx`.
+- CI جدید روی head کد PR #279 در run شماره 53012772058 با موفقیت کامل شد: PostgreSQL migration/security tests، Edge Function type-check و contract tests، TypeScript، ESLint و production build همگی موفق‌اند. لینک: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/53012772058
+- harness آزمون یکپارچه `scripts/test-shipper-onboarding-e2e.sh` با Supabase CLI رسمی و stack محلی disposable اضافه شد؛ هیچ Supabase Preview پولی یا سرویس Production استفاده نمی‌شود. run نهایی 53015743973 با موفقیت چهار job را گذراند: PostgreSQL migration/security tests، Edge contracts/type-check، frontend typecheck/ESLint/build و آزمون واقعی Auth/Storage/Edge Function. آزمون end-to-end ساخت حساب و provisioning پروفایل، بارگذاری سه مدرک، رد دسترسی فایل برای صاحب کالای دیگر، جداسازی یادداشت داخلی، صف‌های بازبین، دریافت واقعی فایل از signed URL و مقایسه بایت‌به‌بایت، بازبینی دستی، فعال‌سازی نقش shipper و خاموش‌کردن stack را پوشش می‌دهد. لاگ صریح PASS در job `supabase-auth-storage-e2e` ثبت شده است.
+- پس از ثبت نتیجه CI و بازخوانی PR، PR #279 همچنان Draft، باز، mergeable و ادغام‌نشده است. هیچ migration جدیدی ایجاد نشد؛ هیچ Supabase Production secret/config/data/migration/deploy تغییر نکرد و هیچ PR ادغام نشد.
+
+
+### آزمون یکپارچه KYC صاحب کالا — نتیجه نهایی 2026-12-31
+
+- فایل harness: `scripts/test-shipper-onboarding-e2e.sh`; اجرای مستقل در job `supabase-auth-storage-e2e` روی Supabase محلی و دیتابیس کاملاً disposable.
+- run نهایی موفق: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/53015743973
+- شواهد job: حساب‌های Auth واقعی محلی ساخته و وارد شدند؛ trigger پروفایل فعال را provision کرد؛ صاحب کالا هر سه مدرک را در bucket خصوصی بارگذاری کرد؛ صاحب کالای دوم نتوانست فایل اول را بخواند؛ یادداشت‌های sentinel فقط در صف‌های مجاز بازبین مشاهده شدند و در پاسخ status صاحب کالا وجود نداشتند؛ دسترسی غیرمدیر به صف بازبین رد شد؛ signed URL با موفقیت از مسیر host محلی دریافت و فایل خروجی با fixture اولیه byte-for-byte مقایسه شد؛ تصمیم انسانی KYC و تأیید نقش shipper موفق شد؛ stack محلی در پایان متوقف شد.
+- هر چهار job run نهایی موفق‌اند: `supabase-auth-storage-e2e`، `postgres-migration-test`، `edge-function-contract-tests` و `frontend-validation`.
+- دو اجرای آزمایشی پیشین به‌ترتیب به خطای گذرای 502 هنگام شروع Edge Function و تفاوت hostname داخلی `kong` برای signed URL برخورد کردند. readiness check به OPTIONS واقعی و warm-up تغییر یافت؛ harness در تست signed URL فقط hostname داخلی شناخته‌شده local را به API_URL محلی نگاشت می‌کند. run نهایی با این اصلاحات PASS شد.
+- PR #279 همچنان Draft، باز، mergeable و ادغام‌نشده است؛ هیچ merge انجام نشده است.
+- موارد باقی‌مانده پیش از استقرار واقعی: تنظیم امن `SHIPPER_NATIONAL_ID_HMAC_SECRET` فقط پس از مجوز صریح در محیط هدف؛ تست/تأیید Auth و Storage در پروژه غیر Production واقعی با حساب‌های کنترل‌شده در صورت فراهم‌شدن؛ بازبینی انسانی نهایی PR و برنامه مهاجرت سازگار با lineage Production. Shahkar همچنان طبق تصمیم محصول بعد از تکمیل هسته محصول است.
+- هیچ Supabase Production migration/deploy/secret/config/data mutation انجام نشده است.
+
 ## اتصال‌ها و سرویس‌های موردنیاز آینده
 
 > این بخش برای ثبت وابستگی‌های بیرونی و اتصال‌هایی است که در مراحل بعدی محصول لازم می‌شوند. ثبت هر مورد به معنی انتخاب قطعی تأمین‌کننده، خرید سرویس، دریافت مجوز، فعال‌سازی یا اجازه تغییر Production نیست. اصل فعلی این است که ساخت هسته محصول متوقف نماند و نقاط اتصال لازم تا حد امکان با معماری امن و قابل توسعه پیش‌بینی شوند. هر اتصال اجرایی باید پیش از شروع، دامنه، فایل‌ها/زیرساخت‌های درگیر، هزینه، قرارداد، حریم خصوصی، روش آزمون و اثرات جانبی مشخص و تأیید شود.
@@ -957,6 +1094,14 @@
 - **تفکیک محیط‌ها:** آزمون در sandbox یا محیط غیر Production انجام شود. هیچ Migration، تغییر Secret، تنظیم، تراکنش یا داده‌ای در Supabase Production بدون درخواست صریح کاربر انجام نشود.
 - **معیار بستن هر مورد:** مستندات API و قرارداد، هزینه و مجوز، طرح امنیت و حریم خصوصی، آزمون‌های موفق/ناموفق و بازیابی، پایش، روش پشتیبان/تعویض و تأیید مستقل آماده باشد؛ صرف برقراری یک درخواست موفق کافی نیست.
 
+### اصلاح مرز دسترسی KYC و آزمون ترکیبی Production — 2026-12-31
+- ممیزی امنیتی نشان داد حذف `reviewer_note` از پاسخ Edge Function کافی نیست؛ مجوز `SELECT` و policyهای خواندن مستقیم روی پنج جدول KYC/درخواست نقش نیز مسیر REST مستقیم ایجاد می‌کردند. مجوزهای خواندن و policyهای مستقیم owner حذف شدند؛ `service_role` تنها خوانندهٔ جداول باقی ماند.
+- بررسی اثر جانبی نشان داد policyهای `storage.objects` برای upload/update/delete به خواندن مستقیم جدول submission وابسته بودند. برای حفظ مالکیت و وضعیت draft بدون افشای ردیف‌ها، تابع محدود `private.shipper_identity_submission_is_writable(text)` با `SECURITY DEFINER`، `search_path=''` و بررسی `auth.uid()` اضافه شد؛ فقط همین predicate boolean برای نقش authenticated قابل اجراست و هیچ دادهٔ ردیفی برنمی‌گرداند.
+- تست SQL اکنون مجوز مستقیم نداشتن `SELECT` برای هر پنج جدول، دسترسی server role و سخت‌سازی helper را بررسی می‌کند. E2E مسیر upload فایل‌ها، جلوگیری از خواندن مستقیم PostgREST، جداسازی دسترسی بین دو مالک، صف بازبین، signed URL، دانلود byte-for-byte، تصمیم انسانی و فعال‌سازی نقش را پوشش می‌دهد. اجرای E2E پس از افزودن helper موفق شد: run `53022914314`، job `supabase-auth-storage-e2e` = success. تست Migration fresh-install و Edge/Frontend نیز در همان run موفق شدند.
+- پل سازگاری Production از شاخهٔ PR #277 به زنجیرهٔ Cargo Ads/KYC منتقل شد؛ fixture، trigger و schema legacy عضویت، `profiles.role` و ستون‌های رویداد حفظ می‌شوند. آزمون PG17 ترکیبی baseline → Cargo Ads → KYC افزوده شد. تست ساختاری Cargo Ads در baseline موفق شده است؛ تست ترکیبی نهایی پس از اصلاح fixture `handle_updated_at` و مقایسه تعداد Shipment با baseline در حال اجراست.
+- یک اجرای میانی baseline به‌دلیل اجرای تست functional fresh-install Cargo Ads روی snapshot قدیمی Production به ستون `review_method` برخورد کرد؛ آن فراخوانی از تست snapshot حذف شد و تست functional در job fresh-install باقی می‌ماند. این تفاوت schema ثبت‌شده است، نه تغییری در Production.
+- runهای جدید پس از اصلاحات در حال اجرا هستند؛ تا این لحظه موفقیت نهایی آزمون ترکیبی PG17 ادعا نمی‌شود. هیچ Merge، Migration، deploy، secret/config/data mutation در Supabase Production انجام نشده است. PR #278 و #279 باز و Draft باقی می‌مانند.
+
 ### ممیزی سازگاری Production و آزمون ارتقای Cargo Ads — 2026-12-31
 - ممیزی read-only تأیید کرد Production در PostgreSQL 17.12 است و migration history مشاهده‌شده تا `20261217075502` ادامه دارد؛ سه migration پایهٔ عضویت/فوندیشن جدیدتر در Production اعمال نشده‌اند. بنابراین اصلاحات سازگاری در این شاخه پیش از اولین اعمال Production انجام می‌شوند و هیچ Migration ثبت‌شده در Production بازنویسی یا اجرا نشده است.
 - `20261226100000_create_private_analytics_foundation.sql` اکنون ستون nullable `profiles.role` را برای schema قدیمی اضافه می‌کند و ایجاد unique index روی `shipments.cargo_id` را فقط وقتی لازم است انجام می‌دهد؛ ساختار Production که از قبل معادل یکتا دارد دوباره‌کاری نمی‌شود.
@@ -972,3 +1117,17 @@
 - PR #278: run `53023737148` آزمون baseline ارتقای Cargo Ads، زنجیره PostgreSQL و Edge contract موفق؛ runهای `53023737249` (Admin Preview)، `53023737261` (Admin quality) و `53023737127` (Driver PWA) نیز موفق‌اند. هر چهار workflow مربوط به head این دور موفق گزارش شدند.
 - PR #279: run `53023749919` آزمون ترکیبی baseline Production → Cargo Ads → KYC، PostgreSQL fresh-install، Edge contract و Frontend validation را موفق اجرا کرد؛ E2E همان run در آن لحظه هنوز در حال اجرا بود. run `53023773127` نیز با assertion صریح default مربوط به `occurred_at`، baseline ترکیبی، PostgreSQL fresh-install، Edge و Frontend را موفق گذراند؛ E2E در حال اجرا بود. run نهایی head جدید `e72167543d12f467263ca5ac73a067680a2f8ea7` برای تأیید نهایی همه jobها در حال اجراست.
 - هیچ Migration یا تغییر دیگری در Supabase Production انجام نشده است. همه آزمون‌های snapshot روی PostgreSQL موقت و fixture پاک‌سازی‌شونده اجرا می‌شوند؛ این آزمون شبیه‌سازی‌شده جایگزین پذیرش مستقل در یک پروژه Supabase غیر Production نیست.
+
+
+### جلوگیری از تداخل محیط‌های E2E محلی — 2026-12-31
+- در run `53023773127` تمام jobهای PostgreSQL fresh-install، Edge، Frontend و ارتقای ترکیبی Production baseline → Cargo Ads → KYC موفق شدند؛ job مربوط به Auth/Storage E2E هنگام بالا آوردن Supabase محلی به‌علت اشغال هم‌زمان پورت `54322` متوقف شد. این شکست پیش از اجرای آزمون KYC و در مرحله راه‌اندازی Docker بود، نه شکست منطق احراز یا دسترسی.
+- برای جلوگیری از تکرار، job `supabase-auth-storage-e2e` دارای concurrency group سراسری مخزن و `cancel-in-progress: false` شد تا محیط‌های محلی Supabase پشت‌سرهم اجرا شوند و دو job هم‌زمان پورت‌های ثابت یکسان را اشغال نکنند.
+- اجرای E2E کامل پس از این تغییر باید روی head نهایی تأیید شود؛ موفقیت اجرای قبلی E2E پس از helper در run `53022914314` ثبت شده، اما جایگزین تأیید نهایی روی head فعلی نیست.
+
+
+### تأیید نهایی آزمون یکپارچه KYC روی head اجرایی — 2026-12-31
+- run `53023789672` روی head `e72167543d12f467263ca5ac73a067680a2f8ea7` با نتیجه کلی `success` و هر پنج job موفق شد: `supabase-auth-storage-e2e`، `frontend-validation`، `postgres-migration-test`، `production-baseline-cargo-ads-kyc-upgrade-test` و `edge-function-contract-tests`.
+- E2E در همان run با موفقیت Supabase محلی را بالا آورد، Auth و provisioning پروفایل را آزمود، هر سه مدرک را upload کرد، خواندن مستقیم پنج جدول KYC از PostgREST را رد کرد، دسترسی بین دو مالک را جدا نگه داشت، صف بازبین و signed URL را آزمود، فایل را byte-for-byte دریافت کرد، بازبینی انسانی و تأیید نقش را انجام داد و محیط محلی را متوقف/پاک‌سازی کرد.
+- آزمون baseline PostgreSQL 17 در همان run زنجیرهٔ قدیمی Production را تا انتهای Cargo Ads و KYC ارتقا داد؛ آزمون‌های محرمانگی جداول، helper امن Storage و default زمان رویداد عضویت نیز موفق شدند.
+- پس از head اجراییِ موفق، فقط تنظیم concurrency در CI و دفتر وظایف تغییر کرده‌اند؛ اجرای تأییدی روی head فعلی در حال انجام است.
+- PRهای #278 و #279 همچنان Open · Draft و mergeable هستند؛ هیچ‌کدام Merge نشده‌اند. PRهای #276 و #277 نیز باز و بدون Merge باقی‌اند. هیچ Migration، deploy، secret/config/data mutation در Supabase Production انجام نشده است.
