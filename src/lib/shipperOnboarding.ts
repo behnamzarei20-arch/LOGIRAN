@@ -7,7 +7,6 @@ export type ShipperIdentityStatus = {
     national_id_last4: string | null;
     submitted_at: string | null;
     reviewed_at: string | null;
-    reviewer_note: string | null;
   } | null;
   evidence_kinds: string[];
   role_request: {
@@ -15,7 +14,6 @@ export type ShipperIdentityStatus = {
     status: 'pending' | 'approved' | 'rejected' | 'cancelled';
     requested_at: string;
     decided_at: string | null;
-    decision_note: string | null;
   } | null;
   active_roles: string[];
 };
