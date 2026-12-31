@@ -1003,3 +1003,15 @@
 - job موقت تولید migration و ورودی دستی آن از workflow حذف شد و permission به `contents: read` کاهش یافت؛ workflow commit: https://github.com/behnamzarei20-arch/LOGIRAN/commit/d4865186e71f19c9007e353ea71b1145d4ee3ebd
 - اجرای قبلی workflow روی head پیش از تولید migration بوده است؛ موفقیت آن تست Migration جدید را اثبات نمی‌کند. اجرای CI جدید روی head پس از تکمیل SQL لازم است.
 - گام بعدی: بازبینی دقیق schema عضویت‌ها و مجوزهای ادمین، سپس نوشتن SQL افزایشی و تست آن فقط روی PostgreSQL موقت CI. هیچ تغییر Supabase Production انجام نشده است.
+
+
+### پیاده‌سازی اولیه Migration و تست‌های KYC صاحب کالا — 2026-12-31
+
+- در Migration رسمی `20261231164923_shipper_onboarding_kyc.sql` جداول افزایشی پرونده احراز هویت، evidence، رویدادهای ممیزی، درخواست نقش و رویدادهای درخواست نقش اضافه شدند؛ migration تاریخی دست‌نخورده است.
+- bucket خصوصی `shipper-identity-evidence` با MIMEهای تصویر و ویدیو ایجاد می‌شود؛ سیاست‌های Storage مسیر را به کاربر و submission خودش محدود می‌کنند و upload/replace/delete فقط در draft یا needs_correction مجاز است. لینک فایل مدیر باید از Edge Function و به‌صورت signed URL کوتاه‌عمر ارائه شود.
+- RPCهای service_role برای ایجاد draft، ارسال پرونده، ثبت درخواست نقش، بازبینی KYC و تصمیم نقش اضافه شدند. مجوز review از root authority یا staff فعال identity گرفته می‌شود؛ approval نقش فقط پس از KYC کامل و verified و فعال بودن حساب انجام می‌شود.
+- gate انتشار آگهی بازنویسی افزایشی شد تا وضعیت legacy به‌تنهایی کافی نباشد؛ هم RPC و هم trigger درج آگهی باید پرونده v2 و هر سه شیء واقعی Storage را بررسی کنند.
+- تست قراردادی `supabase/tests/shipper-onboarding-kyc.test.sql` اضافه و به `scripts/test-supabase-migrations.sh` متصل شد؛ شامل RLS/grants، رد evidence ناقص، رد reviewer فاقد مجوز، approval مشروط به KYC، فعال‌سازی membership و append-only audit است.
+- Workflow برای اجرای خودکار تست‌ها روی push شاخه `work/shipper-onboarding-kyc` نیز تنظیم شد؛ bootstrap موقت CLI حذف شده و permission فقط read است.
+- آخرین تغییرات هنوز CI واقعی روی head جدید ندارند؛ کامیت‌های تغییرات در زنجیرهٔ شاخه هستند و باید PR/CI اجرا شود تا خطاهای SQL و تست‌ها بررسی شوند. این مرحله را کامل یا آماده ادغام اعلام نمی‌کنیم.
+- هیچ Migration، deploy، secret/config یا data mutation در Supabase Production انجام نشده است. هیچ merge انجام نشده است.
