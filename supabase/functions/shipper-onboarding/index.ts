@@ -364,7 +364,7 @@ async function handle(request: Request): Promise<Response> {
       const limit = body.limit === undefined ? 30 : Number(body.limit);
       if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new HttpError(400, "QUEUE_LIMIT_INVALID");
       const { data, error } = await admin.from("shipper_identity_submissions")
-        .select("id,user_id,status,national_id_last4,submitted_at,created_at")
+        .select("id,user_id,status,national_id_last4,submitted_at,created_at,reviewer_note")
         .eq("status", "pending").order("submitted_at", { ascending: true }).limit(limit);
       if (error) throw new HttpError(503, "IDENTITY_QUEUE_UNAVAILABLE");
       const ids = (data ?? []).map((item) => item.id);
@@ -421,7 +421,7 @@ async function handle(request: Request): Promise<Response> {
       const limit = body.limit === undefined ? 30 : Number(body.limit);
       if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new HttpError(400, "QUEUE_LIMIT_INVALID");
       const { data, error } = await admin.from("shipper_role_requests")
-        .select("id,user_id,status,requested_at")
+        .select("id,user_id,status,requested_at,decision_note")
         .eq("status", "pending").order("requested_at", { ascending: true }).limit(limit);
       if (error) throw new HttpError(503, "SHIPPER_ROLE_QUEUE_UNAVAILABLE");
       return response(200, { ok: true, items: data ?? [] });
