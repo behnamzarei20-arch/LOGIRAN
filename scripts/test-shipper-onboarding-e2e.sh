@@ -163,6 +163,9 @@ owner_admin_status="$(curl --silent --show-error -o "$tmpdir/owner-admin.json" -
 file_url="$(call_function "$admin_token" \
   "$(jq -nc --arg id "$submission_id" '{action:"admin_file_url",submission_id:$id,evidence_kind:"national_id_front"}')")"
 jq -e '.expires_in == 60 and (.signed_url | type == "string" and length > 0)' <<<"$file_url" >/dev/null
+signed_url="$(jq -er '.signed_url' <<<"$file_url")"
+api "$signed_url" -o "$tmpdir/reviewer-download.png"
+cmp "$tmpdir/front.png" "$tmpdir/reviewer-download.png"
 
 reviewed="$(call_function "$admin_token" \
   "$(jq -nc --arg id "$submission_id" '{action:"admin_review",submission_id:$id,decision:"verified",note:"INTERNAL_REVIEWER_NOTE_E2E"}')")"
