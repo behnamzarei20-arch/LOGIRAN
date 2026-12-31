@@ -993,3 +993,13 @@
 - workflow commit: https://github.com/behnamzarei20-arch/LOGIRAN/commit/63650ba5a08abc55a06e0c852c1a6d6072e587f9
 - workflow manual run: https://github.com/behnamzarei20-arch/LOGIRAN/actions/workflows/supabase-migration-check.yml
 - هنوز Migration SQL، کد Edge Function یا UI اجرایی ایجاد نشده است. هیچ اتصال یا تغییری در Supabase Production انجام نشده است.
+
+
+### تولید Migration رسمی و پاک‌سازی Workflow موقت KYC — 2026-12-31
+
+- اجرای دستی GitHub Actions شماره 53002750488 با موفقیت انجام شد؛ job تولید migration با Supabase CLI نسخه 3.8.0 موفق بود.
+- فایل رسمی ایجادشده: `supabase/migrations/20261231164923_shipper_onboarding_kyc.sql`. فایل در زمان ثبت این یادداشت خالی است (blob SHA: `e69de29bb2d1d6434b8b29ae775ad8c2e48c5391`)، بنابراین هنوز هیچ schema یا policy اجرایی ندارد.
+- کامیت تولید فایل: https://github.com/behnamzarei20-arch/LOGIRAN/commit/e9455b7c4fd531cefc27f76ab904b4e3999ccb1f
+- job موقت تولید migration و ورودی دستی آن از workflow حذف شد و permission به `contents: read` کاهش یافت؛ workflow commit: https://github.com/behnamzarei20-arch/LOGIRAN/commit/d4865186e71f19c9007e353ea71b1145d4ee3ebd
+- اجرای قبلی workflow روی head پیش از تولید migration بوده است؛ موفقیت آن تست Migration جدید را اثبات نمی‌کند. اجرای CI جدید روی head پس از تکمیل SQL لازم است.
+- گام بعدی: بازبینی دقیق schema عضویت‌ها و مجوزهای ادمین، سپس نوشتن SQL افزایشی و تست آن فقط روی PostgreSQL موقت CI. هیچ تغییر Supabase Production انجام نشده است.
