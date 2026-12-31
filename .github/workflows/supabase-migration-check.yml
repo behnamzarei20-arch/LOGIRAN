@@ -145,7 +145,22 @@ jobs:
         run: |
           supabase functions serve shipper-onboarding --env-file supabase/functions/.env > /tmp/logiran-shipper-onboarding.log 2>&1 &
           for attempt in $(seq 1 60); do
-            if curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:54321/functions/v1/shipper-onboarding | grep -Eq '^(400|401|404|405)$'; then
+            if curl --silent --output /dev/null --write-out '%{http_code}' -X OPTIONS http://127.0.0.1:54321/functions/v1/shipper-onboarding | grep -Eq '^200
+            sleep 2
+          done
+          cat /tmp/logiran-shipper-onboarding.log
+          exit 1
+      - name: Exercise Auth, Storage, KYC and role approval
+        run: |
+          set -a
+          source /tmp/logiran-local-supabase.env
+          set +a
+          bash scripts/test-shipper-onboarding-e2e.sh
+      - name: Stop isolated Supabase
+        if: always()
+        run: supabase stop --no-backup
+; then
+              sleep 5
               exit 0
             fi
             sleep 2
