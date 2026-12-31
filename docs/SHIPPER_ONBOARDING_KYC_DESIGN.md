@@ -102,3 +102,27 @@ RPCهای حساس باید `SECURITY DEFINER`, `search_path = ''`, محدود �
 3. UI onboarding صاحب کالا و gate server-side آگهی.
 4. اتصال امن صف KYC/نقش به پنل واحد و تبدیل route ادمین از Demo به Auth واقعی.
 5. اجرای کامل CI و بازبینی امنیتی؛ فقط پس از موفقیت همه تست‌ها، ارائه PR برای بازبینی. هیچ merge یا Production deploy در این بسته خودکار نیست.
+
+
+## Implementation status — 2026-12-31
+
+The first executable implementation is now present on `work/shipper-onboarding-kyc`:
+
+- Migration: `supabase/migrations/20261231164923_shipper_onboarding_kyc.sql`
+- Edge Function: `supabase/functions/shipper-onboarding/index.ts`
+- Owner onboarding UI: `src/pages/owner/ShipperOnboardingApp.tsx`
+- Secure admin entry and integrated review: `src/pages/admin/AdminAuthRoute.tsx`, `src/pages/admin/AdminShipperIdentityReview.tsx`, and the existing `AdminWorkspace`.
+- Disposable database contract tests: `supabase/tests/shipper-onboarding-kyc.test.sql`.
+
+The implementation includes private evidence storage, owner-scoped upload policies, three evidence kinds, Iranian national ID checksum validation, HMAC-only fingerprint storage, storage file-signature checks, rate limits, idempotent onboarding requests, server-side admin authorization, and the v2 cargo-ad publishing gate. Audit event rows remain immutable; foreign-key detachment is allowed only when linked records are erased.
+
+### Explicit limitations before production
+
+1. Configure a stable `SHIPPER_NATIONAL_ID_HMAC_SECRET` in the target Edge Function environment. Do not commit it or put it in client configuration.
+2. Integrate an official Shahkar or other valid phone-number-to-national-ID matching provider. The document/video review workflow does not independently establish that the verified mobile number belongs to the national-ID holder.
+3. Run end-to-end tests against a real non-production Supabase Auth/Storage environment and a real identity-authorized admin account.
+4. Face video is reviewed by a human; no automated liveness detection is claimed.
+
+The implementation has passed disposable PostgreSQL migrations/contracts, Edge Function type-check/contracts, TypeScript, targeted ESLint, and production build in GitHub Actions run 53007846751. This does not prove a live Supabase deployment.
+
+No Supabase Production migration, deploy, secret/config mutation, or data change has been performed. No PR has been merged.
