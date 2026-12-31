@@ -6,7 +6,8 @@ VALUES
   ('00000000-0000-4000-8000-000000000601', '{"full_name":"Shipment test driver"}'::jsonb, '{"role":"driver"}'::jsonb),
   ('00000000-0000-4000-8000-000000000602', '{"full_name":"Shipment test shipper"}'::jsonb, '{"role":"shipper"}'::jsonb),
   ('00000000-0000-4000-8000-000000000603', '{"full_name":"Shipment test operations"}'::jsonb, '{"role":"driver"}'::jsonb),
-  ('00000000-0000-4000-8000-000000000604', '{"full_name":"Shipment test root"}'::jsonb, '{"role":"driver"}'::jsonb)
+  ('00000000-0000-4000-8000-000000000604', '{"full_name":"Shipment test root"}'::jsonb, '{"role":"driver"}'::jsonb),
+  ('00000000-0000-4000-8000-000000000605', '{"full_name":"Shipment test outsider"}'::jsonb, '{"role":"driver"}'::jsonb)
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO private.admin_memberships (user_id, staff_role, is_active)
@@ -22,14 +23,16 @@ INSERT INTO public.cargo (
 ) VALUES
   ('00000000-0000-4000-8000-000000000611','00000000-0000-4000-8000-000000000602','Lifecycle complete','تهران','قم','general',CURRENT_DATE,'assigned'),
   ('00000000-0000-4000-8000-000000000612','00000000-0000-4000-8000-000000000602','Pre-pickup cancel','تهران','کرج','general',CURRENT_DATE,'assigned'),
-  ('00000000-0000-4000-8000-000000000613','00000000-0000-4000-8000-000000000602','Admin cancel','تهران','اصفهان','general',CURRENT_DATE,'assigned')
+  ('00000000-0000-4000-8000-000000000613','00000000-0000-4000-8000-000000000602','Admin cancel','تهران','اصفهان','general',CURRENT_DATE,'assigned'),
+  ('00000000-0000-4000-8000-000000000614','00000000-0000-4000-8000-000000000602','Root cancel','تهران','تبریز','general',CURRENT_DATE,'assigned')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.shipments (id, cargo_id, shipper_id, driver_id, status)
 VALUES
   ('00000000-0000-4000-8000-000000000621','00000000-0000-4000-8000-000000000611','00000000-0000-4000-8000-000000000602','00000000-0000-4000-8000-000000000601','created'),
   ('00000000-0000-4000-8000-000000000622','00000000-0000-4000-8000-000000000612','00000000-0000-4000-8000-000000000602','00000000-0000-4000-8000-000000000601','created'),
-  ('00000000-0000-4000-8000-000000000623','00000000-0000-4000-8000-000000000613','00000000-0000-4000-8000-000000000602','00000000-0000-4000-8000-000000000601','created')
+  ('00000000-0000-4000-8000-000000000623','00000000-0000-4000-8000-000000000613','00000000-0000-4000-8000-000000000602','00000000-0000-4000-8000-000000000601','created'),
+  ('00000000-0000-4000-8000-000000000624','00000000-0000-4000-8000-000000000614','00000000-0000-4000-8000-000000000602','00000000-0000-4000-8000-000000000601','created')
 ON CONFLICT (id) DO NOTHING;
 
 DO $$
@@ -62,6 +65,19 @@ BEGIN
   IF v_result->>'duplicate' <> 'true' THEN
     RAISE EXCEPTION 'SHIPMENT_IDEMPOTENCY_REPLAY_FAILED';
   END IF;
+
+  BEGIN
+    PERFORM public.execute_shipment_transition(
+      '00000000-0000-4000-8000-000000000601',
+      '00000000-0000-4000-8000-000000000621',
+      'accept','sec01c-complete-accept',
+      repeat('9',64),NULL
+    );
+    RAISE EXCEPTION 'TEST_EXPECTED_IDEMPOTENCY_REUSE_REJECTION';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM = 'TEST_EXPECTED_IDEMPOTENCY_REUSE_REJECTION' THEN RAISE; END IF;
+    IF position('IDEMPOTENCY_KEY_REUSED' in SQLERRM) = 0 THEN RAISE; END IF;
+  END;
 
   PERFORM public.execute_shipment_transition(
     '00000000-0000-4000-8000-000000000601',
@@ -104,6 +120,20 @@ BEGIN
   EXCEPTION WHEN OTHERS THEN
     IF SQLERRM = 'TEST_EXPECTED_DRIVER_ROLE_REJECTION' THEN RAISE; END IF;
     IF position('DRIVER_ROLE_REQUIRED' in SQLERRM) = 0 THEN RAISE; END IF;
+  END;
+
+  -- A non-participant cannot cancel another user's shipment.
+
+  BEGIN
+    PERFORM public.execute_shipment_transition(
+      '00000000-0000-4000-8000-000000000605',
+      '00000000-0000-4000-8000-000000000622',
+      'cancel','sec01c-nonparticipant-cancel',repeat('7',64),NULL
+    );
+    RAISE EXCEPTION 'TEST_EXPECTED_NONPARTICIPANT_REJECTION';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM = 'TEST_EXPECTED_NONPARTICIPANT_REJECTION' THEN RAISE; END IF;
+    IF position('SHIPMENT_PARTICIPANT_REQUIRED' in SQLERRM) = 0 THEN RAISE; END IF;
   END;
 
   -- A participant may cancel before pickup.
@@ -166,6 +196,32 @@ BEGIN
     OR (SELECT count(*) FROM public.notifications
         WHERE related_id = '00000000-0000-4000-8000-000000000623') <> 2 THEN
     RAISE EXCEPTION 'SHIPMENT_ADMIN_CANCEL_AUDIT_OR_NOTIFICATIONS_FAILED';
+  END IF;
+
+
+  -- Root authority is independent of staff-role membership and retains override access.
+  PERFORM public.execute_shipment_transition(
+    '00000000-0000-4000-8000-000000000601',
+    '00000000-0000-4000-8000-000000000624',
+    'accept','sec01c-root-accept',repeat('8',64),NULL
+  );
+  PERFORM public.execute_shipment_transition(
+    '00000000-0000-4000-8000-000000000601',
+    '00000000-0000-4000-8000-000000000624',
+    'picked_up','sec01c-root-pickup',repeat('a',64),NULL
+  );
+  PERFORM public.execute_shipment_transition(
+    '00000000-0000-4000-8000-000000000604',
+    '00000000-0000-4000-8000-000000000624',
+    'cancel','sec01c-root-cancel',repeat('b',64),'تصمیم ریشه برای لغو حمل'
+  );
+  IF (SELECT status FROM public.shipments WHERE id = '00000000-0000-4000-8000-000000000624') <> 'cancelled'
+    OR NOT EXISTS (
+      SELECT 1 FROM private.admin_audit_events
+      WHERE idempotency_key = 'shipment-transition:sec01c-root-cancel'
+        AND actor_user_id = '00000000-0000-4000-8000-000000000604'
+    ) THEN
+    RAISE EXCEPTION 'SHIPMENT_ROOT_OVERRIDE_FAILED';
   END IF;
 
   PERFORM set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000603',true);
