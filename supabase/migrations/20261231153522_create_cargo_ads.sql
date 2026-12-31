@@ -304,7 +304,7 @@ RETURNS TABLE (
   published_at timestamptz, expires_at timestamptz
 )
 LANGUAGE plpgsql
-STABLE
+VOLATILE
 SECURITY DEFINER
 SET search_path = ''
 AS $$
@@ -347,7 +347,7 @@ RETURNS TABLE (
   unique_views bigint, offer_count bigint
 )
 LANGUAGE plpgsql
-STABLE
+VOLATILE
 SECURITY DEFINER
 SET search_path = ''
 AS $$
@@ -425,7 +425,7 @@ BEGIN
 
   SELECT * INTO v_ad FROM public.cargo_ads
   WHERE id = p_cargo_ad_id AND status = 'published' AND expires_at > now()
-  FOR UPDATE;
+;
   IF NOT FOUND THEN RAISE EXCEPTION 'CARGO_AD_NOT_ACTIVE' USING ERRCODE = 'P0001'; END IF;
   IF NOT v_ad.accept_offers THEN RAISE EXCEPTION 'CARGO_AD_OFFERS_DISABLED' USING ERRCODE = 'P0001'; END IF;
   IF v_ad.owner_id = p_actor_user_id THEN RAISE EXCEPTION 'CANNOT_OFFER_OWN_CARGO_AD' USING ERRCODE = 'P0001'; END IF;
@@ -500,7 +500,7 @@ RETURNS TABLE (
   offered_price_toman numeric, message text, created_at timestamptz
 )
 LANGUAGE plpgsql
-STABLE
+VOLATILE
 SECURITY DEFINER
 SET search_path = ''
 AS $$
