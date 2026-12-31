@@ -586,6 +586,13 @@ BEGIN
 END;
 $$;
 
+INSERT INTO auth.users (id, raw_user_meta_data, raw_app_meta_data, phone)
+VALUES ('00000000-0000-0000-0000-000000000006',
+        '{"full_name":"New profile"}'::jsonb,
+        '{"role":"driver"}'::jsonb,
+        '+989120000006')
+ON CONFLICT (id) DO NOTHING;
+
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000006',false);
 SELECT set_config('request.jwt.claims','{"phone":"+989120000006"}',false);
 SELECT public.ensure_profile('New profile');
