@@ -117,6 +117,67 @@ CREATE TABLE public.shipper_role_request_events (
 CREATE INDEX shipper_role_request_events_request_time_idx
   ON public.shipper_role_request_events(request_id, occurred_at DESC);
 
+CREATE TABLE private.shipper_onboarding_rate_limits (
+  actor_user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  operation_name text NOT NULL CHECK (operation_name IN (
+    'status','create_submission','submit_submission','request_role',
+    'admin_queue','admin_file_url','admin_review','admin_role_queue','admin_role_decision'
+  )),
+  window_started_at timestamptz NOT NULL,
+  request_count integer NOT NULL CHECK (request_count > 0),
+  PRIMARY KEY (actor_user_id, operation_name)
+);
+ALTER TABLE private.shipper_onboarding_rate_limits ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE private.shipper_onboarding_rate_limits FROM PUBLIC, anon, authenticated;
+GRANT ALL ON TABLE private.shipper_onboarding_rate_limits TO service_role;
+
+CREATE OR REPLACE FUNCTION private.enforce_shipper_onboarding_rate_limit(
+  p_actor_user_id uuid,
+  p_operation_name text,
+  p_max_requests integer
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_now timestamptz := clock_timestamp();
+  v_count integer;
+BEGIN
+  IF p_actor_user_id IS NULL
+    OR p_operation_name NOT IN (
+      'status','create_submission','submit_submission','request_role',
+      'admin_queue','admin_file_url','admin_review','admin_role_queue','admin_role_decision'
+    )
+    OR p_max_requests NOT BETWEEN 1 AND 1000 THEN
+    RAISE EXCEPTION 'SHIPPER_ONBOARDING_RATE_LIMIT_CONFIG_INVALID' USING ERRCODE = 'P0001';
+  END IF;
+
+  INSERT INTO private.shipper_onboarding_rate_limits AS rate (
+    actor_user_id,operation_name,window_started_at,request_count
+  ) VALUES (p_actor_user_id,p_operation_name,v_now,1)
+  ON CONFLICT (actor_user_id,operation_name) DO UPDATE
+  SET window_started_at = CASE
+        WHEN rate.window_started_at <= v_now - interval '1 minute' THEN v_now
+        ELSE rate.window_started_at
+      END,
+      request_count = CASE
+        WHEN rate.window_started_at <= v_now - interval '1 minute' THEN 1
+        ELSE rate.request_count + 1
+      END
+  RETURNING request_count INTO v_count;
+
+  IF v_count > p_max_requests THEN
+    RAISE EXCEPTION 'SHIPPER_ONBOARDING_RATE_LIMITED' USING ERRCODE = 'P0001';
+  END IF;
+END;
+$function$;
+REVOKE ALL ON FUNCTION private.enforce_shipper_onboarding_rate_limit(uuid,text,integer)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION private.enforce_shipper_onboarding_rate_limit(uuid,text,integer)
+  TO service_role;
+
 -- Browser users can read only their own onboarding state. All writes and all
 -- reviewer access go through the authenticated Edge Function + service_role RPCs.
 ALTER TABLE public.shipper_identity_submissions ENABLE ROW LEVEL SECURITY;
