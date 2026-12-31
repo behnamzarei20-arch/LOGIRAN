@@ -19,6 +19,18 @@ INSERT INTO public.vehicles (
   'a2000000-0000-4000-8000-000000000001',
   'a1000000-0000-4000-8000-000000000002',
   '۱۲الف۳۴۵ ایران۱۱', 'trailer', 24000, 'active'
+), (
+  'a2000000-0000-4000-8000-000000000002',
+  'a1000000-0000-4000-8000-000000000001',
+  '۲۱ب۶۷۸ ایران۱۱', 'trailer', 18000, 'active'
+), (
+  'a2000000-0000-4000-8000-000000000003',
+  'a1000000-0000-4000-8000-000000000002',
+  '۳۴ج۹۱۰ ایران۱۱', 'trailer', 18000, 'inactive'
+), (
+  'a2000000-0000-4000-8000-000000000004',
+  'a1000000-0000-4000-8000-000000000002',
+  '۴۵د۱۱۲ ایران۱۱', 'pickup', 3000, 'active'
 )
 ON CONFLICT (id) DO UPDATE SET
   driver_id = EXCLUDED.driver_id, plate_number = EXCLUDED.plate_number,
@@ -50,6 +62,9 @@ DECLARE
   v_shipments_before integer;
   v_shipments_after integer;
   v_rate_rejected boolean := false;
+  v_foreign_vehicle_rejected boolean := false;
+  v_inactive_vehicle_rejected boolean := false;
+  v_vehicle_type_rejected boolean := false;
 BEGIN
   -- These two canonical city keys are seeded in the source-controlled geo catalogue.
   v_origin := 'ir-city-00-01-1101';
@@ -187,6 +202,36 @@ BEGIN
     v_duplicate_offer_rejected := SQLERRM = 'CARGO_AD_DRIVER_ALREADY_OFFERED';
   END;
   IF NOT v_duplicate_offer_rejected THEN RAISE EXCEPTION 'CARGO_AD_SECOND_DRIVER_OFFER_ACCEPTED'; END IF;
+
+  BEGIN
+    PERFORM public.submit_cargo_ad_offer(
+      'a1000000-0000-4000-8000-000000000002',
+      'cargo-ad-foreign-vehicle', repeat('1',64), v_ad_id,
+      'a2000000-0000-4000-8000-000000000002', 70000000, NULL
+    );
+  EXCEPTION WHEN OTHERS THEN v_foreign_vehicle_rejected := SQLERRM = 'ACTIVE_OWN_VEHICLE_REQUIRED';
+  END;
+  IF NOT v_foreign_vehicle_rejected THEN RAISE EXCEPTION 'CARGO_AD_FOREIGN_VEHICLE_ACCEPTED'; END IF;
+
+  BEGIN
+    PERFORM public.submit_cargo_ad_offer(
+      'a1000000-0000-4000-8000-000000000002',
+      'cargo-ad-inactive-vehicle', repeat('2',64), v_ad_id,
+      'a2000000-0000-4000-8000-000000000003', 70000000, NULL
+    );
+  EXCEPTION WHEN OTHERS THEN v_inactive_vehicle_rejected := SQLERRM = 'ACTIVE_OWN_VEHICLE_REQUIRED';
+  END;
+  IF NOT v_inactive_vehicle_rejected THEN RAISE EXCEPTION 'CARGO_AD_INACTIVE_VEHICLE_ACCEPTED'; END IF;
+
+  BEGIN
+    PERFORM public.submit_cargo_ad_offer(
+      'a1000000-0000-4000-8000-000000000002',
+      'cargo-ad-wrong-vehicle-type', repeat('3',64), v_ad_id,
+      'a2000000-0000-4000-8000-000000000004', 70000000, NULL
+    );
+  EXCEPTION WHEN OTHERS THEN v_vehicle_type_rejected := SQLERRM = 'CARGO_AD_VEHICLE_TYPE_MISMATCH';
+  END;
+  IF NOT v_vehicle_type_rejected THEN RAISE EXCEPTION 'CARGO_AD_WRONG_VEHICLE_TYPE_ACCEPTED'; END IF;
 
   SELECT vehicle_snapshot->>'plate_number' INTO v_snapshot_plate
   FROM public.cargo_ad_offers WHERE id = v_offer_id;
