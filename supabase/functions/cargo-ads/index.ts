@@ -32,6 +32,7 @@ function mapDatabaseError(message: string): HttpError {
     ["CARGO_AD_FIELDS_INVALID", 400],
     ["CARGO_AD_OFFER_INVALID", 400],
     ["CARGO_AD_ROUTE_INVALID", 400],
+    ["CARGO_AD_RATE_LIMITED", 429],
   ];
   for (const [code, status] of mappings) {
     if (message.includes(code)) return new HttpError(status, code);
