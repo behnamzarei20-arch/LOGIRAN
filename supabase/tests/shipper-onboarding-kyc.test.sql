@@ -36,7 +36,11 @@ BEGIN
 
   IF has_function_privilege('authenticated','public.review_shipper_identity_submission(uuid,uuid,text,text)','EXECUTE')
     OR has_function_privilege('anon','public.decide_shipper_role_request(uuid,uuid,text,text)','EXECUTE')
-    OR NOT has_function_privilege('service_role','public.review_shipper_identity_submission(uuid,uuid,text,text)','EXECUTE') THEN
+    OR has_function_privilege('authenticated','public.shipper_identity_admin_has_permission(uuid,text)','EXECUTE')
+    OR has_function_privilege('anon','public.enforce_shipper_onboarding_rate_limit(uuid,text,integer)','EXECUTE')
+    OR NOT has_function_privilege('service_role','public.review_shipper_identity_submission(uuid,uuid,text,text)','EXECUTE')
+    OR NOT has_function_privilege('service_role','public.shipper_identity_admin_has_permission(uuid,text)','EXECUTE')
+    OR NOT has_function_privilege('service_role','public.enforce_shipper_onboarding_rate_limit(uuid,text,integer)','EXECUTE') THEN
     RAISE EXCEPTION 'KYC RPC execution grants are too broad or missing';
   END IF;
 
