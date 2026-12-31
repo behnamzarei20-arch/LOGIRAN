@@ -22,6 +22,17 @@ BEGIN
     OR NOT has_table_privilege('service_role','public.shipper_role_request_events','SELECT') THEN
     RAISE EXCEPTION 'KYC_SERVICE_ROLE_ACCESS_MISSING';
   END IF;
+  IF NOT has_schema_privilege('authenticated','private','USAGE')
+    OR NOT has_function_privilege('authenticated','private.shipper_identity_submission_is_writable(text)','EXECUTE') THEN
+    RAISE EXCEPTION 'KYC_STORAGE_OWNER_POLICY_HELPER_NOT_AVAILABLE';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc
+    WHERE oid='private.shipper_identity_submission_is_writable(text)'::regprocedure
+      AND prosecdef=true AND proconfig @> ARRAY['search_path=""']
+  ) THEN
+    RAISE EXCEPTION 'KYC_STORAGE_OWNER_POLICY_HELPER_NOT_HARDENED';
+  END IF;
   IF NOT EXISTS (SELECT 1 FROM storage.buckets WHERE id='shipper-identity-evidence' AND public=false) THEN
     RAISE EXCEPTION 'KYC_EVIDENCE_BUCKET_MUST_REMAIN_PRIVATE';
   END IF;
