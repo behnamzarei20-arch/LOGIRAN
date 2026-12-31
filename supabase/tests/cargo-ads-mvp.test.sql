@@ -111,7 +111,7 @@ BEGIN
   THEN RAISE EXCEPTION 'CARGO_AD_CREATE_IDEMPOTENCY_FAILED'; END IF;
 
   IF (SELECT published_at > now() - interval '1 minute'
-      AND published_at <= now()
+      AND published_at <= clock_timestamp()
       AND expires_at = published_at + interval '24 hours'
       FROM public.cargo_ads WHERE id = v_ad_id) IS NOT TRUE
   THEN RAISE EXCEPTION 'CARGO_AD_SERVER_PUBLICATION_TIME_INVALID'; END IF;
