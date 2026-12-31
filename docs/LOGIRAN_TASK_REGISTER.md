@@ -1123,3 +1123,11 @@
 - در run `53023773127` تمام jobهای PostgreSQL fresh-install، Edge، Frontend و ارتقای ترکیبی Production baseline → Cargo Ads → KYC موفق شدند؛ job مربوط به Auth/Storage E2E هنگام بالا آوردن Supabase محلی به‌علت اشغال هم‌زمان پورت `54322` متوقف شد. این شکست پیش از اجرای آزمون KYC و در مرحله راه‌اندازی Docker بود، نه شکست منطق احراز یا دسترسی.
 - برای جلوگیری از تکرار، job `supabase-auth-storage-e2e` دارای concurrency group سراسری مخزن و `cancel-in-progress: false` شد تا محیط‌های محلی Supabase پشت‌سرهم اجرا شوند و دو job هم‌زمان پورت‌های ثابت یکسان را اشغال نکنند.
 - اجرای E2E کامل پس از این تغییر باید روی head نهایی تأیید شود؛ موفقیت اجرای قبلی E2E پس از helper در run `53022914314` ثبت شده، اما جایگزین تأیید نهایی روی head فعلی نیست.
+
+
+### تأیید نهایی آزمون یکپارچه KYC روی head اجرایی — 2026-12-31
+- run `53023789672` روی head `e72167543d12f467263ca5ac73a067680a2f8ea7` با نتیجه کلی `success` و هر پنج job موفق شد: `supabase-auth-storage-e2e`، `frontend-validation`، `postgres-migration-test`، `production-baseline-cargo-ads-kyc-upgrade-test` و `edge-function-contract-tests`.
+- E2E در همان run با موفقیت Supabase محلی را بالا آورد، Auth و provisioning پروفایل را آزمود، هر سه مدرک را upload کرد، خواندن مستقیم پنج جدول KYC از PostgREST را رد کرد، دسترسی بین دو مالک را جدا نگه داشت، صف بازبین و signed URL را آزمود، فایل را byte-for-byte دریافت کرد، بازبینی انسانی و تأیید نقش را انجام داد و محیط محلی را متوقف/پاک‌سازی کرد.
+- آزمون baseline PostgreSQL 17 در همان run زنجیرهٔ قدیمی Production را تا انتهای Cargo Ads و KYC ارتقا داد؛ آزمون‌های محرمانگی جداول، helper امن Storage و default زمان رویداد عضویت نیز موفق شدند.
+- پس از این اجرای موفق، فقط تنظیم concurrency برای سریالی‌کردن job محلی E2E و ثبت مستندات تغییر کرده‌اند؛ کد اجرایی KYC/Cargo یا Migrationها تغییر نکرده‌اند. head فعلی PR #279 برابر `9c733af7fe081d2d6619329e8d20494b9b7c49cb` است و اجرای تأییدی CI روی آن در حال انجام است.
+- PRهای #278 و #279 همچنان Open · Draft و mergeable هستند؛ هیچ‌کدام Merge نشده‌اند. PRهای #276 و #277 نیز باز و بدون Merge باقی‌اند. هیچ Migration، deploy، secret/config/data mutation در Supabase Production انجام نشده است.
