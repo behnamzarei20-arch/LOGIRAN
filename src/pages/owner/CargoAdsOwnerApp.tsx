@@ -212,7 +212,6 @@ export default function CargoAdsOwnerApp() {
               <p className="text-sm text-sky-100">سامانه انتشار آگهی بار</p>
               <h1 className="mt-2 text-2xl font-black">فرصت حمل خود را معرفی کنید</h1>
               <p className="mt-2 text-sm leading-6 text-sky-100">لوجیران در این مرحله آگهی را منتشر می‌کند و رانندگان می‌توانند آن را ببینند یا پیشنهاد بفرستند؛ اجرای حمل در این مرحله انجام نمی‌شود.</p>
-              <p className="mt-3 rounded-xl border border-amber-200/30 bg-amber-100/10 p-3 text-xs leading-6 text-amber-50">برای انتشار، نقش فعال صاحب کالا و تأیید احراز هویت لازم است. مسیر کامل دریافت پشت‌ورو کارت ملی و ویدیوی زنده هنوز باید تکمیل شود؛ این نسخه به‌تنهایی آن الزام را اثبات نمی‌کند.</p>
               <button type="button" onClick={() => setPage('create')} className="mt-4 flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-3 font-black text-slate-950">
                 <PackagePlus size={19}/> انتشار آگهی جدید
               </button>
