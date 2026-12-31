@@ -790,3 +790,20 @@
 - **SEC-01A هنوز بسته نیست:** تست‌های رگرسیون ۱۳ تابع و ACL پایه تکمیل شده‌اند؛ بررسی کامل call-site/build/runtime، همه شاخه‌های منفی و race conditions، و رفع امن شکاف واقعی مدل ادمین Production همچنان باقی است.
 - commit تست نهایی: https://github.com/behnamzarei20-arch/LOGIRAN/commit/1af37d1c98206622b91f91e81386bf18a9ca7a91
 - CI نهایی: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52902875166
+
+
+### تطبیق نهایی call-siteها و مسیر runtime مجوز ادمین — 2026-12-31
+
+- جست‌وجوی سراسری main برای هر ۱۳ نام RPC و نیز `supabase.rpc(` انجام شد. در کد برنامه فقط `src/lib/api.ts` مستقیماً دو RPC قدیمی `create_notification` و `create_shipment_event` را صدا می‌زند؛ این دو تابع در Production وجود ندارند. helperها خطای بازگشتی Supabase را بررسی نمی‌کنند و صرفاً exception را catch می‌کنند.
+- `updateShipmentStatus` در همان فایل مستقیماً `shipments` را UPDATE و سپس event/notification جداگانه می‌سازد؛ این مسیر اتمیک نیست و ACL زنده authenticated برای UPDATE مستقیم shipments مشاهده نشده است. جست‌وجوی `updateShipmentStatus(`، `createNotification(`، `createShipmentEvent(`، `getUnreadNotificationCount(` و importهای `@/lib/api` هیچ مصرف‌کننده‌ای بیرون از همان فایل نشان نداد. بنابراین این کد در main فعلی orphan/بدون call-site قابل مشاهده است؛ استفاده نسخه‌های قدیمی یا dynamic را نمی‌توان از جست‌وجوی ایستا رد کرد.
+- مسیر جدید main برای عملیات cargo در `supabase/functions/cargo-operations/index.ts` از Edge Function و RPC سروری `execute_cargo_operation` با service_role استفاده می‌کند؛ Migrationهای main این تابع را تعریف و دسترسی client را revoke می‌کنند. با این حال inventory زنده Production فقط Edge Function `identity-verification` را ACTIVE نشان داد؛ `cargo-operations` در Production فعال نیست. پس نباید مسیر جدید main را با مسیر deploy‌شده Production یکی فرض کرد.
+- منبع واقعی Edge Function مستقر `identity-verification` مجدداً از Supabase خوانده شد: `verify_jwt=true`، احراز bearer token با `auth.getUser(token)`، و مسیرهای `review_queue`، `signed_file` و `review` همگی از `assertAdmin` عبور می‌کنند. این guard عضویت فعال `public.user_role_memberships(role='admin')` و profile فعال را می‌خواهد؛ سپس `review` همان RPC `review_identity_verification` را با user JWT فراخوانی می‌کند که دوباره عضویت عمومی admin و profile فعال را بررسی می‌کند. این دو gate با مدل خصوصی admin در main ناسازگارند.
+- شمارش خواندنی تازه Production در همین بررسی: `all_public_memberships=0` و `active_public_admin_memberships=0`. بنابراین در snapshot این Query، مسیرهای مدیریتی Edge Function به علت نبود عضویت عمومی admin از guard عبور نمی‌کنند. این یک نتیجه snapshot است؛ به معنی نبود admin در هر منبع دیگر یا تمام زمان‌ها نیست. هیچ درخواست write یا فراخوانی RPC تغییردهنده روی Production انجام نشد.
+- مسیر `signed_file` پس از guard، دسترسی فایل را در `identity_verification_access_events` ثبت می‌کند؛ مسیر `review` به `review_identity_verification` وابسته است. این دو مسیر در منبع مستقر وجود دارند اما به علت نبود عضویت admin زنده، اجرای موفق end-to-end با هویت مجاز در این محیط قابل اثبات نبود.
+- CI روی PR #274:
+  - run `52902875166`: Migration chain، تست upgrade، regression test هر ۱۳ تابع و Edge Function contract/type-check موفق.
+  - run `52902878244`: همان دو job پس از ثبت مستندات نیز موفق.
+  - run `52902878251`: TypeScript typecheck، admin analytics Deno check، ESLint و `npm run build` با demo disabled همگی موفق.
+- **مرز نتیجه SEC-01A:** inventory و ACL هر ۱۳ تابع، تست رگرسیون روی snapshot بدنه‌ها، تست PostgreSQL، typecheck/build و نقشه call-siteهای main انجام شده‌اند. تست end-to-end با هویت admin روی Edge Function زنده به دلیل صفر بودن عضویت‌های عمومی admin در snapshot و ناسازگاری مدل اختیار Production/main قابل انجام/اثبات نیست. این مانع باید با طرح اصلاح مجوز ادمین و مهاجرت سازگار در بخش مربوط به SEC دنبال شود؛ هیچ تغییر Production یا حذف کد orphan در این مرحله انجام نشده است.
+- PR #274: https://github.com/behnamzarei20-arch/LOGIRAN/pull/274
+- منبع Edge Function و وضعیت deploy فقط خواندنی بررسی شد؛ هیچ deploy یا تغییر secret/storage انجام نشد.
