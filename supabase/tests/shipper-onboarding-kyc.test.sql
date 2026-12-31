@@ -58,6 +58,18 @@ BEGIN
     RAISE EXCEPTION 'Private evidence bucket or required MIME types missing';
   END IF;
 
+  PERFORM private.enforce_shipper_onboarding_rate_limit(
+    '00000000-0000-0000-0000-000000000602','status',1
+  );
+  BEGIN
+    PERFORM private.enforce_shipper_onboarding_rate_limit(
+      '00000000-0000-0000-0000-000000000602','status',1
+    );
+    RAISE EXCEPTION 'Onboarding rate limit was not enforced';
+  EXCEPTION WHEN SQLSTATE 'P0001' THEN
+    IF SQLERRM <> 'SHIPPER_ONBOARDING_RATE_LIMITED' THEN RAISE; END IF;
+  END;
+
   v_submission := public.create_shipper_identity_submission(
     '00000000-0000-0000-0000-000000000601','kyc-test-create-601'
   );
@@ -160,3 +172,14 @@ BEGIN
 END;
 $$;
 RESET ROLE;
+
+-- Account erasure removes identity evidence but retains a non-identifying audit trail.
+DELETE FROM auth.users WHERE id='00000000-0000-0000-0000-000000000601';
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM public.shipper_identity_events WHERE user_id IS NULL AND submission_id IS NULL) <> 3
+    OR (SELECT count(*) FROM public.shipper_role_request_events WHERE user_id IS NULL AND request_id IS NULL) <> 2 THEN
+    RAISE EXCEPTION 'Account deletion did not preserve anonymized append-only audit events';
+  END IF;
+END;
+$$;
