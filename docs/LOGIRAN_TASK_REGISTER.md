@@ -985,9 +985,9 @@
 - آزمون سازگاری بررسی می‌کند: حفظ idempotency قدیمی، عدم ارتقای خودکار ادمین عمومی به root/operations، حفظ Shipmentهای موجود با وضعیت accepted، انتقال accepted → picked_up، replay idempotency، رد پذیرش دوباره، و حفظ مسیر legacy تا cutover برنامه‌ریزی‌شده.
 
 ### مرز ایمنی و وضعیت
-- این fixture فقط schema و actorهای مصنوعی دارد؛ داده یا شناسهٔ کاربر Production در آن کپی نشده است.
+- این fixture یک snapshot ساختاریِ هدفمند از جداول/RPCهای مرتبط و actorهای مصنوعی است، نه dump کامل کل schema Production؛ داده یا شناسهٔ کاربر Production در آن کپی نشده است.
 - تغییر Migrationهای فوق فقط در شاخه توسعه و برای lineageای است که در Production هنوز اعمال نشده‌اند؛ هیچ Migration تاریخی اعمال‌شده در Production بازنویسی نشده است.
-- تست CI این بسته هنوز باید از طریق PR اجرا و نتیجه آن بررسی شود؛ تا پیش از موفقیت همه jobها، سازگاری ارتقا اثبات‌شده محسوب نمی‌شود.
+- CI روی commit `31d11827ff2bf9c7f54e902626acb143b5abc5c1` با موفقیت کامل شد: `postgres-migration-test`، `edge-function-contract-tests` و `production-baseline-upgrade-test` هر سه سبز هستند. گزارش: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52934339135 . این نتیجه فقط fixture ساختاری هدفمند را اعتبارسنجی می‌کند و dump کامل Production یا مجوز deploy نیست.
 - هیچ Migration، deploy، تغییر ACL، داده یا تنظیمی در Supabase Production اجرا نشده است.
 - `public.transition_shipment` فعلاً فعال باقی می‌ماند؛ غیرفعال‌سازی آن یک مرحله cutover جداگانه پس از rollout کلاینت/Edge و آزمون rollback است.
 - شاخه: `work/sec-01c-prod-compat`؛ این شاخه روی شاخه SEC-01C سوار است و باید ابتدا بازبینی/ادغام شود تا تغییرات آن وارد PR اصلی SEC-01C شوند.
