@@ -36,6 +36,13 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM storage.buckets WHERE id='shipper-identity-evidence' AND public=false) THEN
     RAISE EXCEPTION 'KYC_EVIDENCE_BUCKET_MUST_REMAIN_PRIVATE';
   END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='user_role_membership_events'
+      AND column_name='occurred_at' AND column_default IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'BRIDGED_MEMBERSHIP_EVENT_TIMESTAMP_DEFAULT_MISSING';
+  END IF;
   IF to_regprocedure('private.enforce_shipper_identity_v2_for_cargo_ad()') IS NULL
     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid='public.cargo_ads'::regclass AND tgname='cargo_ads_require_shipper_identity_v2' AND NOT tgisinternal) THEN
     RAISE EXCEPTION 'CARGO_ADS_KYC_V2_PUBLISH_GATE_MISSING';
