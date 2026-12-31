@@ -817,3 +817,15 @@
 - **وضعیت تحویل:** PR #274 باز، mergeable و ادغام‌نشده است؛ این ثبت به معنی ادغام یا انتشار در main نیست. ادغام بدون تأیید صریح انجام نمی‌شود. Supabase Production هیچ تغییر، Migration یا deploy نداشته است.
 - **ترتیب بعدی:** پس از تعیین تکلیف ادغام PR #274، ادامه به SEC-01B طبق ترتیب اصلی؛ طراحی و اجرای هر Migration/تغییر اجرایی نیازمند طرح فایل‌به‌فایل، اثرات جانبی و تأیید صریح جداگانه است.
 - لینک‌ها: [PR #274](https://github.com/behnamzarei20-arch/LOGIRAN/pull/274) · [CI نهایی](https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52902875166) · [کامیت تست](https://github.com/behnamzarei20-arch/LOGIRAN/commit/1af37d1c98206622b91f91e81386bf18a9ca7a91)
+
+
+### تصحیح وضعیت SEC-01A و آغاز آماده‌سازی اجرایی SEC-01B — 2026-12-31
+
+- **تصحیح سابقه PR #274:** GitHub API تأیید می‌کند PR #274 در تاریخ 2026-12-31 ساعت 05:19:46 UTC با squash commit `8de72c11f7f1610052e57f3e04766e435fcdfd31` در `main` ادغام شده است. متن قدیمی این دفتر که PR را باز/ادغام‌نشده معرفی می‌کند، با وضعیت واقعی GitHub ناسازگار و منسوخ است؛ این یادداشت آن سابقه را بدون حذف متن تاریخی تصحیح می‌کند.
+- **مرز تکمیل SEC-01A:** harness ممیزی و رگرسیون ۱۳ تابع Production و بررسی‌های CI در PR #274 ادغام شده‌اند. این به معنی اثبات مسیر end-to-end ادمین زنده در Production نیست؛ مانع مدل قدیمی membership عمومی و snapshot صفر membership همچنان باید در SEC-02A/SEC-01C پیگیری شود.
+- **SEC-01B — دامنهٔ مصوب:** Migration افزایشی برای حذف UPDATE جدولی از `PUBLIC`، `anon` و `authenticated`؛ حذف مجوزهای ستونی نامجاز؛ حفظ تنها مجوز `UPDATE (avatar_url)` برای `authenticated`؛ حفظ مجوزهای `service_role` و `logiran_owner`. تست‌های PostgreSQL باید رد دستکاری `status`، `role`، `city`، `full_name` و avatar کاربر دیگر، اجازهٔ avatar خود کاربر و توانایی `service_role` برای تغییر status را اثبات کنند.
+- **سازگاری:** snapshot خواندنی Production نشان داد `city` و `full_name` اکنون برای authenticated قابل UPDATE هستند؛ جست‌وجوی main مصرف‌کنندهٔ مستقیم فعلی پیدا نکرد. کلاینت‌های قدیمی/خارجی ممکن است به این رفتار وابسته باشند؛ این ریسک باید در PR ذکر شود.
+- **روش ساخت Migration:** مطابق دستورالعمل رسمی Supabase، فایل باید با `supabase migration new restrict_profiles_update_columns` ساخته شود. برای عبور از نبود CLI در محیط محلی، شاخهٔ موقت `work/sec-01b-cli-bootstrap` از commit `8de72c11f7f1610052e57f3e04766e435fcdfd31` آمادهٔ اجرای یک‌بارهٔ workflow_dispatch موجود شده است. این مرحله از CLI نسخهٔ pin‌شدهٔ `3.8.0` و PostgreSQL موقت GitHub Actions استفاده می‌کند؛ هیچ Secret یا اتصال Production اضافه نشده است.
+- **ایمنی:** شاخه موقت است؛ هیچ PR نهایی یا merge انجام نشده. Migration فقط در PostgreSQL موقت CI اجرا می‌شود. هیچ دستور `--remote`، `db push`، `apply_migration` یا تغییر Supabase Production مجاز یا اجرا نشده است.
+- **وضعیت این گام:** منتظر اجرای دستی یک‌بارهٔ workflow از سوی مالک مخزن روی شاخهٔ `work/sec-01b-cli-bootstrap` هستیم تا فایل timestampدار خروجی CLI از لاگ استخراج شود؛ پس از آن کد موقت حذف و بستهٔ نهایی چهارفایلی تکمیل و در PR مستقل ارائه می‌شود.
+- لینک merge SEC-01A: https://github.com/behnamzarei20-arch/LOGIRAN/commit/8de72c11f7f1610052e57f3e04766e435fcdfd31
