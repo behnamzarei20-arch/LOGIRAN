@@ -76,7 +76,9 @@ CREATE TABLE public.shipments (
   completion_time timestamptz,
   pickup_confirmed boolean NOT NULL DEFAULT false,
   delivery_confirmed boolean NOT NULL DEFAULT false,
-  cancellation_reason text
+  cancellation_reason text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
 );
 
 CREATE TABLE public.cargo (
