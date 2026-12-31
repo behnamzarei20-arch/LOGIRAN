@@ -1,3 +1,4 @@
+import { isValidIranianNationalId, normalizeIranianDigits } from "../_shared/iran-national-id.ts";
 import {
   admin,
   CORS_HEADERS,
@@ -71,16 +72,6 @@ function parseExtensions(value: unknown): Record<EvidenceKind, string> {
     throw new HttpError(400, "EVIDENCE_EXTENSION_INVALID");
   }
   return { national_id_front: front, national_id_back: back, face_video: video };
-}
-
-function isIranianNationalIdValid(input: string): boolean {
-  const value = input.replace(/\s+/g, "");
-  if (!/^\d{10}$/.test(value) || /^([0-9])\1{9}$/.test(value)) return false;
-  const digits = [...value].map(Number);
-  const sum = digits.slice(0, 9).reduce((total, digit, index) => total + digit * (10 - index), 0);
-  const remainder = sum % 11;
-  const check = remainder < 2 ? remainder : 11 - remainder;
-  return digits[9] === check;
 }
 
 async function nationalIdFingerprint(nationalId: string): Promise<string> {
@@ -223,10 +214,23 @@ async function handle(request: Request): Promise<Response> {
         .eq("submission_id", submissionId);
       if (evidenceError) throw new HttpError(503, "SHIPPER_IDENTITY_STATUS_UNAVAILABLE");
       const existingPaths = new Map((existing ?? []).map((item) => [item.evidence_kind, item.object_path]));
+      const prefix = actor.userId + "/" + submissionId;
+      const { data: uploaded, error: storageListError } = await admin.storage.from(BUCKET).list(prefix, {
+        limit: 20,
+        sortBy: { column: "name", order: "asc" },
+      });
+      if (storageListError) throw new HttpError(503, "IDENTITY_STORAGE_READ_UNAVAILABLE");
+      const stalePaths = (uploaded ?? [])
+        .map((file) => prefix + "/" + file.name)
+        .filter((objectPath) => ![...existingPaths.values()].includes(objectPath));
+      if (stalePaths.length) {
+        const { error: cleanupError } = await admin.storage.from(BUCKET).remove(stalePaths);
+        if (cleanupError) throw new HttpError(503, "IDENTITY_STORAGE_CLEANUP_FAILED");
+      }
       const uploadPaths: Record<string, string> = {};
       for (const kind of EVIDENCE_KINDS) {
         uploadPaths[kind] = existingPaths.get(kind) ??
-          actor.userId + "/" + submissionId + "/" + kind + "." + extensions[kind];
+          prefix + "/" + kind + "." + extensions[kind];
       }
       return response(200, { ok: true, submission_id: submissionId, upload_paths: uploadPaths });
     }
@@ -234,8 +238,8 @@ async function handle(request: Request): Promise<Response> {
     if (action === "submit_submission") {
       assertKeys(body, ["action", "submission_id", "national_id"]);
       const submissionId = uuid(body.submission_id, "SHIPPER_IDENTITY_ID_INVALID");
-      const nationalId = text(body.national_id, "NATIONAL_ID_INVALID", 32).replace(/\s+/g, "");
-      if (!isIranianNationalIdValid(nationalId)) throw new HttpError(400, "NATIONAL_ID_INVALID");
+      const nationalId = normalizeIranianDigits(text(body.national_id, "NATIONAL_ID_INVALID", 32)).replace(/\s+/g, "");
+      if (!isValidIranianNationalId(nationalId)) throw new HttpError(400, "NATIONAL_ID_INVALID");
 
       const { data: submission, error: submissionError } = await admin
         .from("shipper_identity_submissions").select("id,status")
