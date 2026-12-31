@@ -171,6 +171,31 @@ BEGIN
     OR length(coalesce(p_payload->>'description','')) > 4000
   THEN RAISE EXCEPTION 'CARGO_AD_FIELDS_INVALID' USING ERRCODE = 'P0001'; END IF;
 
+  INSERT INTO private.cargo_ad_idempotency (
+    operation_name, idempotency_key, actor_user_id, request_sha256
+  ) VALUES ('create_cargo_ad', p_idempotency_key, p_actor_user_id, p_request_sha256)
+  ON CONFLICT (operation_name, idempotency_key) DO NOTHING;
+
+  SELECT * INTO v_existing FROM private.cargo_ad_idempotency
+  WHERE operation_name = 'create_cargo_ad' AND idempotency_key = p_idempotency_key
+  FOR UPDATE;
+  IF v_existing.actor_user_id <> p_actor_user_id
+    OR v_existing.request_sha256 <> p_request_sha256
+  THEN RAISE EXCEPTION 'IDEMPOTENCY_KEY_REUSED' USING ERRCODE = 'P0001'; END IF;
+  IF v_existing.response IS NOT NULL THEN
+    RETURN v_existing.response || jsonb_build_object('duplicate', true);
+  END IF;
+
+  SELECT * INTO v_origin FROM private.geo_places
+  WHERE city_key = p_payload->>'origin_city_key' AND is_active = true;
+  IF NOT FOUND THEN RAISE EXCEPTION 'ORIGIN_CITY_NOT_FOUND' USING ERRCODE = 'P0001'; END IF;
+  SELECT * INTO v_destination FROM private.geo_places
+  WHERE city_key = p_payload->>'destination_city_key' AND is_active = true;
+  IF NOT FOUND THEN RAISE EXCEPTION 'DESTINATION_CITY_NOT_FOUND' USING ERRCODE = 'P0001'; END IF;
+  IF v_origin.city_key = v_destination.city_key THEN
+    RAISE EXCEPTION 'CARGO_AD_ROUTE_INVALID' USING ERRCODE = 'P0001';
+  END IF;
+
   INSERT INTO public.cargo_ads (
     owner_id, origin_city_key, destination_city_key, origin_city_name,
     destination_city_name, goods_type, load_kind, quantity, quantity_unit,
