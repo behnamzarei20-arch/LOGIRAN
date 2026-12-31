@@ -1,3 +1,73 @@
+-- Production profile compatibility: legacy rows remain role-null until a trusted
+-- provisioning event assigns a role. Signup role comes only from app metadata.
+DO $profile_signup_upgrade$
+DECLARE
+  v_driver_id uuid := '00000000-0000-0000-0000-000000000007';
+  v_shipper_id uuid := '00000000-0000-0000-0000-000000000008';
+  v_trigger_count integer;
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'profiles' AND column_name = 'role'
+  ) THEN
+    RAISE EXCEPTION 'PROFILE_ROLE_COMPAT_COLUMN_MISSING';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.profiles
+    WHERE id = '00000000-0000-0000-0000-000000000006' AND role IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'LEGACY_PROFILE_ROLE_WAS_AUTOMATICALLY_ASSIGNED';
+  END IF;
+
+  SELECT count(*) INTO v_trigger_count
+  FROM pg_trigger AS trigger_row
+  WHERE trigger_row.tgrelid = 'auth.users'::regclass
+    AND trigger_row.tgfoid = 'public.handle_new_user()'::regprocedure
+    AND trigger_row.tgtype = 5
+    AND trigger_row.tgenabled <> 'D'
+    AND NOT trigger_row.tgisinternal;
+  IF v_trigger_count <> 1 THEN
+    RAISE EXCEPTION 'AUTH_SIGNUP_TRIGGER_MISSING_OR_DUPLICATED';
+  END IF;
+
+  INSERT INTO auth.users (id, raw_user_meta_data, raw_app_meta_data, phone)
+  VALUES (v_driver_id,
+          '{"role":"admin","full_name":"Synthetic driver"}'::jsonb,
+          '{"role":"driver"}'::jsonb,
+          '+989120000007');
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.profiles
+    WHERE id = v_driver_id AND role = 'driver' AND full_name = 'Synthetic driver'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM public.user_role_memberships
+    WHERE user_id = v_driver_id AND role = 'driver' AND status = 'active'
+  ) OR EXISTS (
+    SELECT 1 FROM public.user_role_memberships
+    WHERE user_id = v_driver_id AND role = 'admin'
+  ) THEN
+    RAISE EXCEPTION 'AUTH_SIGNUP_TRUSTED_ROLE_PROVISIONING_FAILED';
+  END IF;
+
+  INSERT INTO auth.users (id, raw_user_meta_data, raw_app_meta_data, phone)
+  VALUES (v_shipper_id,
+          '{"role":"driver","full_name":"Synthetic shipper"}'::jsonb,
+          '{"role":"shipper"}'::jsonb,
+          '+989120000008');
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.profiles
+    WHERE id = v_shipper_id AND role = 'shipper' AND full_name = 'Synthetic shipper'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM public.user_role_memberships
+    WHERE user_id = v_shipper_id AND role = 'shipper' AND status = 'active'
+  ) THEN
+    RAISE EXCEPTION 'AUTH_SIGNUP_SHIPPER_PROVISIONING_FAILED';
+  END IF;
+END;
+$profile_signup_upgrade$;
+
 -- Upgrade regression against the sanitized Production schema snapshot.
 -- No real Production rows or identifiers are included in this fixture.
 DO $$
