@@ -58,6 +58,43 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.handle_new_user() FROM PUBLIC, anon, authenticated;
 
+-- Attach the signup trigger exactly once. If an existing trigger already invokes
+-- this function, validate that it is an enabled AFTER INSERT row trigger.
+-- Never drop or replace unrelated auth.users triggers.
+DO $logiran_signup_trigger$
+DECLARE
+  v_trigger_count integer;
+  v_invalid_count integer;
+BEGIN
+  SELECT count(*),
+         count(*) FILTER (WHERE trigger_row.tgtype <> 5 OR trigger_row.tgenabled NOT IN ('O', 'A'))
+  INTO v_trigger_count, v_invalid_count
+  FROM pg_trigger AS trigger_row
+  WHERE trigger_row.tgrelid = 'auth.users'::regclass
+    AND trigger_row.tgfoid = 'public.handle_new_user()'::regprocedure
+    AND NOT trigger_row.tgisinternal;
+
+  IF v_invalid_count > 0 OR v_trigger_count > 1 THEN
+    RAISE EXCEPTION 'Existing handle_new_user trigger configuration is ambiguous; reconcile before enabling signup provisioning.';
+  END IF;
+
+  IF v_trigger_count = 0 THEN
+    IF EXISTS (
+      SELECT 1 FROM pg_trigger
+      WHERE tgrelid = 'auth.users'::regclass
+        AND tgname = 'logiran_auth_user_signup'
+        AND NOT tgisinternal
+    ) THEN
+      RAISE EXCEPTION 'Trigger name logiran_auth_user_signup is already used by another trigger.';
+    END IF;
+
+    CREATE TRIGGER logiran_auth_user_signup
+      AFTER INSERT ON auth.users
+      FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
+  END IF;
+END;
+$logiran_signup_trigger$;
+
 CREATE OR REPLACE FUNCTION public.record_client_event(
   p_actor_user_id uuid,
   p_event_name text,
