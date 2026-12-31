@@ -179,9 +179,9 @@ RESET ROLE;
 
 -- Deleting an onboarding record does not delete its append-only event history.
 DELETE FROM public.shipper_identity_submissions
-WHERE id IN (SELECT id FROM public.shipper_identity_events WHERE event_type='draft_created');
+WHERE id IN (SELECT submission_id FROM public.shipper_identity_events WHERE event_type='draft_created');
 DELETE FROM public.shipper_role_requests
-WHERE id IN (SELECT id FROM public.shipper_role_request_events WHERE event_type='requested');
+WHERE id IN (SELECT request_id FROM public.shipper_role_request_events WHERE event_type='requested');
 DO $audit$
 BEGIN
   IF (SELECT count(*) FROM public.shipper_identity_events WHERE submission_id IS NULL) <> 3
