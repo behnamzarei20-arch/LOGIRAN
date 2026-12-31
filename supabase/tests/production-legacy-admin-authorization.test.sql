@@ -451,12 +451,12 @@ INSERT INTO auth.users (id, raw_user_meta_data, raw_app_meta_data) VALUES
  ('00000000-0000-0000-0000-000000000005','{}'::jsonb,'{}'::jsonb);
 
 -- Fixed actors: admin, suspended admin, shipper, driver, and unrelated user.
-INSERT INTO public.profiles(id,status,role) VALUES
- ('00000000-0000-0000-0000-000000000001','active','admin'),
- ('00000000-0000-0000-0000-000000000002','suspended','admin'),
- ('00000000-0000-0000-0000-000000000003','active','shipper'),
- ('00000000-0000-0000-0000-000000000004','active','driver'),
- ('00000000-0000-0000-0000-000000000005','active','driver');
+INSERT INTO public.profiles(id,status) VALUES
+ ('00000000-0000-0000-0000-000000000001','active'),
+ ('00000000-0000-0000-0000-000000000002','suspended'),
+ ('00000000-0000-0000-0000-000000000003','active'),
+ ('00000000-0000-0000-0000-000000000004','active'),
+ ('00000000-0000-0000-0000-000000000005','active');
 
 INSERT INTO public.user_role_memberships(user_id,role,status) VALUES
  ('00000000-0000-0000-0000-000000000001','admin','active'),
