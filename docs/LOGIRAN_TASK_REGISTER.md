@@ -991,3 +991,27 @@
 - هیچ Migration، deploy، تغییر ACL، داده یا تنظیمی در Supabase Production اجرا نشده است.
 - `public.transition_shipment` فعلاً فعال باقی می‌ماند؛ غیرفعال‌سازی آن یک مرحله cutover جداگانه پس از rollout کلاینت/Edge و آزمون rollback است.
 - شاخه: `work/sec-01c-prod-compat`؛ این شاخه روی شاخه SEC-01C سوار است و باید ابتدا بازبینی/ادغام شود تا تغییرات آن وارد PR اصلی SEC-01C شوند.
+
+
+### یافتهٔ مسدودکنندهٔ تکمیلی: پروفایل و trigger ثبت‌نام Production — 2026-12-31
+
+**بررسی read-only تازه روی Supabase Production** با project ref `xbqqbybxipmbfifluixy` انجام شد؛ فقط کاتالوگ و شمارش‌های تجمیعی خوانده شدند.
+
+- جدول `public.profiles` در Production ستون‌های `id, phone, full_name, avatar_url, status, city, created_at, updated_at` دارد و **ستون `role` ندارد**. تعداد رکوردهای profiles در snapshot برابر صفر بود.
+- در Production هیچ trigger کاربری روی `auth.users` وجود ندارد؛ فقط trigger به‌روزرسانی زمان در `public.profiles` مشاهده شد.
+- تعداد ردیف‌های `public.user_role_memberships` و `public.user_role_membership_events` نیز صفر است.
+- در Production روی `public.user_role_membership_events` هیچ trigger غیرسیستمی وجود ندارد؛ بنابراین backfill فعلی قبل از ساخت append-only trigger با مانع trigger قدیمی مواجه نمی‌شود.
+- روی `public.shipments(cargo_id)` از قبل unique index با نام `shipments_cargo_id_key` وجود دارد و duplicate cargo_id در snapshot مشاهده نشد؛ guard شاخه برای جلوگیری از ساخت ایندکس تکراری لازم است.
+
+**مانع تازه و قطعی برای ارتقا:** Migration `20261226100400_harden_phone_auth_profile_provisioning.sql` تابع `public.handle_new_user()` را طوری تعریف می‌کند که در `profiles.role` درج کند، اما ستون را اضافه نمی‌کند و trigger روی `auth.users` نیز نمی‌سازد. Migration `20261230100000_create_user_role_memberships.sql` نیز در backfill و شمارش legacy admin/pending به `profiles.role` ارجاع می‌دهد. چون Production این ستون را ندارد، زنجیرهٔ فعلی برای Production سازگار نیست؛ حتی اگر تست CI فعلی سبز باشد.
+
+**علت کشف‌نشدن در CI فعلی:** fixture رگرسیون `production-legacy-admin-authorization.test.sql` ستون `role` را از ابتدا به جدول مصنوعی profiles اضافه می‌کند و runner همان fixture را قبل از Migrationها اجرا می‌کند؛ بنابراین تفاوت واقعی Production را پنهان می‌کند. fixture همچنین نبود trigger روی `auth.users` را بازنمایی نمی‌کند.
+
+**گام اصلاحی لازم پیش از هر merge/deploy:**
+1. طراحی سازگار و افزایشی برای افزودن `profiles.role` بدون انتساب خودکار نقش نادرست به پروفایل‌های قدیمی؛ در صورت نبود منبع نقش معتبر، ارتقا باید fail-closed شود.
+2. ایجاد و تست trigger `auth.users` برای `handle_new_user`، با بررسی اینکه trigger تکراری/متعارض ساخته نشود.
+3. اصلاح fixture و runner تا ابتدا ساختار واقعی Production (بدون ستون role و بدون trigger ثبت‌نام) را بسازند؛ سپس Migrationها را اعمال و ایجاد ستون، تابع و trigger را تست کنند.
+4. تست درج Auth user مصنوعی، ایجاد profile، نقش مجاز، عدم اعتماد به `raw_user_meta_data` و حفظ رفتار کاربران قدیمی.
+5. اجرای مجدد CI PostgreSQL 17 و بازبینی PR.
+
+**وضعیت ایمنی:** فقط SELECT کاتالوگ و شمارش‌های تجمیعی اجرا شد. هیچ کاربر/پروفایل واقعی خوانده یا کپی نشد؛ هیچ SQL تغییردهنده، Migration، deploy، secret یا تنظیم Production اجرا نشد. PRهای #276 و #277 همچنان باید باز و ادغام‌نشده بمانند تا این blocker برطرف شود.
