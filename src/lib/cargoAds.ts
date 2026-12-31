@@ -48,6 +48,16 @@ export function createCargoAdsIdempotencyKey(): string {
   return globalThis.crypto.randomUUID();
 }
 
+const cargoAdsErrorMessages: Record<string, string> = {
+  SHIPPER_ROLE_REQUIRED: 'دسترسی صاحب کالا برای این حساب فعال نیست؛ فعال‌سازی نقش باید از مسیر مدیریت انجام شود.',
+  SHIPPER_IDENTITY_VERIFICATION_REQUIRED: 'برای انتشار آگهی، احراز هویت صاحب کالا باید ابتدا توسط مدیریت تأیید شود.',
+  DRIVER_ROLE_REQUIRED: 'برای مشاهده آگهی‌ها باید نقش فعال راننده داشته باشید.',
+  ACTIVE_OWN_VEHICLE_REQUIRED: 'برای پیشنهاد، یک خودروی فعال متعلق به حساب خود انتخاب کنید.',
+  CARGO_AD_OFFERS_DISABLED: 'صاحب آگهی دریافت پیشنهاد را غیرفعال کرده است.',
+  CARGO_AD_DRIVER_ALREADY_OFFERED: 'برای این آگهی قبلاً پیشنهاد ثبت کرده‌اید.',
+  CARGO_AD_RATE_LIMITED: 'تعداد درخواست‌ها زیاد است؛ کمی بعد دوباره تلاش کنید.',
+};
+
 export async function cargoAdsRequest<T>(
   action: string,
   payload: Record<string, unknown> = {},
@@ -69,7 +79,7 @@ export async function cargoAdsRequest<T>(
         // Keep the SDK error when the response body is not JSON.
       }
     }
-    throw new Error(message);
+    throw new Error(cargoAdsErrorMessages[message] || message);
   }
   if (!data || typeof data !== 'object' || data.ok !== true) {
     throw new Error(typeof data?.error === 'string' ? data.error : 'پاسخ سرویس آگهی معتبر نیست.');
