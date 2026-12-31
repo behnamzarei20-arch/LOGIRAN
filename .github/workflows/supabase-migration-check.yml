@@ -5,6 +5,7 @@ on:
     paths:
       - "supabase/**"
       - "scripts/test-supabase-migrations.sh"
+      - "scripts/test-shipper-onboarding-e2e.sh"
       - "scripts/generate-geo-catalogue.mjs"
       - "src/data/iranLocations.ts"
       - "src/data/iranDistanceLocations.ts"
@@ -17,6 +18,7 @@ on:
       - "src/lib/shipperOnboarding.ts"
       - "src/main.tsx"
       - ".github/workflows/supabase-migration-check.yml"
+      - "scripts/test-shipper-onboarding-e2e.sh"
   push:
     branches: [main, work/shipper-onboarding-kyc]
     paths:
@@ -116,3 +118,45 @@ jobs:
         env:
           LOGIRAN_TEST_DISPOSABLE_DB: "1"
         run: bash scripts/test-production-legacy-admin-authorization.sh
+
+  supabase-auth-storage-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.8.0
+      - name: Install PostgreSQL client and JSON tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client jq
+      - name: Configure disposable local HMAC secret
+        run: |
+          printf '%s\\n' 'SHIPPER_NATIONAL_ID_HMAC_SECRET=logiran-local-e2e-only-secret-32-bytes-minimum' > supabase/functions/.env
+      - name: Start isolated local Supabase
+        run: supabase start --exclude studio,logflare,vector,supavisor,postgres-meta,mailpit,imgproxy
+      - name: Export local credentials
+        run: supabase status -o env > /tmp/logiran-local-supabase.env
+      - name: Serve the KYC Edge Function
+        run: |
+          supabase functions serve shipper-onboarding --env-file supabase/functions/.env > /tmp/logiran-shipper-onboarding.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:54321/functions/v1/shipper-onboarding | grep -Eq '^(400|401|404|405)$'; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/logiran-shipper-onboarding.log
+          exit 1
+      - name: Exercise Auth, Storage, KYC and role approval
+        run: |
+          set -a
+          source /tmp/logiran-local-supabase.env
+          set +a
+          bash scripts/test-shipper-onboarding-e2e.sh
+      - name: Stop isolated Supabase
+        if: always()
+        run: supabase stop --no-backup
