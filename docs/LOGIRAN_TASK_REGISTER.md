@@ -1044,3 +1044,14 @@
 - فایل‌ها و اثر اصلاح محدود به supabase/functions/shipper-onboarding/index.ts، src/lib/shipperOnboarding.ts، src/pages/owner/ShipperOnboardingApp.tsx، SQL/contract tests مرتبط و در صورت نیاز migration افزایشی خواهد بود؛ ابتدا باید بررسی شود آیا جداسازی پاسخ و پیام قابل نمایش بدون migration ممکن است. هیچ تغییر اجرایی در این بازبینی انجام نشده است.
 - شواهد CI تازه PR #279: run 53008261784 (Migration و Edge contracts) و runهای مرتبط validation frontend؛ سه job در run 53007846751 قبلی نیز موفق بودند. PR: https://github.com/behnamzarei20-arch/LOGIRAN/pull/279
 - هیچ merge، Migration، deploy، secret/config یا data mutation در Supabase Production انجام نشده است.
+
+### اصلاح محرمانگی پاسخ صاحب کالا و جداسازی یادداشت‌های بازبین — 2026-12-31
+
+- یافته افشای `reviewer_note` در action برابر `status` اصلاح شد: query مالک دیگر ستون‌های داخلی `reviewer_note` و `decision_note` را نمی‌خواند و پاسخ به‌کمک projection صریح allow-list ساخته می‌شود؛ افزودن ستون جدید یا migration لازم نبود.
+- یادداشت داخلی بازبین و تصمیم نقش از type کلاینت و UI صاحب کالا حذف شدند. برای وضعیت `needs_correction` فقط پیام عمومی و غیرحساس نمایش داده می‌شود؛ هیچ متن آزاد داخلی به مالک برگردانده نمی‌شود.
+- مسیرهای `admin_queue` و `admin_role_queue` یادداشت‌ها را فقط پس از بررسی مجوز سمت سرور `identity.read` برمی‌گردانند و پنل موجود ادمین آن‌ها را در بخش‌های مدیریتی نمایش می‌دهد. هیچ پنل موازی ایجاد نشده است.
+- تست قراردادی منفی با یادداشت‌های sentinel و فیلدهای اضافی اضافه شد؛ اثبات می‌کند projection مالک نه `reviewer_note` و نه `decision_note` و نه فیلدهای تأییدنشده را برمی‌گرداند و وضعیت‌های عمومی حفظ می‌شوند.
+- فایل‌های تغییرکرده: `supabase/functions/_shared/shipper-onboarding-contract.ts`، `supabase/functions/shipper-onboarding/index.ts`، `supabase/functions/tests/contracts.test.ts`، `src/lib/shipperOnboarding.ts`، `src/pages/owner/ShipperOnboardingApp.tsx` و `src/pages/admin/AdminShipperIdentityReview.tsx`.
+- CI جدید روی PR #279 در حال اجراست: run شماره 53012772058؛ job تست قرارداد Edge Function موفق شده است و jobهای PostgreSQL و frontend هنوز در حال اجرا هستند. نتیجه نهایی پس از پایان هر سه job ثبت می‌شود.
+- آزمون‌های موجود PostgreSQL و Edge contracts هستند؛ تست واقعی end-to-end با Supabase Auth و Storage محلی هنوز انجام نشده و به‌عنوان مانع اعتبارسنجی باقی می‌ماند. گام بعدی طراحی و اجرای harness محلی ایزوله با CLI رسمی و بدون Supabase Preview پولی است.
+- هیچ migration جدیدی ایجاد نشد؛ هیچ Supabase Production secret/config/data/migration/deploy تغییر نکرد و هیچ PR ادغام نشد.
