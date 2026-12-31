@@ -213,12 +213,63 @@ CREATE POLICY shipper_role_request_events_select_own
   ON public.shipper_role_request_events FOR SELECT TO authenticated
   USING (auth.uid() = user_id);
 
+CREATE OR REPLACE FUNCTION private.guard_shipper_identity_event_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+BEGIN
+  IF TG_OP = 'DELETE'
+    OR (to_jsonb(NEW) - 'submission_id' - 'user_id' - 'actor_user_id')
+       IS DISTINCT FROM
+       (to_jsonb(OLD) - 'submission_id' - 'user_id' - 'actor_user_id')
+    OR (NEW.submission_id IS DISTINCT FROM OLD.submission_id
+        AND (OLD.submission_id IS NULL OR NEW.submission_id IS NOT NULL))
+    OR (NEW.user_id IS DISTINCT FROM OLD.user_id
+        AND (OLD.user_id IS NULL OR NEW.user_id IS NOT NULL))
+    OR (NEW.actor_user_id IS DISTINCT FROM OLD.actor_user_id
+        AND (OLD.actor_user_id IS NULL OR NEW.actor_user_id IS NOT NULL)) THEN
+    RAISE EXCEPTION 'SHIPPER_IDENTITY_AUDIT_APPEND_ONLY' USING ERRCODE = '55000';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION private.guard_shipper_role_request_event_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+BEGIN
+  IF TG_OP = 'DELETE'
+    OR (to_jsonb(NEW) - 'request_id' - 'user_id' - 'actor_user_id')
+       IS DISTINCT FROM
+       (to_jsonb(OLD) - 'request_id' - 'user_id' - 'actor_user_id')
+    OR (NEW.request_id IS DISTINCT FROM OLD.request_id
+        AND (OLD.request_id IS NULL OR NEW.request_id IS NOT NULL))
+    OR (NEW.user_id IS DISTINCT FROM OLD.user_id
+        AND (OLD.user_id IS NULL OR NEW.user_id IS NOT NULL))
+    OR (NEW.actor_user_id IS DISTINCT FROM OLD.actor_user_id
+        AND (OLD.actor_user_id IS NULL OR NEW.actor_user_id IS NOT NULL)) THEN
+    RAISE EXCEPTION 'SHIPPER_ROLE_AUDIT_APPEND_ONLY' USING ERRCODE = '55000';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
 CREATE TRIGGER shipper_identity_events_append_only
   BEFORE UPDATE OR DELETE ON public.shipper_identity_events
-  FOR EACH ROW EXECUTE FUNCTION private.reject_append_only_mutation();
+  FOR EACH ROW EXECUTE FUNCTION private.guard_shipper_identity_event_mutation();
 CREATE TRIGGER shipper_role_request_events_append_only
   BEFORE UPDATE OR DELETE ON public.shipper_role_request_events
-  FOR EACH ROW EXECUTE FUNCTION private.reject_append_only_mutation();
+  FOR EACH ROW EXECUTE FUNCTION private.guard_shipper_role_request_event_mutation();
+
+REVOKE ALL ON FUNCTION private.guard_shipper_identity_event_mutation()
+  FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION private.guard_shipper_role_request_event_mutation()
+  FROM PUBLIC, anon, authenticated;
 
 CREATE TRIGGER shipper_identity_submissions_updated_at
   BEFORE UPDATE ON public.shipper_identity_submissions
