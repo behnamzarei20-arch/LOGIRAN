@@ -982,3 +982,14 @@
 - گام بعدی اجرایی: تولید migration timestampدار فقط با Supabase CLI رسمی و افزودن تست‌های PostgreSQL disposable؛ سپس Edge Function، UI صاحب کالا، gate انتشار آگهی و اتصال صف واقعی به پنل واحد.
 - هنوز کد اجرایی یا Migration اضافه نشده و هیچ تست جدیدی اجرا نشده است. این سند صرفاً طراحی را تثبیت می‌کند. هیچ Migration، deploy یا تغییر داده/تنظیم Supabase Production انجام نشده است.
 - کامیت سند طراحی: https://github.com/behnamzarei20-arch/LOGIRAN/commit/cb78b085b2faeff661a246c232fa06237da6ba6b
+
+
+### آماده‌سازی تولید Migration رسمی KYC با CLI در GitHub Actions — 2026-12-31
+
+- محیط اجرای فعلی Supabase CLI، Deno و psql نصب‌شده ندارد و دسترسی شبکهٔ container نیز برای دریافت ابزارها در دسترس نیست؛ بنابراین timestamp فایل Migration را جعل یا دستی تعیین نمی‌کنیم.
+- برای ادامه بدون Supabase Production یا محیط پولی، workflow موجود `.github/workflows/supabase-migration-check.yml` روی شاخهٔ کاری به‌صورت موقت توسعه یافت: گزینهٔ دستی `generate_shipper_kyc_migration` فقط روی `work/shipper-onboarding-kyc` فعال است؛ Supabase CLI نسخه `3.8.0` دستور رسمی `supabase migration new shipper_onboarding_kyc` را اجرا می‌کند و فایل تولیدشده را به همان شاخه commit/push می‌کند.
+- این job به صورت پیش‌فرض خاموش است و در PR/push اجرا نمی‌شود. اجرای دستی و انتخاب checkbox توسط مالک مخزن لازم است. job روی main یا شاخه دیگری مجاز نیست.
+- پس از ایجاد Migration، job موقت bootstrap از workflow حذف می‌شود؛ Migration نهایی فقط روی PostgreSQL موقت GitHub Actions تست خواهد شد.
+- workflow commit: https://github.com/behnamzarei20-arch/LOGIRAN/commit/63650ba5a08abc55a06e0c852c1a6d6072e587f9
+- workflow manual run: https://github.com/behnamzarei20-arch/LOGIRAN/actions/workflows/supabase-migration-check.yml
+- هنوز Migration SQL، کد Edge Function یا UI اجرایی ایجاد نشده است. هیچ اتصال یا تغییری در Supabase Production انجام نشده است.
