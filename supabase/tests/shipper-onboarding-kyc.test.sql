@@ -47,6 +47,20 @@ BEGIN
     RAISE EXCEPTION 'Trusted server role must retain KYC table access';
   END IF;
 
+  IF NOT has_schema_privilege('authenticated','private','USAGE')
+    OR NOT has_function_privilege('authenticated','private.shipper_identity_submission_is_writable(text)','EXECUTE') THEN
+    RAISE EXCEPTION 'Storage owner policy helper is not executable by authenticated users';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc
+    WHERE oid='private.shipper_identity_submission_is_writable(text)'::regprocedure
+      AND prosecdef = true
+      AND proconfig @> ARRAY['search_path=""']
+  ) THEN
+    RAISE EXCEPTION 'Storage owner policy helper must be SECURITY DEFINER with empty search_path';
+  END IF;
+
   IF has_function_privilege('authenticated','public.review_shipper_identity_submission(uuid,uuid,text,text)','EXECUTE')
     OR has_function_privilege('anon','public.decide_shipper_role_request(uuid,uuid,text,text)','EXECUTE')
     OR has_function_privilege('authenticated','public.shipper_identity_admin_has_permission(uuid,text)','EXECUTE')
