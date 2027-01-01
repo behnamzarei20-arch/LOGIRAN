@@ -544,11 +544,34 @@ BEGIN
     RAISE EXCEPTION 'CARGO_OPERATION_INVALID' USING ERRCODE = 'P0001';
   END IF;
 
-  SELECT profile.role INTO v_role
-  FROM public.profiles AS profile
-  WHERE profile.id = p_actor_user_id AND profile.status = 'active';
+  -- Resolve authorization from the active membership for this operation,
+  -- not the legacy profiles.role compatibility mirror.
+  IF p_action IN ('create_cargo','update_cargo','cancel_cargo','delete_cargo','accept_offer') THEN
+    PERFORM 1 FROM public.user_role_memberships AS membership
+    WHERE membership.user_id = p_actor_user_id
+      AND membership.role = 'shipper'
+      AND membership.status = 'active'
+    FOR UPDATE;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'SHIPPER_ROLE_REQUIRED' USING ERRCODE = 'P0001';
+    END IF;
+    v_role := 'shipper';
+  ELSE
+    PERFORM 1 FROM public.user_role_memberships AS membership
+    WHERE membership.user_id = p_actor_user_id
+      AND membership.role = 'driver'
+      AND membership.status = 'active'
+    FOR UPDATE;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'DRIVER_ROLE_REQUIRED' USING ERRCODE = 'P0001';
+    END IF;
+    v_role := 'driver';
+  END IF;
 
-  IF v_role IS NULL OR v_role NOT IN ('driver','shipper') THEN
+  PERFORM 1 FROM public.profiles AS profile
+  WHERE profile.id = p_actor_user_id AND profile.status = 'active'
+  FOR UPDATE;
+  IF NOT FOUND THEN
     RAISE EXCEPTION 'ACTIVE_ACCOUNT_REQUIRED' USING ERRCODE = 'P0001';
   END IF;
 
@@ -578,15 +601,6 @@ BEGIN
       'entity_type', v_existing.result_entity_type,
       'entity_id', v_existing.result_entity_id
     );
-  END IF;
-
-  IF p_action IN ('create_cargo','update_cargo','cancel_cargo','delete_cargo','accept_offer')
-    AND v_role <> 'shipper'
-  THEN
-    RAISE EXCEPTION 'SHIPPER_ROLE_REQUIRED' USING ERRCODE = 'P0001';
-  END IF;
-  IF p_action = 'create_offer' AND v_role <> 'driver' THEN
-    RAISE EXCEPTION 'DRIVER_ROLE_REQUIRED' USING ERRCODE = 'P0001';
   END IF;
 
   IF p_action = 'create_cargo' THEN
@@ -811,22 +825,6 @@ BEGIN
 
     -- Use the active membership and selected approved vehicle; never trust a
     -- client-supplied vehicle_id. Lock order matches set_active_vehicle.
-    PERFORM 1 FROM public.user_role_memberships AS membership
-    WHERE membership.user_id = p_actor_user_id
-      AND membership.role = 'driver'
-      AND membership.status = 'active'
-    FOR UPDATE;
-    IF NOT FOUND THEN
-      RAISE EXCEPTION 'DRIVER_ROLE_REQUIRED' USING ERRCODE = 'P0001';
-    END IF;
-
-    PERFORM 1 FROM public.profiles AS profile
-    WHERE profile.id = p_actor_user_id AND profile.status = 'active'
-    FOR UPDATE;
-    IF NOT FOUND THEN
-      RAISE EXCEPTION 'ACTIVE_ACCOUNT_REQUIRED' USING ERRCODE = 'P0001';
-    END IF;
-
     PERFORM 1 FROM public.driver_profiles AS driver_profile
     WHERE driver_profile.user_id = p_actor_user_id
       AND driver_profile.verification_status = 'verified'
