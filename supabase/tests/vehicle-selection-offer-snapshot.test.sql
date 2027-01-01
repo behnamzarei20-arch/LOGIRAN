@@ -339,6 +339,19 @@ BEGIN
     RAISE EXCEPTION 'AUTHENTICATED_DIRECT_VEHICLE_OR_OFFER_DML_STILL_GRANTED';
   END IF;
 
+  IF has_table_privilege('authenticated','public.idempotency_records','SELECT')
+    OR has_table_privilege('authenticated','public.idempotency_records','INSERT')
+    OR has_table_privilege('authenticated','public.idempotency_records','UPDATE')
+    OR has_table_privilege('authenticated','public.idempotency_records','DELETE') THEN
+    RAISE EXCEPTION 'AUTHENTICATED_IDEMPOTENCY_TABLE_ACCESS_STILL_GRANTED';
+  END IF;
+
+  IF has_table_privilege('authenticated','public.vehicle_verification_events','INSERT')
+    OR has_table_privilege('authenticated','public.vehicle_verification_events','UPDATE')
+    OR has_table_privilege('authenticated','public.vehicle_verification_events','DELETE') THEN
+    RAISE EXCEPTION 'AUTHENTICATED_VEHICLE_AUDIT_MUTATION_STILL_GRANTED';
+  END IF;
+
   IF NOT has_function_privilege('authenticated','public.set_active_vehicle(uuid,uuid)','EXECUTE')
     OR has_function_privilege('anon','public.set_active_vehicle(uuid,uuid)','EXECUTE') THEN
     RAISE EXCEPTION 'SET_ACTIVE_VEHICLE_RPC_GRANTS_INVALID';
