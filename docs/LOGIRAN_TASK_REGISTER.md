@@ -895,3 +895,97 @@
 - **تفکیک محیط‌ها:** آزمون در sandbox یا محیط غیر Production انجام شود. هیچ Migration، تغییر Secret، تنظیم، تراکنش یا داده‌ای در Supabase Production بدون درخواست صریح کاربر انجام نشود.
 - **معیار بستن هر مورد:** مستندات API و قرارداد، هزینه و مجوز، طرح امنیت و حریم خصوصی، آزمون‌های موفق/ناموفق و بازیابی، پایش، روش پشتیبان/تعویض و تأیید مستقل آماده باشد؛ صرف برقراری یک درخواست موفق کافی نیست.
 
+
+
+---
+
+## ثبت بسته مرجع قفل‌ها، هم‌زمانی و سازگاری Production — 2027-01-01
+
+**شناسه بسته: CONCURRENCY-DESIGN-01**  
+**وضعیت کلی: پیش‌نویس طراحی ثبت‌شده در شاخه مستقل؛ بازبینی مستقل و تطبیق با HEAD زنده لازم؛ هیچ تست چندتراکنشی یا Production cutover با این ثبت ادعا نمی‌شود.**
+
+سه سند مرجع در `docs/locking/` اضافه شده‌اند:
+
+1. `01_GLOBAL_LOCK_MATRIX.md` — قوانین پیشنهادی دو فاز قفل مجوز (membership سپس profiles)، Fail-Closed، ماتریس مسیرها LM-01 تا LM-08، ترتیب منابع دامنه‌ایِ هنوز تصویب‌نشده و ریسک delete/re-insert.
+2. `02_MULTI_TRANSACTION_TEST_PLAN.md` — طرح harness چند connection مستقل PostgreSQL، CON-01 تا CON-09، IDEM-01 تا IDEM-04، ISO-01 تا ISO-03 و مشخصات اجرایی پیشنهادی CON-03 برای READ COMMITTED، REPEATABLE READ و SERIALIZABLE.
+3. `03_PRODUCTION_COMPATIBILITY.md` — inventory قبلیِ نیازمند refresh، گزینه‌های پل status legacy، single-writer/cutover، mapping idempotency، دروازه‌های انتشار و rollback.
+
+### کارهای پیگیری و معیار پذیرش
+
+| شناسه | وظیفه | وضعیت | اولویت | معیار بستن |
+|---|---|---|---|---|
+| CONC-01 | تطبیق تمام ارجاعات LM-01 تا LM-08 و RPC/helper/trigger/FKها با HEADهای زنده | بررسی‌نشده | P0 | inventory کد و call-site کامل، ترتیب قفل واقعی مستند، موارد نامعلوم صریحاً باز |
+| CONC-02 | پیاده‌سازی و اجرای harness چندتراکنشی CON-01 تا CON-09 در PostgreSQL موقت | بررسی‌نشده | P0 | اتصال‌های مستقل و barrier واقعی؛ SQLSTATE و blocking graph؛ نتایج تکرارپذیر؛ هیچ اتصال Production |
+| CONC-03 | اجرای IDEM-01 تا IDEM-04 و ISO-01 تا ISO-03 | بررسی‌نشده | P0 | اثبات replay/conflict/rollback/recovery و نبود اثر نیمه‌کاره یا duplicate |
+| CONC-04 | تعیین سازوکار امن delete/re-insert و شاخه کلید غایب در CON-03 | بررسی‌نشده | P0 | تست واقعی سه isolation level و retry؛ عدم مجوزدهی به ردیف غایب/revoked |
+| CONC-05 | بررسی رقابت writerها و تعیین مسیر واحد برای `public.create_offer` و `accept_offer` | بررسی‌نشده | P0 | تصمیم مستند single-writer یا اثبات ترتیب قفل واحد با تست چندتراکنشی |
+| CONC-06 | refresh خواندنی Production compatibility و تطبیق lineage/schema/RPC/grants/Edge/client | بررسی‌نشده | P0 | inventory تاریخ‌دار و مقایسه با baseline دقیق؛ بدون هیچ mutation |
+| CONC-07 | ارزیابی PROD-01: پل status legacy و mapping idempotency | بررسی‌نشده | P0 | مقایسه گزینه‌ها با snapshot sanitized و آزمون upgrade/rollback در PostgreSQL موقت |
+| CONC-08 | طراحی و اثبات runbook single-writer/cutover/rollback و telemetry | بررسی‌نشده | P0 | writer واحد، drain قابل‌اندازه‌گیری، SLO و success/stop gate مصوب؛ owner/جانشین تعیین‌شده |
+| CONC-09 | پیگیری مستقل قفل/ابطال مجوز ادمین `review_vehicle` با SEC-02A | بررسی‌نشده | P0 | آزمون revoke هم‌زمان و اثبات عدم مجازشدن review پس از ابطال |
+
+### قیود ثبت‌شده
+
+- این سه سند پیش‌نویس طراحی‌اند؛ ارجاعات کد در آن‌ها بازسازی‌شده و نیازمند تطبیق با diff زنده‌اند.
+- همه سناریوهای چندتراکنشی تا اجرای واقعی با اتصال‌های مستقل **باز / اثبات‌نشده** هستند؛ CI سبز جایگزین این شواهد نیست.
+- `120s`، `15m`، `shipment_write_path` و timeoutهای harness مقادیر/نام‌های پیشنهادی و تأییدنشده‌اند.
+- هیچ ترتیب نهایی منابع کسب‌وکار، راهکار isolation، پل status، mapping idempotency یا feature flag تصویب نشده است.
+- هیچ PR، Merge، Migration، deploy، تغییر داده، secret، config یا اقدام دیگری در Supabase Production با این ثبت مجاز یا انجام نشده است.
+- تغییرات این بسته فقط در شاخه `docs/concurrency-locking-cutover-drafts` قرار می‌گیرند تا بازبینی شوند؛ ادغام در `main` مرحله‌ای جداگانه و نیازمند تأیید صریح است.
+
+
+
+### ثبت نهایی بسته اسناد قفل‌گذاری و Production — 2027-01-01
+
+- سه سند در مسیرهای مرجع زیر در همین شاخه ثبت و از GitHub دوباره خوانده شدند:
+  - `docs/locking/01_GLOBAL_LOCK_MATRIX.md`
+  - `docs/locking/02_MULTI_TRANSACTION_TEST_PLAN.md`
+  - `docs/locking/03_PRODUCTION_COMPATIBILITY.md`
+- نسخه نهایی ماتریس، دو شاخه مستقل را صریح می‌کند: **CON-03A** برای رقابت ساخت اولیه و `handle_new_user` (فقدان profile/membership، `ON CONFLICT DO NOTHING` و درج هم‌زمان)؛ **CON-03B** برای delete/re-insert عضویت با کلید `(user_id, role)`.
+- سند تست نیز به همین تفکیک اصلاح شد؛ مشخصات سه سطح isolation و سناریوی کلید غایب به CON-03B متصل است. هیچ‌یک از این تست‌ها در این ثبت به‌عنوان اجراشده معرفی نمی‌شود.
+- اسناد در وضعیت پیش‌نویس باقی می‌مانند؛ ارجاعات کد نیازمند تطبیق با diff زنده‌اند و همه concurrency/Production claims تا حصول شواهد واقعی باز / اثبات‌نشده هستند.
+- این ثبت فقط مستندسازی در شاخه مستقل است؛ PR، Merge، اجرای تست، Migration، deploy یا هر تغییر Supabase Production انجام یا مجاز نشده است.
+
+
+### بازنگری طرح تست چندتراکنشی — 2027-01-01
+
+- نسخه ارسالی جدید در `docs/locking/02_MULTI_TRANSACTION_TEST_PLAN.md` جایگزین نسخه قبلی شد.
+- تفکیک CON-03A (رقابت ساخت اولیه و اجرای هم‌زمان `handle_new_user`) از CON-03B (delete/re-insert عضویت) با جزئیات اجرایی مستقل ثبت شد.
+- CON-03B شامل توالی دو session، شاخه معکوس، سه سطح isolation، SQLSTATEها و شاخه phantom/کلید غایب است؛ CON-03A شامل fixture فاقد profile/membership، رقابت `ON CONFLICT DO NOTHING` و بررسی profile/membership/event است.
+- timeoutهای harness همچنان پیشنهادی و کالیبره‌نشده‌اند. تمام تست‌ها اجرا‌نشده و **باز / اثبات‌نشده** هستند تا شواهد PostgreSQL موقت ثبت شود.
+- فقط فایل مستندات و این دفتر در شاخه `docs/concurrency-locking-cutover-drafts` تغییر کرده‌اند؛ main، PRها و Supabase Production تغییر نکرده‌اند.
+
+
+### ثبت نسخه نهایی پیش‌نویس انطباق Production و Cutover/Rollback — 2027-01-01
+
+- سند `docs/locking/03_PRODUCTION_COMPATIBILITY.md` با نسخه ارسالی کاربر به‌روزرسانی و در همین شاخه ثبت شد.
+- موارد کلیدی حفظ/ثبت شدند: وضعیت CI تاریخی و محدودیت آن، موانع status و idempotency، دو گزینه پل legacy، الزام single-writer، runbook پیشنهادی feature flag، قرارداد مجوز/قفل، in-flight، دروازه‌های cutover و rollback امن.
+- ارجاعات snapshot و CI همچنان تاریخی و نیازمند refresh هستند؛ هیچ inventory تازه Production یا تأیید HEAD فعلی در این مرحله انجام نشده است.
+- `shipment_write_path`، مقادیر `120s` و `15m` و Success Gateها صرفاً پیشنهادهای تأییدنشده/کالیبره‌نشده‌اند؛ DRI و جانشین تعیین نشده‌اند.
+- تصمیم‌های پل status، mapping idempotency، مسیر `public.create_offer`، feature flag، isolation و runbook نهایی باز مانده‌اند.
+- این ثبت فقط مستندسازی در شاخه `docs/concurrency-locking-cutover-drafts` است؛ هیچ تست، PR، Merge، Migration، deploy یا تغییر Supabase Production انجام یا مجاز نشده است.
+
+
+### ثبت شواهد اجرای محدود هم‌زمانی پیشنهاد و پذیرش — run 53167387186 — 2027-01-01
+
+- اجرای GitHub Actions run `53167387186` روی کد PR #283 با SHA آزموده‌شده `0032d7ffce2be6bf0860a995e5e51f1e1265ec9f` موفق بود؛ هر سه job (`postgres-migration-test`، `production-baseline-upgrade-test` و `edge-function-contract-tests`) موفق شدند.
+- دامنه شاهد محدود به PostgreSQL موقت GitHub Actions و `READ COMMITTED` است: دو اتصال مستقل، legacy `public.create_offer` در برابر `execute_cargo_operation(accept_offer)`، barrier کنترل‌شده، مشاهده blocker با `pg_blocking_pids()`؛ جلسه A پس از قفل‌های cargo/driver_profiles/vehicles متوقف شد و جلسه B روی vehicle منتظر ماند و RowShareLock روی offers/cargo داشت؛ پس از آزادشدن قفل هر دو RPC تکمیل شدند.
+- در این اجرای مشخص هیچ‌یک از SQLSTATEهای `40P01`، `55P03`، `57014` یا `40001` رخ نداد. این نتیجه اثبات نبود همه deadlockها، پوشش isolationهای دیگر یا تأیید Production نیست.
+- شکاف‌ها باز می‌مانند: L-01/L-02 برای membership و profile راننده طرف مقابل در `accept_offer`؛ LM-06 / CON-08 / SEC-02A برای قفل و ابطال مجوز ادمین در `review_vehicle`؛ CON-03A/CON-03B، `REPEATABLE READ`، `SERIALIZABLE` و شاخه‌های معکوس آزمون‌نشده؛ تصمیم single-writer و سازگاری Production تعیین تکلیف نشده‌اند.
+- در اسناد `01_GLOBAL_LOCK_MATRIX.md` و `02_MULTI_TRANSACTION_TEST_PLAN.md` شواهد و محدودیت‌ها ثبت شد؛ `03_PRODUCTION_COMPATIBILITY.md` بدون تغییر ماند. SHA کد آزموده‌شده از commitهای مستندات این شاخه جداست؛ commitهای مستنداتی فقط گزارش را ثبت می‌کنند و اجرای مجدد/تغییر کد محسوب نمی‌شوند.
+- فقط دو سند قفل‌گذاری و این دفتر در شاخه مستقل `docs/concurrency-locking-cutover-drafts` به‌روزرسانی شدند. هیچ Migration، RPC، Edge Function، تست اجرایی محصول، Workflow، `main`، PR #283، شاخه‌های #278/#279 یا Supabase Production تغییر نکرد؛ هیچ Merge یا deploy انجام نشد.
+- CI run: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/53167387186 · PR #283: https://github.com/behnamzarei20-arch/LOGIRAN/pull/283 · PR اسناد #282: https://github.com/behnamzarei20-arch/LOGIRAN/pull/282
+
+
+### ثبت شواهد اجرای CON-03A و CON-03B — 2027-01-01
+
+- **CON-03A:** GitHub Actions run `53189918290` روی SHA `14d8406c0c51435281d0f17b0292993f3013d6c3` با هر سه job موفق شد. دو نشست هم‌زمان به barrier رسیدند و وضعیت نهایی `profiles=1`, `membership=1`, `event=1`, `membership_status=active` بود.
+- **CON-03B:** اسکریپت `scripts/test-membership-delete-reinsert-concurrency.sh` در PR #283 و SHA نهایی `58ae51ca195421dac56d1ba69bb327f850c6a248` اضافه شد و از `scripts/test-supabase-migrations.sh` اجرا می‌شود. GitHub Actions run `53190862336` با هر سه job موفق شد؛ اجرا فقط روی PostgreSQL موقت CI بود.
+- **READ COMMITTED:** checker پس از خواندن عضویت فعال، در حالی که نشست دوم عضویت را حذف و با همان کلید مرکب درج مجدد کرد، نوشتن fixture محافظت‌شده را Commit کرد؛ هر دو نشست SQLSTATE `00000` داشتند و وضعیت نهایی یک عضویت فعال بود.
+- **REPEATABLE READ:** همان پنجره بررسی مجوز قدیمی و نوشتن پس از آن بازتولید شد؛ هر دو نشست Commit شدند، وضعیت نهایی یک عضویت فعال بود.
+- **SERIALIZABLE:** با دو نشست در همین سطح و چرخه read/write کنترل‌شده، checker با SQLSTATE `40001` لغو شد؛ نشست جایگزینی Commit شد؛ نوشتن محافظت‌شده انجام نشد و یک عضویت فعال باقی ماند.
+- **ردیف غایب/phantom:** `SELECT ... FOR UPDATE` روی کلید غایب، درج هم‌زمان را متوقف نکرد. پس از ایجاد ردیف، درج مجدد همان کلید مرکب با SQLSTATE `23505` رد شد؛ شمار نهایی عضویت فعال یک بود.
+- **یافته و محدودیت:** helper فعلی `private.has_active_user_role` یک خواندن `EXISTS` است و خودش قفل نمی‌گیرد. تست نشان می‌دهد الگوی بررسی مجوز و سپس نوشتن جدا از آن، در دو سطح `READ COMMITTED` و `REPEATABLE READ` می‌تواند از snapshot قدیمی عبور کند. این شاهد روی fixture مصنوعی است؛ به‌تنهایی اثبات نمی‌کند تمام RPCها/مسیرهای کسب‌وکار همین interleaving را دارند یا راهکار اصلاحی نهایی را تعیین نمی‌کند. بازبینی مسیرهای واقعی و تصمیم درباره قفل/مرز تراکنش همچنان لازم است.
+- دو اجرای میانی CON-03B به علت نقص harness (سطح isolation نامنطبق نشست دوم و سپس parser خروجی verbose برای SQLSTATE) ناموفق شدند؛ هر دو اصلاح و فقط اجرای نهایی `53190862336` مبنای نتیجه است.
+- PR #282 و PR #283 همچنان `Open / Draft / Unmerged` هستند. هیچ Merge/Rebase، تغییر `main`، Migration، deploy، secret/setting mutation یا تغییر Supabase Production انجام نشد.
+- شواهد: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/53189918290 · https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/53190862336 · https://github.com/behnamzarei20-arch/LOGIRAN/pull/283
