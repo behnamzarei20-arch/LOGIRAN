@@ -56,6 +56,7 @@ ALTER TABLE public.vehicles
   ADD COLUMN plate_number text,
   ADD COLUMN vehicle_type text,
   ADD COLUMN capacity_kg numeric,
+  ADD COLUMN capacity_volume numeric,
   ADD COLUMN length_m numeric,
   ADD COLUMN width_m numeric,
   ADD COLUMN height_m numeric,
@@ -70,7 +71,9 @@ ALTER TABLE public.offers
   ADD COLUMN commission_rate numeric NOT NULL DEFAULT 0,
   ADD COLUMN commission_amount numeric NOT NULL DEFAULT 0,
   ADD COLUMN message text,
-  ADD COLUMN status text NOT NULL DEFAULT 'pending';
+  ADD COLUMN status text NOT NULL DEFAULT 'pending',
+  ADD COLUMN created_at timestamptz NOT NULL DEFAULT now(),
+  ADD COLUMN updated_at timestamptz NOT NULL DEFAULT now();
 
 CREATE TABLE public.commission_settings (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
