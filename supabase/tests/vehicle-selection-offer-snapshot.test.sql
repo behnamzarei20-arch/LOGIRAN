@@ -78,7 +78,7 @@ DECLARE
   v_replay uuid;
   v_offer uuid;
   v_accept jsonb;
-  v_replay jsonb;
+  v_accept_replay jsonb;
 BEGIN
   v_first := public.set_active_vehicle(
     '10000000-0000-4000-8000-000000000011',
@@ -203,14 +203,14 @@ BEGIN
 
   -- A completed replay must be distinguished from an error and must not
   -- create a second shipment or alter the accepted offer/cargo state.
-  v_replay := public.execute_cargo_operation(
+  v_accept_replay := public.execute_cargo_operation(
     '10000000-0000-4000-8000-000000000003',
     'accept_offer',
     'sec01d-accept-original-vehicle',
     repeat('e',64),
     jsonb_build_object('offer_id',v_offer)
   );
-  IF coalesce((v_replay->>'duplicate')::boolean,false) IS NOT TRUE
+  IF coalesce((v_accept_replay->>'duplicate')::boolean,false) IS NOT TRUE
     OR (SELECT count(*) FROM public.shipments WHERE offer_id = v_offer) <> 1
     OR NOT EXISTS (
       SELECT 1 FROM public.offers WHERE id = v_offer AND status = 'accepted'
