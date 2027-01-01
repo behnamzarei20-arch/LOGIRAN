@@ -391,41 +391,120 @@ END;
 $$;
 
 
--- Regression guard: the legacy create_offer RPC must use the same resource
--- order as the server operation path: cargo -> driver profile -> vehicle.
+-- Regression guards: verify real row-lock clauses and their order, not
+-- merely the textual order of table references.
 DO $offer_lock_order$
 DECLARE
   v_definition text := pg_get_functiondef(
     'public.create_offer(uuid,numeric,text,uuid)'::regprocedure
   );
-  v_cargo_lock integer;
-  v_driver_lock integer;
-  v_vehicle_lock integer;
+  v_cargo_start integer;
+  v_driver_start integer;
+  v_vehicle_start integer;
+  v_cargo_query text;
+  v_driver_query text;
+  v_vehicle_query text;
 BEGIN
-  v_cargo_lock := strpos(
-    v_definition,
-    'FROM public.cargo' || chr(10) || '  WHERE id = p_cargo_id' || chr(10) || '  FOR UPDATE'
-  );
-  v_driver_lock := strpos(
-    v_definition,
-    'FROM public.driver_profiles' || chr(10)
-      || '  WHERE user_id = v_actor AND verification_status = ''verified''' || chr(10)
-      || '  FOR UPDATE'
-  );
-  v_vehicle_lock := strpos(
-    v_definition,
-    'FROM public.vehicles' || chr(10)
-      || '  WHERE driver_id = v_actor' || chr(10)
-      || '    AND status = ''active''' || chr(10)
-      || '    AND is_active = true'
-  );
+  v_cargo_start := strpos(v_definition, 'FROM public.cargo');
+  v_driver_start := strpos(v_definition, 'FROM public.driver_profiles');
+  v_vehicle_start := strpos(v_definition, 'FROM public.vehicles');
 
-  IF v_cargo_lock <= 0 OR v_driver_lock <= 0 OR v_vehicle_lock <= 0
-    OR NOT (v_cargo_lock < v_driver_lock AND v_driver_lock < v_vehicle_lock) THEN
-    RAISE EXCEPTION 'CREATE_OFFER_LOCK_ORDER_MUST_BE_CARGO_DRIVER_PROFILE_VEHICLE';
+  v_cargo_query := substring(v_definition FROM v_cargo_start FOR
+    strpos(substring(v_definition FROM v_cargo_start), ';'));
+  v_driver_query := substring(v_definition FROM v_driver_start FOR
+    strpos(substring(v_definition FROM v_driver_start), ';'));
+  v_vehicle_query := substring(v_definition FROM v_vehicle_start FOR
+    strpos(substring(v_definition FROM v_vehicle_start), ';'));
+
+  IF v_cargo_start <= 0 OR v_driver_start <= 0 OR v_vehicle_start <= 0
+    OR NOT (v_cargo_start < v_driver_start AND v_driver_start < v_vehicle_start)
+    OR position('FOR UPDATE' IN v_cargo_query) = 0
+    OR position('FOR UPDATE' IN v_driver_query) = 0
+    OR position('FOR UPDATE' IN v_vehicle_query) = 0 THEN
+    RAISE EXCEPTION 'CREATE_OFFER_REQUIRES_CARGO_DRIVER_PROFILE_AND_VEHICLE_ROW_LOCKS_IN_ORDER';
   END IF;
 END;
 $offer_lock_order$;
+
+DO $operation_offer_lock_order$
+DECLARE
+  v_definition text := pg_get_functiondef(
+    'public.execute_cargo_operation(uuid,text,text,text,jsonb)'::regprocedure
+  );
+  v_create_start integer;
+  v_accept_start integer;
+  v_create_body text;
+  v_accept_body text;
+  v_cargo_start integer;
+  v_driver_start integer;
+  v_vehicle_start integer;
+  v_offer_start integer;
+  v_accept_cargo_start integer;
+  v_accept_vehicle_start integer;
+  v_driver_membership_lock integer;
+  v_driver_profile_lock integer;
+  v_admin_membership_lock integer;
+BEGIN
+  v_create_start := strpos(v_definition, 'IF p_action = ''create_offer'' THEN');
+  v_accept_start := strpos(v_definition, 'ELSIF p_action = ''accept_offer'' THEN');
+  IF v_create_start <= 0 OR v_accept_start <= v_create_start THEN
+    RAISE EXCEPTION 'CARGO_OPERATION_OFFER_BRANCHES_NOT_FOUND';
+  END IF;
+
+  v_create_body := substring(v_definition FROM v_create_start FOR v_accept_start - v_create_start);
+  v_cargo_start := strpos(v_create_body, 'FROM public.cargo');
+  v_driver_start := strpos(v_create_body, 'FROM public.driver_profiles');
+  v_vehicle_start := strpos(v_create_body, 'FROM public.vehicles');
+
+  IF v_cargo_start <= 0 OR v_driver_start <= 0 OR v_vehicle_start <= 0
+    OR NOT (v_cargo_start < v_driver_start AND v_driver_start < v_vehicle_start)
+    OR position('FOR UPDATE' IN substring(v_create_body FROM v_cargo_start FOR
+      strpos(substring(v_create_body FROM v_cargo_start), ';'))) = 0
+    OR position('FOR UPDATE' IN substring(v_create_body FROM v_driver_start FOR
+      strpos(substring(v_create_body FROM v_driver_start), ';'))) = 0
+    OR position('FOR UPDATE' IN substring(v_create_body FROM v_vehicle_start FOR
+      strpos(substring(v_create_body FROM v_vehicle_start), ';'))) = 0 THEN
+    RAISE EXCEPTION 'SERVER_CREATE_OFFER_REQUIRES_CARGO_DRIVER_PROFILE_AND_VEHICLE_ROW_LOCKS_IN_ORDER';
+  END IF;
+
+  v_accept_body := substring(v_definition FROM v_accept_start);
+  v_offer_start := strpos(v_accept_body, 'FROM public.offers');
+  v_accept_cargo_start := strpos(v_accept_body, 'FROM public.cargo');
+  v_accept_vehicle_start := strpos(v_accept_body, 'FROM public.vehicles');
+  IF v_offer_start <= 0 OR v_accept_cargo_start <= 0 OR v_accept_vehicle_start <= 0
+    OR NOT (v_offer_start < v_accept_cargo_start AND v_accept_cargo_start < v_accept_vehicle_start)
+    OR position('FOR UPDATE' IN substring(v_accept_body FROM v_offer_start FOR
+      strpos(substring(v_accept_body FROM v_offer_start), ';'))) = 0
+    OR position('FOR UPDATE' IN substring(v_accept_body FROM v_accept_cargo_start FOR
+      strpos(substring(v_accept_body FROM v_accept_cargo_start), ';'))) = 0
+    OR position('FOR UPDATE' IN substring(v_accept_body FROM v_accept_vehicle_start FOR
+      strpos(substring(v_accept_body FROM v_accept_vehicle_start), ';'))) = 0 THEN
+    RAISE EXCEPTION 'ACCEPT_OFFER_REQUIRES_OFFER_CARGO_AND_VEHICLE_ROW_LOCKS_IN_ORDER';
+  END IF;
+
+  -- L-01/L-02 diagnostic: the operation actor (shipper) is locked in the
+  -- membership -> profile phases above the action branches. The target driver
+  -- must also be revalidated under locks; report this independently because
+  -- this PR is a test-only scope and the design bundle is still a draft.
+  v_driver_membership_lock := strpos(v_accept_body,
+    'membership.user_id = v_offer.driver_id');
+  v_driver_profile_lock := strpos(v_accept_body,
+    'driver.id = v_offer.driver_id');
+  IF v_driver_membership_lock = 0 OR v_driver_profile_lock = 0 THEN
+    RAISE NOTICE 'CON-04 L-01/L-02 OPEN: accept_offer validates target driver membership/profile without explicit target-driver row locks; no authorization-lock conformance is claimed';
+  ELSE
+    RAISE NOTICE 'CON-04 L-01/L-02 target-driver lock clauses found; verify their order and post-lock revalidation in the independent design review';
+  END IF;
+
+  -- SEC-02A remains a separate authorization race: has_admin_permission()
+  -- is checked before profile/vehicle locks; this diagnostic is not a fix.
+  v_admin_membership_lock := strpos(v_definition,
+    'admin_memberships AS membership');
+  IF v_admin_membership_lock = 0 THEN
+    RAISE NOTICE 'SEC-02A OPEN: review_vehicle admin-membership serialization is outside this test-only change';
+  END IF;
+END;
+$operation_offer_lock_order$;
 
 ROLLBACK;
 RESET ALL;
