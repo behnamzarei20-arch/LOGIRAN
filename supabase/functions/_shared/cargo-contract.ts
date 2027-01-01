@@ -144,13 +144,10 @@ export function parseCargoOperation(value: unknown): CargoOperationInput {
     checkKeys(payload, ["cargo_id"]);
     requireUuid(payload.cargo_id, "CARGO_ID_INVALID");
   } else if (action === "create_offer") {
-    checkKeys(payload, ["cargo_id", "vehicle_id", "offered_price_toman", "message", "estimated_pickup_time"]);
+    checkKeys(payload, ["cargo_id", "offered_price_toman", "message", "estimated_pickup_time"]);
     requireUuid(payload.cargo_id, "CARGO_ID_INVALID");
     if (optionalNumber(payload.offered_price_toman, "OFFER_PRICE_INVALID", Number.MIN_VALUE) === null) {
       throw new Error("OFFER_PRICE_INVALID");
-    }
-    if (payload.vehicle_id !== undefined && payload.vehicle_id !== null && payload.vehicle_id !== "") {
-      requireUuid(payload.vehicle_id, "OFFER_VEHICLE_ID_INVALID");
     }
     optionalText(payload.message, 500, "OFFER_MESSAGE_INVALID");
     optionalText(payload.estimated_pickup_time, 120, "OFFER_PICKUP_TIME_INVALID");
