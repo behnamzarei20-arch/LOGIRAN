@@ -183,18 +183,19 @@ BEGIN
   END IF;
 
   -- Serialize vehicle switches and offer creation for this driver.
-  PERFORM 1 FROM public.profiles
-  WHERE id = v_actor AND status = 'active'
-  FOR UPDATE;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'ACTIVE_ACCOUNT_REQUIRED' USING ERRCODE = '42501';
-  END IF;
-
+  -- Match create_offer lock order (membership, then profile) to avoid deadlocks.
   PERFORM 1 FROM public.user_role_memberships
   WHERE user_id = v_actor AND role = 'driver' AND status = 'active'
   FOR UPDATE;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'ACTIVE_DRIVER_ROLE_REQUIRED' USING ERRCODE = '42501';
+  END IF;
+
+  PERFORM 1 FROM public.profiles
+  WHERE id = v_actor AND status = 'active'
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'ACTIVE_ACCOUNT_REQUIRED' USING ERRCODE = '42501';
   END IF;
 
   SELECT * INTO v_vehicle
