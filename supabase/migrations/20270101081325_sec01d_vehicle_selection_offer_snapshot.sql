@@ -846,9 +846,6 @@ BEGIN
       RAISE EXCEPTION 'ACTIVE_VEHICLE_REQUIRED' USING ERRCODE = 'P0001';
     END IF;
 
-    IF NOT v_cargo.accept_offers THEN
-      RAISE EXCEPTION 'CARGO_NOT_ACCEPTING_OFFERS' USING ERRCODE = 'P0001';
-    END IF;
     IF v_cargo.required_vehicle_type IS NOT NULL
       AND v_cargo.required_vehicle_type <> 'any'
       AND v_vehicle.vehicle_type <> v_cargo.required_vehicle_type THEN
