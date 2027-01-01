@@ -343,7 +343,14 @@ async function reviewSubmission(
     p_status: status,
     p_reviewer_note: note,
   });
-  if (error) throw new Error(error.message === "SUBMISSION_NOT_FOUND" ? "IDENTITY_SUBMISSION_NOT_FOUND" : "IDENTITY_REVIEW_FAILED");
+  if (error) {
+    if (error.message.includes("SUBMISSION_NOT_FOUND")) throw new Error("IDENTITY_SUBMISSION_NOT_FOUND");
+    if (error.message.includes("ADMIN_REQUIRED")) throw new Error("ADMIN_REQUIRED");
+    if (error.message.includes("INVALID_REVIEW_STATUS") || error.message.includes("REVIEWER_NOTE_TOO_LONG")) {
+      throw new Error("IDENTITY_REVIEW_REQUEST_INVALID");
+    }
+    throw new Error("IDENTITY_REVIEW_FAILED");
+  }
   return response(request, 200, { ok: true, submission_id: submissionId, status });
 }
 
