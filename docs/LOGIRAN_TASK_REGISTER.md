@@ -964,3 +964,14 @@
 - `shipment_write_path`، مقادیر `120s` و `15m` و Success Gateها صرفاً پیشنهادهای تأییدنشده/کالیبره‌نشده‌اند؛ DRI و جانشین تعیین نشده‌اند.
 - تصمیم‌های پل status، mapping idempotency، مسیر `public.create_offer`، feature flag، isolation و runbook نهایی باز مانده‌اند.
 - این ثبت فقط مستندسازی در شاخه `docs/concurrency-locking-cutover-drafts` است؛ هیچ تست، PR، Merge، Migration، deploy یا تغییر Supabase Production انجام یا مجاز نشده است.
+
+
+### ثبت شواهد اجرای محدود هم‌زمانی پیشنهاد و پذیرش — run 53167387186 — 2027-01-01
+
+- اجرای GitHub Actions run `53167387186` روی کد PR #283 با SHA آزموده‌شده `0032d7ffce2be6bf0860a995e5e51f1e1265ec9f` موفق بود؛ هر سه job (`postgres-migration-test`، `production-baseline-upgrade-test` و `edge-function-contract-tests`) موفق شدند.
+- دامنه شاهد محدود به PostgreSQL موقت GitHub Actions و `READ COMMITTED` است: دو اتصال مستقل، legacy `public.create_offer` در برابر `execute_cargo_operation(accept_offer)`، barrier کنترل‌شده، مشاهده blocker با `pg_blocking_pids()`؛ جلسه A پس از قفل‌های cargo/driver_profiles/vehicles متوقف شد و جلسه B روی vehicle منتظر ماند و RowShareLock روی offers/cargo داشت؛ پس از آزادشدن قفل هر دو RPC تکمیل شدند.
+- در این اجرای مشخص هیچ‌یک از SQLSTATEهای `40P01`، `55P03`، `57014` یا `40001` رخ نداد. این نتیجه اثبات نبود همه deadlockها، پوشش isolationهای دیگر یا تأیید Production نیست.
+- شکاف‌ها باز می‌مانند: L-01/L-02 برای membership و profile راننده طرف مقابل در `accept_offer`؛ LM-06 / CON-08 / SEC-02A برای قفل و ابطال مجوز ادمین در `review_vehicle`؛ CON-03A/CON-03B، `REPEATABLE READ`، `SERIALIZABLE` و شاخه‌های معکوس آزمون‌نشده؛ تصمیم single-writer و سازگاری Production تعیین تکلیف نشده‌اند.
+- در اسناد `01_GLOBAL_LOCK_MATRIX.md` و `02_MULTI_TRANSACTION_TEST_PLAN.md` شواهد و محدودیت‌ها ثبت شد؛ `03_PRODUCTION_COMPATIBILITY.md` بدون تغییر ماند. SHA کد آزموده‌شده از commitهای مستندات این شاخه جداست؛ commitهای مستنداتی فقط گزارش را ثبت می‌کنند و اجرای مجدد/تغییر کد محسوب نمی‌شوند.
+- فقط دو سند قفل‌گذاری و این دفتر در شاخه مستقل `docs/concurrency-locking-cutover-drafts` به‌روزرسانی شدند. هیچ Migration، RPC، Edge Function، تست اجرایی محصول، Workflow، `main`، PR #283، شاخه‌های #278/#279 یا Supabase Production تغییر نکرد؛ هیچ Merge یا deploy انجام نشد.
+- CI run: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/53167387186 · PR #283: https://github.com/behnamzarei20-arch/LOGIRAN/pull/283 · PR اسناد #282: https://github.com/behnamzarei20-arch/LOGIRAN/pull/282
