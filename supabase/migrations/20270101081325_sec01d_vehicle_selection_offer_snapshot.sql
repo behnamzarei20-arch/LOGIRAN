@@ -49,6 +49,8 @@ CREATE TABLE IF NOT EXISTS public.vehicle_verification_events (
   note text,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE public.vehicle_verification_events
+  ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now();
 ALTER TABLE public.vehicle_verification_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.vehicle_verification_events FORCE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.vehicle_verification_events FROM PUBLIC, anon, authenticated;
@@ -395,8 +397,8 @@ CREATE TRIGGER vehicle_verification_events_append_only
 DO $permission_owner_grant$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'logiran_owner') THEN
-    GRANT USAGE ON SCHEMA private TO logiran_owner;
-    GRANT EXECUTE ON FUNCTION private.has_admin_permission(text) TO logiran_owner;
+    EXECUTE 'GRANT USAGE ON SCHEMA private TO logiran_owner';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION private.has_admin_permission(text) TO logiran_owner';
   END IF;
 END;
 $permission_owner_grant$;
