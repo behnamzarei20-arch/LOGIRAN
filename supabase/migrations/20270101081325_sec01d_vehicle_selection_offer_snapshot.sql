@@ -567,6 +567,16 @@ BEGIN
     RAISE EXCEPTION 'ACTIVE_DRIVER_ROLE_REQUIRED' USING ERRCODE = '42501';
   END IF;
 
+  -- Global offer lock order: cargo, driver profile, then vehicle.
+  -- Keep this aligned with execute_cargo_operation(create_offer/accept_offer).
+  SELECT * INTO v_cargo
+  FROM public.cargo
+  WHERE id = p_cargo_id
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'CARGO_NOT_FOUND' USING ERRCODE = 'P0002';
+  END IF;
+
   PERFORM 1 FROM public.driver_profiles
   WHERE user_id = v_actor AND verification_status = 'verified'
   FOR UPDATE;
@@ -583,14 +593,6 @@ BEGIN
   FOR UPDATE;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'ACTIVE_VEHICLE_REQUIRED' USING ERRCODE = '42501';
-  END IF;
-
-  SELECT * INTO v_cargo
-  FROM public.cargo
-  WHERE id = p_cargo_id
-  FOR UPDATE;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'CARGO_NOT_FOUND' USING ERRCODE = 'P0002';
   END IF;
   IF v_cargo.status <> 'open' OR NOT v_cargo.accept_offers THEN
     RAISE EXCEPTION 'CARGO_NOT_ACCEPTING_OFFERS' USING ERRCODE = '42501';
