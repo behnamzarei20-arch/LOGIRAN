@@ -1163,3 +1163,13 @@
 - **مرز تکمیل SEC-01D:** صفحه `vehicle-dashboard` در Driver PWA اکنون به `DriverVehiclesPage` متصل است؛ فهرست فقط برای `session.user.id` خوانده می‌شود و انتخاب خودرو از RPC `set_active_vehicle` با idempotency انجام می‌شود. در Demo mode هیچ داده واقعی خوانده یا نوشته نمی‌شود و نشانگر منوی حساب دیگر از localStorage قدیمی وضعیت خودرو را حدس نمی‌زند. Typecheck و production build در CI موفق‌اند. آزمون UI در برابر Supabase زنده انجام نشده، چون Production deploy/cutover مجاز یا اجرا نشده است.
 - PR #281 mergeable است اما Draft و ادغام‌نشده باقی می‌ماند؛ به‌دلیل وابستگی به #280، به‌صورت مستقل روی main ادغام نشود.
 - هیچ Migration، SQL write، Edge deployment، تغییر Secret/تنظیمات، Storage mutation یا داده‌ای در Supabase Production انجام نشده است.
+
+
+### اصلاح محدود ترتیب قفل پیشنهاد — 2027-01-01
+
+- شاخه مستقل: `fix/sec01d-offer-lock-order`؛ مبنا: head بررسی‌شده PR #281 یعنی `84a882a8d444a576bcad83d16b2bf7ba0153c215`. PR #281 و شاخه پایه آن تغییر داده نشده‌اند.
+- در `public.create_offer` ترتیب قفل‌گذاری اصلاح شد تا ردیف cargo پیش از driver_profiles و vehicles قفل شود؛ ترتیب هدف `cargo → driver_profiles → vehicles` است و با مسیر server-side ساخت پیشنهاد هم‌راستا می‌شود. این تغییر همچنین از وارونگی مستقیم `vehicle → cargo` در برابر مسیر پذیرش پیشنهاد جلوگیری می‌کند.
+- تست SQL `supabase/tests/vehicle-selection-offer-snapshot.test.sql` یک guard مبتنی بر `pg_get_functiondef` دارد که ترتیب قفل‌گذاری در تابع `create_offer` را بررسی می‌کند.
+- دو commit ثبت‌شده: Migration `11f7463486a53951394671045c8e0bf3ec7af98a`؛ تست `5beffbb28b0558ab7f692c515beb20a7e6b8567e`.
+- **وضعیت اعتبارسنجی:** هنوز تست PostgreSQL اجرا نشده و رقابت واقعی دو session مستقل بازتولید/آزمون نشده است؛ guard فعلی ترتیب متنی قفل را بررسی می‌کند و به‌تنهایی اثبات نبود deadlock نیست. CI نیز هنوز برای این head بررسی نشده است.
+- **مرز ایمنی:** هیچ تغییر در `main`، PRهای موجود، Supabase Production، Migration اجراشده یا deploy انجام نشده است. گام بعدی محدود: اجرای تست‌های دیتابیس روی محیط disposable و افزودن/اجرای آزمون دو session مستقل پیش از ادعای رفع قطعی ریسک.
