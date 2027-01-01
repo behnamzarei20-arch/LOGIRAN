@@ -124,6 +124,13 @@ BEGIN
     RAISE EXCEPTION 'IDENTITY_REVIEW_AUDIT_EVENT_MISSING';
   END IF;
 
+  IF (
+    SELECT verification_note FROM public.driver_profiles
+    WHERE user_id = '10000000-0000-4000-8000-000000000301'
+  ) <> 'مدارک ارسالی نیازمند اصلاح هستند.' THEN
+    RAISE EXCEPTION 'INTERNAL_REVIEWER_NOTE_LEAKED_TO_PROFILE';
+  END IF;
+
   IF NOT EXISTS (
     SELECT 1 FROM public.identity_verification_events
     WHERE submission_id = v_submission_id
