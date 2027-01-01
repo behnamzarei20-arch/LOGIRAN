@@ -14,6 +14,7 @@ import { WindowPullToRefresh } from '@/components/WindowPullToRefresh';
 import { Button } from '@/components/ui/Button';
 import { RulesContent } from '@/components/RulesContent';
 import { Card, CardBody } from '@/components/ui/Card';
+import { LogiranLoader } from '@/components/ui/LogiranLoader';
 import { useAuth } from '@/contexts/AuthContext';
 import { iranLocations } from '@/data/iranLocations';
 import { iranDistanceLocations } from '@/data/iranDistanceLocations';
@@ -1284,6 +1285,11 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
   };
 
   const NearbyResultsPage = () => {
+    if (nearbyLocationStatus === 'locating') {
+      return <div className="flex min-h-[42vh] items-center justify-center">
+        <LogiranLoader size="md" text="در حال جستجوی بارهای اطراف شما..." />
+      </div>;
+    }
     const nearbyMatchingLoads = sortLoadsByNearbyDistance(loads.filter(l => {
       if (l.status === 'delivered') return false;
       const loadOriginPoint = getLoadOriginCoordinates(l);
