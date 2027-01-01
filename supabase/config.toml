@@ -8,3 +8,6 @@ verify_jwt = true
 
 [functions.admin-analytics]
 verify_jwt = true
+
+[functions.shipment-operations]
+verify_jwt = true

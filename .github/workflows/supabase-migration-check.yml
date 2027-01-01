@@ -4,6 +4,11 @@ on:
   pull_request:
     paths:
       - "supabase/**"
+      - "src/**"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig*.json"
+      - "vite.config.*"
       - "scripts/test-supabase-migrations.sh"
       - "scripts/generate-geo-catalogue.mjs"
       - "src/data/iranLocations.ts"
@@ -13,6 +18,11 @@ on:
     branches: [main]
     paths:
       - "supabase/**"
+      - "src/**"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig*.json"
+      - "vite.config.*"
       - "scripts/test-supabase-migrations.sh"
       - "scripts/generate-geo-catalogue.mjs"
       - "src/data/iranLocations.ts"
@@ -24,6 +34,25 @@ permissions:
   contents: read
 
 jobs:
+
+  app-quality-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: TypeScript typecheck
+        run: npm run typecheck
+      - name: Production build with demo disabled
+        run: npm run build
+        env:
+          VITE_ENABLE_ADMIN_DEMO_DATA: "false"
 
   edge-function-contract-tests:
     runs-on: ubuntu-latest
@@ -39,7 +68,8 @@ jobs:
         run: |
           deno check --config supabase/functions/deno.json \
             supabase/functions/event-ingest/index.ts \
-            supabase/functions/cargo-operations/index.ts
+            supabase/functions/cargo-operations/index.ts \
+            supabase/functions/shipment-operations/index.ts
       - name: Run Edge Function contract tests
         run: deno test --config supabase/functions/deno.json supabase/functions/tests
 
@@ -85,3 +115,36 @@ jobs:
         env:
           LOGIRAN_TEST_DISPOSABLE_DB: "1"
         run: bash scripts/test-production-legacy-admin-authorization.sh
+
+  production-baseline-upgrade-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: logiran
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d logiran"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: logiran
+      LOGIRAN_TEST_DISPOSABLE_DB: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Upgrade sanitized Production baseline through current migrations
+        run: bash scripts/test-production-shipment-upgrade.sh
