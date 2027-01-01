@@ -87,3 +87,18 @@
 3. راهکار مهار delete/re-insert و سطح ایزولیشن مناسب.
 4. بازتولید واقعی race/deadlock با اتصال‌های مستقل، شامل CON-03A و CON-03B.
 5. تکمیل inventory و تأیید هم‌خوانی با آخرین HEADها.
+
+
+### شواهد مرحله B — GitHub Actions run 53177387304 — 2027-01-01
+
+- **اتصال دقیق شواهد:** اجرای موفق run `53177387304` به کد آزموده‌شده با SHA `3c9f4006dea69c431aaaae59a20330b4bbf4a807` متصل است. این SHA کد آزموده‌شده است؛ HEAD فعلی PR #283 برابر `267939e0c82bea1a7f373372422038828f86a8af` است و commit آن فقط ثبت شواهد در دفتر وظایف بوده، نه تغییر کد آزموده‌شده.
+- هر سه job (`postgres-migration-test`، `production-baseline-upgrade-test` و `edge-function-contract-tests`) موفق شدند. اجرای concurrency در PostgreSQL موقت GitHub Actions و سطح ایزولیشن `READ COMMITTED` انجام شد.
+- **CON-04/CON-05:** دو نشست legacy `public.create_offer` و server-side `execute_cargo_operation(accept_offer)` هم‌پوشانی کنترل‌شده داشتند؛ `pg_blocking_pids()` blocker مورد انتظار را ثبت کرد (پذیرش PID `239` پشت ساخت پیشنهاد PID `231`). قفل‌های relation مورد انتظار مشاهده شدند و SQLSTATEهای `40P01`، `55P03`، `57014` و `40001` در این هم‌پوشانی رخ ندادند.
+- **L-01 revoke-first:** پذیرش PID `259` پشت revoke PID `257` منتظر ماند و پس از commit با `P0001 / DRIVER_ACCOUNT_INACTIVE` رد شد؛ offer/cargo در وضعیت pending/open باقی ماندند و shipment ساخته نشد.
+- **L-01 accept-first:** revoke PID `267` پشت accept PID `264` منتظر ماند؛ پذیرش یک shipment ساخت و revoke بعداً commit شد. وضعیت نهایی: `accepted / assigned / 1 shipment / suspended membership` با SQLSTATE `00000`.
+- **L-02 تغییر راننده:** تغییر `driver_id` پس از snapshot اولیه با `40001 / OFFER_DRIVER_CHANGED_RETRY` رد شد و shipment ساخته نشد.
+- **Idempotency replay:** replay با `duplicate=true` و SQLSTATE `00000` موفق شد؛ وضعیت نهایی `accepted / assigned / 1 shipment` باقی ماند.
+- دو اجرای اولیه صرفاً نقص harness داشتند (نام متغیر تکراری SQL و expansion متغیر Bash در dollar-quoted tag)؛ هر دو اصلاح شدند. فقط اجرای نهایی فوق مبنای نتیجه است.
+- **محدودیت:** این‌ها interleavingهای قطعی و محدود در `READ COMMITTED` هستند؛ نبود تمام deadlockها، تمام ترتیب‌های رقابت، صحت `REPEATABLE READ`/`SERIALIZABLE` یا سازگاری Production را اثبات نمی‌کنند.
+- **موارد باز:** `SEC-02A` همچنان **مسدود / اثبات‌نشده** و `review_vehicle` بدون تغییر است؛ `CON-03A` و `CON-03B`، سایر سطوح ایزولیشن، شاخه‌های معکوس، `PROD-01`، `PROD-02` و تصمیم idempotency mapping باز هستند. این اجرا تصمیم single-writer یا cutover را نیز نهایی نمی‌کند.
+- CI موفق، مجوز Merge، cutover یا تغییر Supabase Production نیست.
