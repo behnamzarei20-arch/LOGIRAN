@@ -12,10 +12,13 @@
 |---|---|---|---:|---|---|
 | #280 | `dfa9d391c2125049e4efaa059125f2aeb4b4b403` | Validate Supabase migration chain؛ Admin preview quality checks | 2 | ثبت نشده؛ نیازمند refresh | موفق روی SHA ثبت‌شده؛ باز / اثبات‌نشده برای HEAD فعلی و آمادگی انتشار |
 | #281 | `84a882a8d444a576bcad83d16b2bf7ba0153c215` | Validate Supabase migration chain | 1 | ثبت نشده؛ نیازمند refresh | موفق روی SHA ثبت‌شده؛ باز / اثبات‌نشده برای HEAD فعلی و آمادگی انتشار |
+| #283 | `0032d7ffce2be6bf0860a995e5e51f1e1265ec9f` | `postgres-migration-test`؛ `production-baseline-upgrade-test`؛ `edge-function-contract-tests` | 3 | run `53167387186`؛ timestamp دقیق در این ثبت موجود نیست | موفق در probe محدود دو نشست `CON-04/CON-05` با `READ COMMITTED`؛ سایر سناریوها، همه isolation levelها و آمادگی Production اثبات نشده‌اند |
 | #278 | `51b0abc389b7a97c1facd6545d6064866408befb` | Admin preview quality checks؛ Validate Supabase migration chain؛ Driver PWA build check؛ Validate isolated admin preview source | 4 | ثبت نشده؛ نیازمند refresh | موفق روی SHA ثبت‌شده؛ باز / اثبات‌نشده برای HEAD فعلی و آمادگی انتشار |
 | #279 | `a05198dc96b9f30f8da7eb80f8087e640ba39a25` | Validate isolated admin preview source؛ Validate Supabase migration chain | 2 | ثبت نشده؛ نیازمند refresh | موفق روی SHA ثبت‌شده؛ باز / اثبات‌نشده برای HEAD فعلی و آمادگی انتشار |
 
 این جدول فقط موفقیت گزارش‌شده روی SHAهای مشخص را ثبت می‌کند. HEAD فعلی و زمان اجرای تازه تأیید نشده‌اند. برای تکمیل، GitHub Actions هر SHA/HEAD باید دوباره خوانده و timestamp واقعی ثبت شود. CI concurrency، صحت قفل، سازگاری Production یا آمادگی انتشار را اثبات نمی‌کند.
+
+**یادداشت محدود PR #283:** run `53167387186` فقط روی کد آزموده‌شده با SHA `0032d7ffce2be6bf0860a995e5e51f1e1265ec9f` و در سطح `READ COMMITTED` یک هم‌پوشانی کنترل‌شده را ثبت کرده است. این شاهد، اجرای کامل CON-04/CON-05، نبود همه deadlockها، `REPEATABLE READ`/`SERIALIZABLE`، موارد باز L-01/L-02 و SEC-02A یا سازگاری Production را اثبات نمی‌کند؛ commitهای مستنداتی بعدی نیز اجرای مجدد آن SHA نیستند.
 
 ## 2) وضعیت/موانع گزارش‌شده قبلی
 موارد زیر از snapshot و بررسی قبلی‌اند و پیش از تصمیم انتشار باید با inventory تازه و مجاز تطبیق داده شوند:
