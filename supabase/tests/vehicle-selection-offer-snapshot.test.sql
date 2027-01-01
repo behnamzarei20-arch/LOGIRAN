@@ -22,9 +22,12 @@ INSERT INTO public.user_role_memberships (user_id, role, status)
 VALUES
   ('10000000-0000-4000-8000-000000000001','driver','active'),
   ('10000000-0000-4000-8000-000000000002','driver','active'),
-  ('10000000-0000-4000-8000-000000000003','shipper','active'),
-  ('10000000-0000-4000-8000-000000000004','admin','active')
+  ('10000000-0000-4000-8000-000000000003','shipper','active')
 ON CONFLICT (user_id, role) DO UPDATE SET status = 'active';
+
+INSERT INTO private.admin_memberships (user_id, staff_role, is_active)
+VALUES ('10000000-0000-4000-8000-000000000004','operations',true)
+ON CONFLICT (user_id) DO UPDATE SET staff_role = 'operations', is_active = true;
 
 INSERT INTO public.driver_profiles (user_id, verification_status)
 VALUES
