@@ -16,9 +16,17 @@ CREATE TABLE IF NOT EXISTS public.idempotency_records (
   UNIQUE (actor_id, operation_name, idempotency_key)
 );
 
-ALTER TABLE public.idempotency_records ENABLE ROW LEVEL SECURITY;
+-- The table has no client grants. Preserve access for the existing SECURITY DEFINER
+-- owner in Production (logiran_owner) and for trusted service-role operations.
 REVOKE ALL ON TABLE public.idempotency_records FROM PUBLIC, anon, authenticated;
 GRANT ALL ON TABLE public.idempotency_records TO service_role;
+DO $idempotency_owner_grant$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'logiran_owner') THEN
+    EXECUTE 'GRANT ALL ON TABLE public.idempotency_records TO logiran_owner';
+  END IF;
+END;
+$idempotency_owner_grant$;
 
 -- Additive and backward-compatible. This migration is source-controlled only; do not
 -- apply it to Supabase Production without separate explicit deployment approval.
