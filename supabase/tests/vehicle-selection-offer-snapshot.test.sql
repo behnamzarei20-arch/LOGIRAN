@@ -402,15 +402,23 @@ DECLARE
   v_driver_lock integer;
   v_vehicle_lock integer;
 BEGIN
-  v_cargo_lock := strpos(v_definition, 'FROM public.cargo');
-  v_cargo_lock := strpos(substring(v_definition FROM v_cargo_lock), 'FOR UPDATE')
-    + v_cargo_lock - 1;
-  v_driver_lock := strpos(v_definition, 'FROM public.driver_profiles');
-  v_driver_lock := strpos(substring(v_definition FROM v_driver_lock), 'FOR UPDATE')
-    + v_driver_lock - 1;
-  v_vehicle_lock := strpos(v_definition, 'FROM public.vehicles');
-  v_vehicle_lock := strpos(substring(v_definition FROM v_vehicle_lock), 'FOR UPDATE')
-    + v_vehicle_lock - 1;
+  v_cargo_lock := strpos(
+    v_definition,
+    'FROM public.cargo' || chr(10) || '  WHERE id = p_cargo_id' || chr(10) || '  FOR UPDATE'
+  );
+  v_driver_lock := strpos(
+    v_definition,
+    'FROM public.driver_profiles' || chr(10)
+      || '  WHERE user_id = v_actor AND verification_status = ''verified''' || chr(10)
+      || '  FOR UPDATE'
+  );
+  v_vehicle_lock := strpos(
+    v_definition,
+    'FROM public.vehicles' || chr(10)
+      || '  WHERE driver_id = v_actor' || chr(10)
+      || '    AND status = ''active''' || chr(10)
+      || '    AND is_active = true'
+  );
 
   IF v_cargo_lock <= 0 OR v_driver_lock <= 0 OR v_vehicle_lock <= 0
     OR NOT (v_cargo_lock < v_driver_lock AND v_driver_lock < v_vehicle_lock) THEN
