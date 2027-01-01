@@ -4,6 +4,11 @@ on:
   pull_request:
     paths:
       - "supabase/**"
+      - "src/**"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig*.json"
+      - "vite.config.*"
       - "scripts/test-supabase-migrations.sh"
       - "scripts/generate-geo-catalogue.mjs"
       - "src/data/iranLocations.ts"
@@ -13,6 +18,11 @@ on:
     branches: [main]
     paths:
       - "supabase/**"
+      - "src/**"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig*.json"
+      - "vite.config.*"
       - "scripts/test-supabase-migrations.sh"
       - "scripts/generate-geo-catalogue.mjs"
       - "src/data/iranLocations.ts"
