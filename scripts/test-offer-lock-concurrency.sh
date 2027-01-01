@@ -162,7 +162,7 @@ assert_relation_lock() {
 
 run_create_offer_case() {
   local holder_pid worker_pid
-  holder_pid="$(start_vehicle_holder con05-create)"
+  start_vehicle_holder con05-create\n  holder_pid="$holder_db_pid"
   PGAPPNAME="con05-create-worker" psql -X -v ON_ERROR_STOP=1 -v VERBOSITY=verbose -qAt -c "
     SET lock_timeout='7s';
     SET statement_timeout='10s';
@@ -173,7 +173,7 @@ run_create_offer_case() {
     );
   " >"$tmp_dir/create-worker.log" 2>&1 &
   worker_shell_pid=$!
-  worker_pid="$(wait_for_blocker con05-create-worker "$holder_pid" "CON-05 create_offer")"
+  wait_for_blocker con05-create-worker "$holder_pid" "CON-05 create_offer"\n  worker_pid="$worker_db_pid"
   assert_relation_lock "$worker_pid" cargo "CON-05 create_offer"
   wait "$holder_shell_pid"
   holder_shell_pid=""
@@ -188,7 +188,7 @@ run_create_offer_case() {
 
 run_accept_offer_case() {
   local holder_pid worker_pid
-  holder_pid="$(start_vehicle_holder con04-accept)"
+  start_vehicle_holder con04-accept\n  holder_pid="$holder_db_pid"
   PGAPPNAME="con04-accept-worker" psql -X -v ON_ERROR_STOP=1 -v VERBOSITY=verbose -qAt -c "
     SET lock_timeout='7s';
     SET statement_timeout='10s';
@@ -198,7 +198,7 @@ run_accept_offer_case() {
     );
   " >"$tmp_dir/accept-worker.log" 2>&1 &
   worker_shell_pid=$!
-  worker_pid="$(wait_for_blocker con04-accept-worker "$holder_pid" "CON-04 accept_offer")"
+  wait_for_blocker con04-accept-worker "$holder_pid" "CON-04 accept_offer"\n  worker_pid="$worker_db_pid"
   assert_relation_lock "$worker_pid" offers "CON-04 accept_offer"
   assert_relation_lock "$worker_pid" cargo "CON-04 accept_offer"
   wait "$holder_shell_pid"
