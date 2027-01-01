@@ -147,6 +147,28 @@ BEGIN
   -- switched active selection: the offer remains bound to its original,
   -- still-approved vehicle, not the driver's current selection.
   PERFORM set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
+
+  UPDATE public.user_role_memberships
+  SET status = 'suspended'
+  WHERE user_id = '10000000-0000-4000-8000-000000000001'
+    AND role = 'driver';
+  BEGIN
+    PERFORM public.execute_cargo_operation(
+      '10000000-0000-4000-8000-000000000003',
+      'accept_offer',
+      'sec01d-accept-suspended-driver',
+      repeat('f',64),
+      jsonb_build_object('offer_id',v_offer)
+    );
+    RAISE EXCEPTION 'TEST_EXPECTED_DRIVER_MEMBERSHIP_REQUIRED';
+  EXCEPTION WHEN SQLSTATE 'P0001' THEN
+    IF SQLERRM <> 'DRIVER_ACCOUNT_INACTIVE' THEN RAISE; END IF;
+  END;
+  UPDATE public.user_role_memberships
+  SET status = 'active'
+  WHERE user_id = '10000000-0000-4000-8000-000000000001'
+    AND role = 'driver';
+
   v_accept := public.execute_cargo_operation(
     '10000000-0000-4000-8000-000000000003',
     'accept_offer',
