@@ -26,9 +26,15 @@ CREATE TABLE auth.users (
 );
 CREATE OR REPLACE FUNCTION auth.uid()
 RETURNS uuid LANGUAGE sql STABLE
-AS $$
+AS $
   SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
-$$;
+$;
+
+CREATE OR REPLACE FUNCTION auth.jwt()
+RETURNS jsonb LANGUAGE sql STABLE
+AS $
+  SELECT COALESCE(NULLIF(current_setting('request.jwt.claims', true), ''), '{}')::jsonb
+$;
 
 CREATE SCHEMA storage;
 CREATE TABLE storage.buckets (
