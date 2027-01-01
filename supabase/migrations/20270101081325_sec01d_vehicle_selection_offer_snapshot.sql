@@ -242,7 +242,7 @@ CREATE OR REPLACE FUNCTION private.has_admin_permission(p_permission text)
 RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $permission$
   SELECT auth.uid() IS NOT NULL
     AND (
       EXISTS (
@@ -271,7 +271,7 @@ AS $
           END
       )
     );
-$;
+$permission$;
 GRANT EXECUTE ON FUNCTION private.has_admin_permission(text) TO authenticated, service_role;
 
 CREATE OR REPLACE FUNCTION public.review_vehicle(
