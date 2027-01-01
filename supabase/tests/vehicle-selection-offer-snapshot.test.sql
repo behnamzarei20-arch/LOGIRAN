@@ -288,10 +288,10 @@ BEGIN
     IF SQLERRM <> 'ACTIVE_VEHICLE_REQUIRED' THEN RAISE; END IF;
   END;
 END;
-$;
+$$;
 
 -- Vehicle review audit events are append-only.
-DO $
+DO $$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM public.vehicle_verification_events
@@ -311,7 +311,7 @@ BEGIN
     IF SQLERRM <> 'VEHICLE_VERIFICATION_EVENT_IMMUTABLE' THEN RAISE; END IF;
   END;
 END;
-$;
+$$;
 
 -- The snapshot cannot be changed, even by a privileged direct UPDATE.
 DO $$
