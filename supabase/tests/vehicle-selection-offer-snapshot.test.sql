@@ -142,9 +142,13 @@ BEGIN
     jsonb_build_object('offer_id',v_offer)
   );
   IF NOT EXISTS (
-    SELECT 1 FROM public.shipments
-    WHERE offer_id = v_offer
-      AND vehicle_id = '10000000-0000-4000-8000-000000000012'
+    SELECT 1
+    FROM public.shipments AS shipment
+    JOIN public.offers AS offer ON offer.id = shipment.offer_id
+    WHERE shipment.offer_id = v_offer
+      AND shipment.vehicle_id = '10000000-0000-4000-8000-000000000012'
+      AND shipment.commission_rate IS NOT DISTINCT FROM offer.commission_rate
+      AND shipment.commission_amount IS NOT DISTINCT FROM offer.commission_amount
   ) OR NOT EXISTS (
     SELECT 1 FROM public.offers
     WHERE id = v_offer
