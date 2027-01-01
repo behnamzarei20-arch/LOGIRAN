@@ -122,6 +122,7 @@ async function verifyPrivateBucket() {
   const allowedTypes = Array.isArray(bucket.allowed_mime_types) ? bucket.allowed_mime_types : [];
   const configuredTypes = [...ALLOWED_DOCUMENT_TYPES];
   if (bucket.public || Number(bucket.file_size_limit) !== MAX_FILE_BYTES ||
+      allowedTypes.length !== configuredTypes.length ||
       configuredTypes.some((mime) => !allowedTypes.includes(mime))) {
     throw new Error("STORAGE_BUCKET_MISCONFIGURED");
   }
