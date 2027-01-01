@@ -895,3 +895,41 @@
 - **تفکیک محیط‌ها:** آزمون در sandbox یا محیط غیر Production انجام شود. هیچ Migration، تغییر Secret، تنظیم، تراکنش یا داده‌ای در Supabase Production بدون درخواست صریح کاربر انجام نشود.
 - **معیار بستن هر مورد:** مستندات API و قرارداد، هزینه و مجوز، طرح امنیت و حریم خصوصی، آزمون‌های موفق/ناموفق و بازیابی، پایش، روش پشتیبان/تعویض و تأیید مستقل آماده باشد؛ صرف برقراری یک درخواست موفق کافی نیست.
 
+
+
+---
+
+## ثبت بسته مرجع قفل‌ها، هم‌زمانی و سازگاری Production — 2027-01-01
+
+**شناسه بسته: CONCURRENCY-DESIGN-01**  
+**وضعیت کلی: پیش‌نویس طراحی ثبت‌شده در شاخه مستقل؛ بازبینی مستقل و تطبیق با HEAD زنده لازم؛ هیچ تست چندتراکنشی یا Production cutover با این ثبت ادعا نمی‌شود.**
+
+سه سند مرجع در `docs/locking/` اضافه شده‌اند:
+
+1. `01_GLOBAL_LOCK_MATRIX.md` — قوانین پیشنهادی دو فاز قفل مجوز (membership سپس profiles)، Fail-Closed، ماتریس مسیرها LM-01 تا LM-08، ترتیب منابع دامنه‌ایِ هنوز تصویب‌نشده و ریسک delete/re-insert.
+2. `02_MULTI_TRANSACTION_TEST_PLAN.md` — طرح harness چند connection مستقل PostgreSQL، CON-01 تا CON-09، IDEM-01 تا IDEM-04، ISO-01 تا ISO-03 و مشخصات اجرایی پیشنهادی CON-03 برای READ COMMITTED، REPEATABLE READ و SERIALIZABLE.
+3. `03_PRODUCTION_COMPATIBILITY.md` — inventory قبلیِ نیازمند refresh، گزینه‌های پل status legacy، single-writer/cutover، mapping idempotency، دروازه‌های انتشار و rollback.
+
+### کارهای پیگیری و معیار پذیرش
+
+| شناسه | وظیفه | وضعیت | اولویت | معیار بستن |
+|---|---|---|---|---|
+| CONC-01 | تطبیق تمام ارجاعات LM-01 تا LM-08 و RPC/helper/trigger/FKها با HEADهای زنده | بررسی‌نشده | P0 | inventory کد و call-site کامل، ترتیب قفل واقعی مستند، موارد نامعلوم صریحاً باز |
+| CONC-02 | پیاده‌سازی و اجرای harness چندتراکنشی CON-01 تا CON-09 در PostgreSQL موقت | بررسی‌نشده | P0 | اتصال‌های مستقل و barrier واقعی؛ SQLSTATE و blocking graph؛ نتایج تکرارپذیر؛ هیچ اتصال Production |
+| CONC-03 | اجرای IDEM-01 تا IDEM-04 و ISO-01 تا ISO-03 | بررسی‌نشده | P0 | اثبات replay/conflict/rollback/recovery و نبود اثر نیمه‌کاره یا duplicate |
+| CONC-04 | تعیین سازوکار امن delete/re-insert و شاخه کلید غایب در CON-03 | بررسی‌نشده | P0 | تست واقعی سه isolation level و retry؛ عدم مجوزدهی به ردیف غایب/revoked |
+| CONC-05 | بررسی رقابت writerها و تعیین مسیر واحد برای `public.create_offer` و `accept_offer` | بررسی‌نشده | P0 | تصمیم مستند single-writer یا اثبات ترتیب قفل واحد با تست چندتراکنشی |
+| CONC-06 | refresh خواندنی Production compatibility و تطبیق lineage/schema/RPC/grants/Edge/client | بررسی‌نشده | P0 | inventory تاریخ‌دار و مقایسه با baseline دقیق؛ بدون هیچ mutation |
+| CONC-07 | ارزیابی PROD-01: پل status legacy و mapping idempotency | بررسی‌نشده | P0 | مقایسه گزینه‌ها با snapshot sanitized و آزمون upgrade/rollback در PostgreSQL موقت |
+| CONC-08 | طراحی و اثبات runbook single-writer/cutover/rollback و telemetry | بررسی‌نشده | P0 | writer واحد، drain قابل‌اندازه‌گیری، SLO و success/stop gate مصوب؛ owner/جانشین تعیین‌شده |
+| CONC-09 | پیگیری مستقل قفل/ابطال مجوز ادمین `review_vehicle` با SEC-02A | بررسی‌نشده | P0 | آزمون revoke هم‌زمان و اثبات عدم مجازشدن review پس از ابطال |
+
+### قیود ثبت‌شده
+
+- این سه سند پیش‌نویس طراحی‌اند؛ ارجاعات کد در آن‌ها بازسازی‌شده و نیازمند تطبیق با diff زنده‌اند.
+- همه سناریوهای چندتراکنشی تا اجرای واقعی با اتصال‌های مستقل **باز / اثبات‌نشده** هستند؛ CI سبز جایگزین این شواهد نیست.
+- `120s`، `15m`، `shipment_write_path` و timeoutهای harness مقادیر/نام‌های پیشنهادی و تأییدنشده‌اند.
+- هیچ ترتیب نهایی منابع کسب‌وکار، راهکار isolation، پل status، mapping idempotency یا feature flag تصویب نشده است.
+- هیچ PR، Merge، Migration، deploy، تغییر داده، secret، config یا اقدام دیگری در Supabase Production با این ثبت مجاز یا انجام نشده است.
+- تغییرات این بسته فقط در شاخه `docs/concurrency-locking-cutover-drafts` قرار می‌گیرند تا بازبینی شوند؛ ادغام در `main` مرحله‌ای جداگانه و نیازمند تأیید صریح است.
+
