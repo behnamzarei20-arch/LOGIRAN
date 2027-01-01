@@ -288,7 +288,30 @@ BEGIN
     IF SQLERRM <> 'ACTIVE_VEHICLE_REQUIRED' THEN RAISE; END IF;
   END;
 END;
-$$;
+$;
+
+-- Vehicle review audit events are append-only.
+DO $
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.vehicle_verification_events
+    WHERE vehicle_id = '10000000-0000-4000-8000-000000000012'
+      AND actor_id = '10000000-0000-4000-8000-000000000004'
+  ) THEN
+    RAISE EXCEPTION 'VEHICLE_REVIEW_AUDIT_EVENT_MISSING';
+  END IF;
+
+  BEGIN
+    UPDATE public.vehicle_verification_events
+    SET note = 'tampered'
+    WHERE vehicle_id = '10000000-0000-4000-8000-000000000012'
+      AND actor_id = '10000000-0000-4000-8000-000000000004';
+    RAISE EXCEPTION 'TEST_EXPECTED_VEHICLE_EVENT_IMMUTABLE';
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    IF SQLERRM <> 'VEHICLE_VERIFICATION_EVENT_IMMUTABLE' THEN RAISE; END IF;
+  END;
+END;
+$;
 
 -- The snapshot cannot be changed, even by a privileged direct UPDATE.
 DO $$
