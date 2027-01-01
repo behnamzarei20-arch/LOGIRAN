@@ -41,6 +41,7 @@ jobs:
             supabase/functions/event-ingest/index.ts \
             supabase/functions/cargo-operations/index.ts \
             supabase/functions/shipment-operations/index.ts
+            supabase/functions/identity-verification/index.ts
       - name: Run Edge Function contract tests
         run: deno test --config supabase/functions/deno.json supabase/functions/tests
 
