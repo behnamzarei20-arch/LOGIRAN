@@ -12,13 +12,13 @@
 |---|---|---|---:|---|---|
 | #280 | `dfa9d391c2125049e4efaa059125f2aeb4b4b403` | Validate Supabase migration chain؛ Admin preview quality checks | 2 | ثبت نشده؛ نیازمند refresh | موفق روی SHA ثبت‌شده؛ باز / اثبات‌نشده برای HEAD فعلی و آمادگی انتشار |
 | #281 | `84a882a8d444a576bcad83d16b2bf7ba0153c215` | Validate Supabase migration chain | 1 | ثبت نشده؛ نیازمند refresh | موفق روی SHA ثبت‌شده؛ باز / اثبات‌نشده برای HEAD فعلی و آمادگی انتشار |
-| #283 | `0032d7ffce2be6bf0860a995e5e51f1e1265ec9f` | `postgres-migration-test`؛ `production-baseline-upgrade-test`؛ `edge-function-contract-tests` | 3 | run `53167387186`؛ timestamp دقیق در این ثبت موجود نیست | موفق در probe محدود دو نشست `CON-04/CON-05` با `READ COMMITTED`؛ سایر سناریوها، همه isolation levelها و آمادگی Production اثبات نشده‌اند |
+| #283 | `3c9f4006dea69c431aaaae59a20330b4bbf4a807` (کد آزموده‌شده؛ نه HEAD مستنداتی) | `postgres-migration-test`؛ `production-baseline-upgrade-test`؛ `edge-function-contract-tests` | 3 | run `53177387304`؛ HEAD فعلی PR: `267939e0c82bea1a7f373372422038828f86a8af` | موفق؛ interleavingهای محدود CON-04/CON-05 و L-01/L-02 و replay در `READ COMMITTED`؛ سایر سناریوها، isolationها و آمادگی Production اثبات نشده‌اند |
 | #278 | `51b0abc389b7a97c1facd6545d6064866408befb` | Admin preview quality checks؛ Validate Supabase migration chain؛ Driver PWA build check؛ Validate isolated admin preview source | 4 | ثبت نشده؛ نیازمند refresh | موفق روی SHA ثبت‌شده؛ باز / اثبات‌نشده برای HEAD فعلی و آمادگی انتشار |
 | #279 | `a05198dc96b9f30f8da7eb80f8087e640ba39a25` | Validate isolated admin preview source؛ Validate Supabase migration chain | 2 | ثبت نشده؛ نیازمند refresh | موفق روی SHA ثبت‌شده؛ باز / اثبات‌نشده برای HEAD فعلی و آمادگی انتشار |
 
 این جدول فقط موفقیت گزارش‌شده روی SHAهای مشخص را ثبت می‌کند. HEAD فعلی و زمان اجرای تازه تأیید نشده‌اند. برای تکمیل، GitHub Actions هر SHA/HEAD باید دوباره خوانده و timestamp واقعی ثبت شود. CI concurrency، صحت قفل، سازگاری Production یا آمادگی انتشار را اثبات نمی‌کند.
 
-**یادداشت محدود PR #283:** run `53167387186` فقط روی کد آزموده‌شده با SHA `0032d7ffce2be6bf0860a995e5e51f1e1265ec9f` و در سطح `READ COMMITTED` یک هم‌پوشانی کنترل‌شده را ثبت کرده است. این شاهد، اجرای کامل CON-04/CON-05، نبود همه deadlockها، `REPEATABLE READ`/`SERIALIZABLE`، موارد باز L-01/L-02 و SEC-02A یا سازگاری Production را اثبات نمی‌کند؛ commitهای مستنداتی بعدی نیز اجرای مجدد آن SHA نیستند.
+**تفکیک شواهد PR #283:** run قدیمی `53167387186` به SHA کد `0032d7ffce2be6bf0860a995e5e51f1e1265ec9f` و probe محدود اولیه در `READ COMMITTED` مربوط است. اجرای نهایی مرحله B، run `53177387304`، به SHA کد آزموده‌شده `3c9f4006dea69c431aaaae59a20330b4bbf4a807` متصل است؛ HEAD فعلی PR #283 یعنی `267939e0c82bea1a7f373372422038828f86a8af` فقط ثبت مستنداتی دفتر وظایف است و SHA کد آزموده‌شده نیست. جزئیات و محدودیت‌های اجرای نهایی در بخش شواهد مرحله B آمده است.
 
 ## 2) وضعیت/موانع گزارش‌شده قبلی
 موارد زیر از snapshot و بررسی قبلی‌اند و پیش از تصمیم انتشار باید با inventory تازه و مجاز تطبیق داده شوند:
@@ -124,3 +124,18 @@ CI سبز به‌تنهایی هیچ دروازه سازگاری Production را
 6. runbook نهایی با زمان‌بندی، DRI، جانشین، success gate و rollback قابل اجرا. DRI و جانشین تا تصمیم رسمی خالی می‌مانند.
 
 این نسخه اخرین فایلی بود که فرستاده بودی در صورت لزوم بروز رسانی و در گیت ثبت کن
+
+
+### شواهد مرحله B — GitHub Actions run 53177387304 — 2027-01-01
+
+- **اتصال دقیق شواهد:** اجرای موفق run `53177387304` به کد آزموده‌شده با SHA `3c9f4006dea69c431aaaae59a20330b4bbf4a807` متصل است. این SHA کد آزموده‌شده است؛ HEAD فعلی PR #283 برابر `267939e0c82bea1a7f373372422038828f86a8af` است و commit آن فقط ثبت شواهد در دفتر وظایف بوده، نه تغییر کد آزموده‌شده.
+- هر سه job (`postgres-migration-test`، `production-baseline-upgrade-test` و `edge-function-contract-tests`) موفق شدند. اجرای concurrency در PostgreSQL موقت GitHub Actions و سطح ایزولیشن `READ COMMITTED` انجام شد.
+- **CON-04/CON-05:** دو نشست legacy `public.create_offer` و server-side `execute_cargo_operation(accept_offer)` هم‌پوشانی کنترل‌شده داشتند؛ `pg_blocking_pids()` blocker مورد انتظار را ثبت کرد (پذیرش PID `239` پشت ساخت پیشنهاد PID `231`). قفل‌های relation مورد انتظار مشاهده شدند و SQLSTATEهای `40P01`، `55P03`، `57014` و `40001` در این هم‌پوشانی رخ ندادند.
+- **L-01 revoke-first:** پذیرش PID `259` پشت revoke PID `257` منتظر ماند و پس از commit با `P0001 / DRIVER_ACCOUNT_INACTIVE` رد شد؛ offer/cargo در وضعیت pending/open باقی ماندند و shipment ساخته نشد.
+- **L-01 accept-first:** revoke PID `267` پشت accept PID `264` منتظر ماند؛ پذیرش یک shipment ساخت و revoke بعداً commit شد. وضعیت نهایی: `accepted / assigned / 1 shipment / suspended membership` با SQLSTATE `00000`.
+- **L-02 تغییر راننده:** تغییر `driver_id` پس از snapshot اولیه با `40001 / OFFER_DRIVER_CHANGED_RETRY` رد شد و shipment ساخته نشد.
+- **Idempotency replay:** replay با `duplicate=true` و SQLSTATE `00000` موفق شد؛ وضعیت نهایی `accepted / assigned / 1 shipment` باقی ماند.
+- دو اجرای اولیه صرفاً نقص harness داشتند (نام متغیر تکراری SQL و expansion متغیر Bash در dollar-quoted tag)؛ هر دو اصلاح شدند. فقط اجرای نهایی فوق مبنای نتیجه است.
+- **محدودیت:** این‌ها interleavingهای قطعی و محدود در `READ COMMITTED` هستند؛ نبود تمام deadlockها، تمام ترتیب‌های رقابت، صحت `REPEATABLE READ`/`SERIALIZABLE` یا سازگاری Production را اثبات نمی‌کنند.
+- **موارد باز:** `SEC-02A` همچنان **مسدود / اثبات‌نشده** و `review_vehicle` بدون تغییر است؛ `CON-03A` و `CON-03B`، سایر سطوح ایزولیشن، شاخه‌های معکوس، `PROD-01`، `PROD-02` و تصمیم idempotency mapping باز هستند. این اجرا تصمیم single-writer یا cutover را نیز نهایی نمی‌کند.
+- CI موفق، مجوز Merge، cutover یا تغییر Supabase Production نیست.
