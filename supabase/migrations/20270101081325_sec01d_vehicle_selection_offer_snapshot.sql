@@ -238,6 +238,42 @@ $$;
 REVOKE ALL ON FUNCTION public.set_active_vehicle(uuid, uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.set_active_vehicle(uuid, uuid) TO authenticated, service_role;
 
+CREATE OR REPLACE FUNCTION private.has_admin_permission(p_permission text)
+RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = ''
+AS $
+  SELECT auth.uid() IS NOT NULL
+    AND (
+      EXISTS (
+        SELECT 1 FROM private.root_authorities AS root
+        WHERE root.user_id = auth.uid() AND root.is_active = true
+      )
+      OR EXISTS (
+        SELECT 1 FROM private.admin_memberships AS membership
+        WHERE membership.user_id = auth.uid()
+          AND membership.is_active = true
+          AND CASE p_permission
+            WHEN 'identity.read' THEN membership.staff_role = 'identity'
+            WHEN 'identity.review' THEN membership.staff_role = 'identity'
+            WHEN 'vehicle.review' THEN membership.staff_role = 'operations'
+            WHEN 'support.read' THEN membership.staff_role = 'support'
+            WHEN 'support.manage' THEN membership.staff_role = 'support'
+            WHEN 'finance.read' THEN membership.staff_role = 'finance'
+            WHEN 'operations.read' THEN membership.staff_role = 'operations'
+            WHEN 'technical.read' THEN membership.staff_role = 'technical'
+            WHEN 'analytics.identity.read' THEN membership.staff_role = 'identity'
+            WHEN 'analytics.support.read' THEN membership.staff_role = 'support'
+            WHEN 'analytics.finance.read' THEN membership.staff_role = 'finance'
+            WHEN 'analytics.operations.read' THEN membership.staff_role = 'operations'
+            WHEN 'analytics.technical.read' THEN membership.staff_role = 'technical'
+            ELSE false
+          END
+      )
+    );
+$;
+GRANT EXECUTE ON FUNCTION private.has_admin_permission(text) TO authenticated, service_role;
+
 CREATE OR REPLACE FUNCTION public.review_vehicle(
   p_vehicle_id uuid,
   p_status text,
