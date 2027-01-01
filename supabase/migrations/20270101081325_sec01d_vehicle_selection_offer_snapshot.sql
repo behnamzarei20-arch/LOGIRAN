@@ -27,6 +27,16 @@ BEGIN
   END IF;
 END;
 $idempotency_owner_grant$;
+ALTER TABLE public.idempotency_records ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.idempotency_records FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS logiran_owner_access ON public.idempotency_records;
+DO $idempotency_owner_policy$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'logiran_owner') THEN
+    EXECUTE 'CREATE POLICY logiran_owner_access ON public.idempotency_records FOR ALL TO logiran_owner USING (true) WITH CHECK (true)';
+  END IF;
+END;
+$idempotency_owner_policy$;
 
 -- Preserve the Production vehicle-review audit trail on fresh installs too.
 CREATE TABLE IF NOT EXISTS public.vehicle_verification_events (
