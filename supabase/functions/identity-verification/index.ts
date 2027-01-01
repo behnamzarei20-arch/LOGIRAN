@@ -1,47 +1,26 @@
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.116.0";
+import {
+  corsHeadersFor,
+  detectMime,
+  isAllowedOrigin,
+  isValidIranianNationalId,
+  normalizeDigits,
+  parseAllowedOrigins,
+  projectIdentityStatus,
+  statusForIdentityError,
+} from "../_shared/identity-verification-security.ts";
 
 const BUCKET = "identity-documents";
 const MAX_FILE_BYTES = 8 * 1024 * 1024;
 const SIGNED_URL_SECONDS = 60;
 const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const ALLOWED_DOCUMENT_TYPES = new Set([...ALLOWED_IMAGE_TYPES, "application/pdf"]);
-const CORS_HEADERS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type, x-request-id",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Max-Age": "86400",
-};
+const allowedOrigins = parseAllowedOrigins(Deno.env.get("IDENTITY_VERIFICATION_ALLOWED_ORIGINS"));
 
-function response(status: number, body: Record<string, unknown>) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...CORS_HEADERS, "Content-Type": "application/json; charset=utf-8" },
-  });
-}
-
-function normalizeDigits(value: string) {
-  return value
-    .replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
-    .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
-    .replace(/\s+/g, "");
-}
-
-function isValidIranianNationalId(value: string) {
-  if (!/^\d{10}$/.test(value) || /^([0-9])\1{9}$/.test(value)) return false;
-  const digits = [...value].map(Number);
-  const check = digits[9];
-  const remainder = digits.slice(0, 9).reduce((sum, digit, index) => sum + digit * (10 - index), 0) % 11;
-  return remainder < 2 ? check === remainder : check === 11 - remainder;
-}
-
-function detectMime(bytes: Uint8Array): string | null {
-  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
-  if (bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return "image/png";
-  if (bytes.length >= 12 &&
-      String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" &&
-      String.fromCharCode(...bytes.slice(8, 12)) === "WEBP") return "image/webp";
-  if (bytes.length >= 5 && new TextDecoder().decode(bytes.slice(0, 5)) === "%PDF-") return "application/pdf";
-  return null;
+function response(request: Request, status: number, body: Record<string, unknown>) {
+  const headers = corsHeadersFor(request, allowedOrigins);
+  headers.set("Content-Type", "application/json; charset=utf-8");
+  return new Response(JSON.stringify(body), { status, headers });
 }
 
 function extensionForMime(mime: string) {
@@ -115,37 +94,36 @@ async function assertActiveRole(userId: string, role: "driver" | "shipper") {
   if (!membership || !profile) throw new Error("ACTIVE_ROLE_REQUIRED");
 }
 
-async function assertAdmin(userId: string) {
-  const [{ data: membership, error: membershipError }, { data: profile, error: profileError }] = await Promise.all([
-    admin.from("user_role_memberships").select("id").eq("user_id", userId).eq("role", "admin").eq("status", "active").maybeSingle(),
-    admin.from("profiles").select("id").eq("id", userId).eq("status", "active").maybeSingle(),
-  ]);
-  if (membershipError || profileError) throw new Error("ADMIN_CHECK_FAILED");
-  if (!membership || !profile) throw new Error("ADMIN_REQUIRED");
+async function assertAdmin(auth: Awaited<ReturnType<typeof authenticate>>) {
+  const { data, error } = await auth.userClient.rpc("identity_verification_admin_authorized");
+  if (error) throw new Error("ADMIN_CHECK_FAILED");
+  if (data !== true) throw new Error("ADMIN_REQUIRED");
 }
 
-async function ensurePrivateBucket() {
-  const { data: bucket, error: getError } = await admin.storage.getBucket(BUCKET);
-  if (getError) {
-    const statusCode = String((getError as { statusCode?: string }).statusCode ?? "");
-    if (statusCode !== "404" && !/not found/i.test(getError.message)) {
-      throw new Error("STORAGE_BUCKET_CHECK_FAILED");
-    }
-    const { error: createError } = await admin.storage.createBucket(BUCKET, {
-      public: false,
-      fileSizeLimit: MAX_FILE_BYTES,
-      allowedMimeTypes: [...ALLOWED_DOCUMENT_TYPES],
-    });
-    if (createError && !/already exists/i.test(createError.message)) {
-      throw new Error("STORAGE_BUCKET_CREATE_FAILED");
-    }
-  } else if (bucket.public || Number(bucket.file_size_limit) !== MAX_FILE_BYTES) {
-    const { error: updateError } = await admin.storage.updateBucket(BUCKET, {
-      public: false,
-      fileSizeLimit: MAX_FILE_BYTES,
-      allowedMimeTypes: [...ALLOWED_DOCUMENT_TYPES],
-    });
-    if (updateError) throw new Error("STORAGE_BUCKET_CONFIGURATION_FAILED");
+async function enforceRateLimit(
+  userId: string,
+  action: "submit" | "status" | "review_queue" | "signed_file" | "review",
+  limit: number,
+  windowSeconds: number,
+) {
+  const { data, error } = await admin.rpc("consume_identity_verification_rate_limit", {
+    p_user_id: userId,
+    p_action: action,
+    p_limit: limit,
+    p_window_seconds: windowSeconds,
+  });
+  if (error) throw new Error("RATE_LIMIT_CHECK_FAILED");
+  if (data !== true) throw new Error("RATE_LIMIT_EXCEEDED");
+}
+
+async function verifyPrivateBucket() {
+  const { data: bucket, error } = await admin.storage.getBucket(BUCKET);
+  if (error || !bucket) throw new Error("STORAGE_BUCKET_UNAVAILABLE");
+  const allowedTypes = Array.isArray(bucket.allowed_mime_types) ? bucket.allowed_mime_types : [];
+  const configuredTypes = [...ALLOWED_DOCUMENT_TYPES];
+  if (bucket.public || Number(bucket.file_size_limit) !== MAX_FILE_BYTES ||
+      configuredTypes.some((mime) => !allowedTypes.includes(mime))) {
+    throw new Error("STORAGE_BUCKET_MISCONFIGURED");
   }
 }
 
@@ -175,6 +153,7 @@ async function submitVerification(request: Request, auth: Awaited<ReturnType<typ
   if (roleValue !== "driver" && roleValue !== "shipper") throw new Error("IDENTITY_ROLE_INVALID");
   const role = roleValue;
   await assertActiveRole(auth.userId, role);
+  await enforceRateLimit(auth.userId, "submit", 3, 3600);
 
   const nationalId = normalizeDigits(String(form.get("national_id") ?? ""));
   if (!isValidIranianNationalId(nationalId)) throw new Error("NATIONAL_ID_INVALID");
@@ -192,7 +171,7 @@ async function submitVerification(request: Request, auth: Awaited<ReturnType<typ
   if (pendingError) throw new Error("IDENTITY_STATUS_CHECK_FAILED");
   if (pending) throw new Error("IDENTITY_SUBMISSION_ALREADY_PENDING");
 
-  await ensurePrivateBucket();
+  await verifyPrivateBucket();
   const identityPath = `${auth.userId}/identity/${crypto.randomUUID()}.${identityFile.extension}`;
   const facePath = `${auth.userId}/face/${crypto.randomUUID()}.${faceFile.extension}`;
   const uploadedPaths: string[] = [];
@@ -223,17 +202,72 @@ async function submitVerification(request: Request, auth: Awaited<ReturnType<typ
       p_identity_document_path: identityPath,
       p_face_photo_path: facePath,
     });
-    if (submitError || !submissionId) throw new Error(submitError?.message === "IDENTITY_SUBMISSION_INVALID" ? "IDENTITY_SUBMISSION_INVALID" : "IDENTITY_SUBMISSION_FAILED");
+    if (submitError || !submissionId) {
+      const rpcMessage = submitError?.message ?? "";
+      if (rpcMessage.includes("IDENTITY_SUBMISSION_ALREADY_PENDING")) {
+        throw new Error("IDENTITY_SUBMISSION_ALREADY_PENDING");
+      }
+      if (rpcMessage.includes("NATIONAL_ID_ALREADY_USED")) throw new Error("NATIONAL_ID_ALREADY_USED");
+      if (rpcMessage.includes("ACTIVE_ROLE_REQUIRED")) throw new Error("ACTIVE_ROLE_REQUIRED");
+      if (rpcMessage.includes("IDENTITY_SUBMISSION_INVALID")) throw new Error("IDENTITY_SUBMISSION_INVALID");
+      throw new Error("IDENTITY_SUBMISSION_FAILED");
+    }
 
-    return response(201, { ok: true, submission_id: submissionId, status: "pending" });
+    return response(request, 201, { ok: true, submission_id: submissionId, status: "pending" });
   } catch (error) {
     if (uploadedPaths.length) await admin.storage.from(BUCKET).remove(uploadedPaths);
     throw error;
   }
 }
 
-async function reviewQueue(userId: string) {
-  await assertAdmin(userId);
+async function identityStatus(
+  auth: Awaited<ReturnType<typeof authenticate>>,
+  body: Record<string, unknown>,
+  request: Request,
+) {
+  const roleValue = body.role;
+  if (roleValue !== "driver" && roleValue !== "shipper") {
+    throw new Error("IDENTITY_ROLE_INVALID");
+  }
+  const role = roleValue;
+  await assertActiveRole(auth.userId, role);
+  await enforceRateLimit(auth.userId, "status", 60, 60);
+
+  const profileTable = role === "driver" ? "driver_profiles" : "shipper_profiles";
+  const [
+    { data: submissions, error: submissionsError },
+    { data: profile, error: profileError },
+    { data: events, error: eventsError },
+  ] = await Promise.all([
+    admin.from("identity_verification_submissions")
+      .select("id,status,national_id_last4,submitted_at,reviewed_at")
+      .eq("user_id", auth.userId)
+      .eq("user_role", role)
+      .order("submitted_at", { ascending: false })
+      .limit(5),
+    admin.from(profileTable)
+      .select("verification_status,verification_note")
+      .eq("user_id", auth.userId)
+      .maybeSingle(),
+    admin.from("identity_verification_events")
+      .select("status_from,status_to,created_at")
+      .eq("user_id", auth.userId)
+      .order("created_at", { ascending: false })
+      .limit(20),
+  ]);
+
+  if (submissionsError || profileError || eventsError) {
+    throw new Error("IDENTITY_STATUS_LOAD_FAILED");
+  }
+  return response(request, 200, {
+    ok: true,
+    ...projectIdentityStatus(profile, submissions ?? [], events ?? []),
+  });
+}
+
+async function reviewQueue(auth: Awaited<ReturnType<typeof authenticate>>, request: Request) {
+  await assertAdmin(auth);
+  await enforceRateLimit(auth.userId, "review_queue", 60, 60);
   const { data: submissions, error } = await admin
     .from("identity_verification_submissions")
     .select("id,user_id,user_role,status,national_id_last4,submitted_at,reviewer_note")
@@ -247,7 +281,7 @@ async function reviewQueue(userId: string) {
     : { data: [], error: null };
   if (profileError) throw new Error("IDENTITY_QUEUE_PROFILE_LOAD_FAILED");
   const profileById = new Map((profiles ?? []).map((profile) => [profile.id, profile]));
-  return response(200, {
+  return response(request, 200, {
     ok: true,
     submissions: (submissions ?? []).map((item) => ({
       ...item,
@@ -257,8 +291,9 @@ async function reviewQueue(userId: string) {
   });
 }
 
-async function signedFile(userId: string, body: Record<string, unknown>, request: Request) {
-  await assertAdmin(userId);
+async function signedFile(auth: Awaited<ReturnType<typeof authenticate>>, body: Record<string, unknown>, request: Request) {
+  await assertAdmin(auth);
+  await enforceRateLimit(auth.userId, "signed_file", 20, 60);
   const submissionId = String(body.submission_id ?? "");
   const fileKind = body.file_kind;
   if (!/^[0-9a-f-]{36}$/i.test(submissionId) ||
@@ -285,14 +320,16 @@ async function signedFile(userId: string, body: Record<string, unknown>, request
     .from(BUCKET)
     .createSignedUrl(path, SIGNED_URL_SECONDS);
   if (signedError || !signed?.signedUrl) throw new Error("IDENTITY_FILE_URL_FAILED");
-  return response(200, { ok: true, signed_url: signed.signedUrl, expires_in: SIGNED_URL_SECONDS });
+  return response(request, 200, { ok: true, signed_url: signed.signedUrl, expires_in: SIGNED_URL_SECONDS });
 }
 
 async function reviewSubmission(
   auth: Awaited<ReturnType<typeof authenticate>>,
   body: Record<string, unknown>,
+  request: Request,
 ) {
-  await assertAdmin(auth.userId);
+  await assertAdmin(auth);
+  await enforceRateLimit(auth.userId, "review", 30, 60);
   const submissionId = String(body.submission_id ?? "");
   const status = body.status;
   const note = typeof body.reviewer_note === "string" ? body.reviewer_note.slice(0, 1000) : null;
@@ -306,45 +343,46 @@ async function reviewSubmission(
     p_reviewer_note: note,
   });
   if (error) throw new Error(error.message === "SUBMISSION_NOT_FOUND" ? "IDENTITY_SUBMISSION_NOT_FOUND" : "IDENTITY_REVIEW_FAILED");
-  return response(200, { ok: true, submission_id: submissionId, status });
+  return response(request, 200, { ok: true, submission_id: submissionId, status });
 }
 
-function statusForError(message: string) {
-  if (message === "AUTHENTICATION_REQUIRED") return 401;
-  if (message === "ACTIVE_ROLE_REQUIRED" || message === "ADMIN_REQUIRED") return 403;
-  if (message === "IDENTITY_SUBMISSION_ALREADY_PENDING") return 409;
-  if (message === "FILE_SIZE_INVALID" || message === "FILE_TYPE_NOT_ALLOWED" ||
-      message === "NATIONAL_ID_INVALID" || message.endsWith("_INVALID")) return 400;
-  if (message.includes("UPLOAD_FAILED") || message.includes("STORAGE_")) return 503;
-  return 500;
+if (import.meta.main) {
+  Deno.serve(async (request: Request) => {
+    if (!isAllowedOrigin(request, allowedOrigins)) {
+      return response(request, 403, { error: "CORS_ORIGIN_NOT_ALLOWED" });
+    }
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: corsHeadersFor(request, allowedOrigins) });
+    }
+    if (request.method !== "POST") {
+      return response(request, 405, { error: "METHOD_NOT_ALLOWED" });
+    }
+
+    try {
+      const auth = await authenticate(request);
+      const contentType = request.headers.get("content-type") ?? "";
+
+      if (contentType.includes("multipart/form-data")) {
+        return await submitVerification(request, auth);
+      }
+
+      const body = await request.json() as Record<string, unknown>;
+      switch (body.action) {
+        case "status":
+          return await identityStatus(auth, body, request);
+        case "review_queue":
+          return await reviewQueue(auth, request);
+        case "signed_file":
+          return await signedFile(auth, body, request);
+        case "review":
+          return await reviewSubmission(auth, body, request);
+        default:
+          return response(request, 400, { error: "ACTION_INVALID" });
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "INTERNAL_ERROR";
+      const safeMessage = /^[A-Z0-9_]+$/.test(message) ? message : "INTERNAL_ERROR";
+      return response(request, statusForIdentityError(safeMessage), { error: safeMessage });
+    }
+  });
 }
-
-Deno.serve(async (request: Request) => {
-  if (request.method === "OPTIONS") return new Response("ok", { headers: CORS_HEADERS });
-  if (request.method !== "POST") return response(405, { error: "METHOD_NOT_ALLOWED" });
-
-  try {
-    const auth = await authenticate(request);
-    const contentType = request.headers.get("content-type") ?? "";
-
-    if (contentType.includes("multipart/form-data")) {
-      return await submitVerification(request, auth);
-    }
-
-    const body = await request.json() as Record<string, unknown>;
-    switch (body.action) {
-      case "review_queue":
-        return await reviewQueue(auth.userId);
-      case "signed_file":
-        return await signedFile(auth.userId, body, request);
-      case "review":
-        return await reviewSubmission(auth, body);
-      default:
-        return response(400, { error: "ACTION_INVALID" });
-    }
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "INTERNAL_ERROR";
-    const safeMessage = /^[A-Z0-9_]+$/.test(message) ? message : "INTERNAL_ERROR";
-    return response(statusForError(safeMessage), { error: safeMessage });
-  }
-});
