@@ -58,28 +58,10 @@ $vehicle_history_owner_grant$;
 ALTER TABLE public.vehicles
   ADD COLUMN IF NOT EXISTS is_active boolean NOT NULL DEFAULT false;
 
--- Keep the vehicle-review audit contract present on fresh installs and Production.
-CREATE TABLE IF NOT EXISTS public.vehicle_verification_events (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  vehicle_id uuid NOT NULL REFERENCES public.vehicles(id) ON DELETE RESTRICT,
-  driver_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
-  status_from text,
-  status_to text NOT NULL CHECK (status_to IN ('pending_verification','active','inactive')),
-  actor_id uuid REFERENCES auth.users(id) ON DELETE RESTRICT,
-  note text,
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-
 CREATE INDEX IF NOT EXISTS vehicle_verification_events_vehicle_created_idx
   ON public.vehicle_verification_events(vehicle_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS vehicle_verification_events_driver_created_idx
   ON public.vehicle_verification_events(driver_id, created_at DESC);
-
-ALTER TABLE public.vehicle_verification_events ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.vehicle_verification_events FORCE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE public.vehicle_verification_events FROM PUBLIC, anon, authenticated;
-GRANT SELECT ON TABLE public.vehicle_verification_events TO authenticated;
-GRANT ALL ON TABLE public.vehicle_verification_events TO service_role;
 
 -- Preserve an existing explicit selection where present; otherwise retain the
 -- previous create_offer behavior by selecting the oldest approved vehicle.
@@ -400,18 +382,6 @@ CREATE TRIGGER vehicle_verification_events_append_only
   EXECUTE FUNCTION private.prevent_vehicle_verification_event_mutation();
 
 
-DROP POLICY IF EXISTS vehicle_verification_events_read_own_or_admin ON public.vehicle_verification_events;
-CREATE POLICY vehicle_verification_events_read_own_or_admin
-  ON public.vehicle_verification_events FOR SELECT TO authenticated
-  USING (driver_id = auth.uid() OR private.has_admin_permission('vehicle.review'));
-DROP POLICY IF EXISTS logiran_owner_access ON public.vehicle_verification_events;
-DO $vehicle_history_owner_policy$
-BEGIN
-  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'logiran_owner') THEN
-    EXECUTE 'CREATE POLICY logiran_owner_access ON public.vehicle_verification_events FOR ALL TO logiran_owner USING (true) WITH CHECK (true)';
-  END IF;
-END;
-$vehicle_history_owner_policy$;
 DO $permission_owner_grant$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'logiran_owner') THEN
