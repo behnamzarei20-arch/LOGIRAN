@@ -905,6 +905,17 @@ BEGIN
     IF v_offer.status <> 'pending' OR v_cargo.status <> 'open' THEN
       RAISE EXCEPTION 'OFFER_NOT_PENDING' USING ERRCODE = 'P0001';
     END IF;
+    -- A later driver selection must not rewrite the offer snapshot. Acceptance
+    -- is allowed for the original vehicle while it remains approved.
+    SELECT vehicle.* INTO v_vehicle
+    FROM public.vehicles AS vehicle
+    WHERE vehicle.id = v_offer.vehicle_id
+      AND vehicle.driver_id = v_offer.driver_id
+      AND vehicle.status = 'active'
+    FOR UPDATE;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'OFFER_VEHICLE_NOT_APPROVED' USING ERRCODE = 'P0001';
+    END IF;
     IF NOT EXISTS (
       SELECT 1 FROM public.profiles AS driver
       WHERE driver.id = v_offer.driver_id AND driver.role = 'driver' AND driver.status = 'active'
