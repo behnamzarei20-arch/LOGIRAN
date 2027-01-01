@@ -222,6 +222,22 @@ BEGIN
     RAISE EXCEPTION 'VEHICLE_SELECTION_INVALID' USING ERRCODE = '22023';
   END IF;
 
+  -- Global authorization/idempotency order: membership -> profile -> idempotency.
+  -- Apply it to both fresh requests and replays so a replay cannot reverse the order.
+  PERFORM 1 FROM public.user_role_memberships
+  WHERE user_id = v_actor AND role = 'driver' AND status = 'active'
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'ACTIVE_DRIVER_ROLE_REQUIRED' USING ERRCODE = '42501';
+  END IF;
+
+  PERFORM 1 FROM public.profiles
+  WHERE id = v_actor AND status = 'active'
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'ACTIVE_ACCOUNT_REQUIRED' USING ERRCODE = '42501';
+  END IF;
+
   v_payload_hash := md5(jsonb_build_object('vehicle_id', p_vehicle_id)::text);
   INSERT INTO public.idempotency_records(actor_id, operation_name, idempotency_key, payload_hash)
   VALUES (v_actor, 'set_active_vehicle', p_idempotency_key, v_payload_hash)
@@ -257,22 +273,6 @@ BEGIN
       RAISE EXCEPTION 'IDEMPOTENCY_REPLAY_FORBIDDEN' USING ERRCODE = '42501';
     END IF;
     RETURN v_vehicle_id;
-  END IF;
-
-  -- Serialize vehicle switches and offer creation for this driver.
-  -- Match create_offer lock order (membership, then profile) to avoid deadlocks.
-  PERFORM 1 FROM public.user_role_memberships
-  WHERE user_id = v_actor AND role = 'driver' AND status = 'active'
-  FOR UPDATE;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'ACTIVE_DRIVER_ROLE_REQUIRED' USING ERRCODE = '42501';
-  END IF;
-
-  PERFORM 1 FROM public.profiles
-  WHERE id = v_actor AND status = 'active'
-  FOR UPDATE;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'ACTIVE_ACCOUNT_REQUIRED' USING ERRCODE = '42501';
   END IF;
 
   PERFORM 1 FROM public.driver_profiles
@@ -509,6 +509,22 @@ BEGIN
     RAISE EXCEPTION 'CARGO_NOT_FOUND' USING ERRCODE = 'P0002';
   END IF;
 
+  -- Global authorization/idempotency order: membership -> profile -> idempotency.
+  -- Keep both fresh requests and replays on the same row-lock path.
+  PERFORM 1 FROM public.user_role_memberships
+  WHERE user_id = v_actor AND role = 'driver' AND status = 'active'
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'ACTIVE_DRIVER_ROLE_REQUIRED' USING ERRCODE = '42501';
+  END IF;
+
+  PERFORM 1 FROM public.profiles
+  WHERE id = v_actor AND status = 'active'
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'ACTIVE_ACCOUNT_REQUIRED' USING ERRCODE = '42501';
+  END IF;
+
   v_payload_hash := md5(jsonb_build_object(
     'cargo_id', p_cargo_id,
     'offered_price_toman', p_offered_price_toman,
@@ -549,22 +565,6 @@ BEGIN
       RAISE EXCEPTION 'IDEMPOTENCY_REPLAY_FORBIDDEN' USING ERRCODE = '42501';
     END IF;
     RETURN v_offer_id;
-  END IF;
-
-  PERFORM 1 FROM public.user_role_memberships
-  WHERE user_id = v_actor AND role = 'driver' AND status = 'active'
-  FOR UPDATE;
-  PERFORM 1 FROM public.profiles
-  WHERE id = v_actor AND status = 'active'
-  FOR UPDATE;
-  IF NOT EXISTS (
-    SELECT 1 FROM public.user_role_memberships
-    WHERE user_id = v_actor AND role = 'driver' AND status = 'active'
-  ) OR NOT EXISTS (
-    SELECT 1 FROM public.profiles
-    WHERE id = v_actor AND status = 'active'
-  ) THEN
-    RAISE EXCEPTION 'ACTIVE_DRIVER_ROLE_REQUIRED' USING ERRCODE = '42501';
   END IF;
 
   -- Global offer lock order: cargo, driver profile, then vehicle.
@@ -684,6 +684,7 @@ SET search_path = ''
 AS $$
 DECLARE
   v_role text;
+  v_target_driver_id uuid;
   v_existing private.operation_idempotency%ROWTYPE;
   v_origin private.geo_places%ROWTYPE;
   v_destination private.geo_places%ROWTYPE;
@@ -713,35 +714,102 @@ BEGIN
     RAISE EXCEPTION 'CARGO_OPERATION_INVALID' USING ERRCODE = 'P0001';
   END IF;
 
-  -- Resolve authorization from the active membership for this operation,
-  -- not the legacy profiles.role compatibility mirror.
-  IF p_action IN ('create_cargo','update_cargo','cancel_cargo','delete_cargo','accept_offer') THEN
-    PERFORM 1 FROM public.user_role_memberships AS membership
-    WHERE membership.user_id = p_actor_user_id
-      AND membership.role = 'shipper'
-      AND membership.status = 'active'
+  -- accept_offer is the only two-party operation in this RPC. Snapshot the
+  -- target driver first, then lock both memberships in (user_id, role) order,
+  -- then both profiles in user_id order. Revalidate under those row locks.
+  IF p_action = 'accept_offer' THEN
+    IF NOT (p_payload ? 'offer_id')
+      OR EXISTS (
+        SELECT 1 FROM jsonb_object_keys(p_payload) AS item(key)
+        WHERE item.key <> ALL (ARRAY['offer_id']::text[])
+      ) THEN
+      RAISE EXCEPTION 'OFFER_FIELDS_INVALID' USING ERRCODE = 'P0001';
+    END IF;
+
+    v_offer_id := (p_payload->>'offer_id')::uuid;
+    SELECT offer.driver_id INTO v_target_driver_id
+    FROM public.offers AS offer
+    WHERE offer.id = v_offer_id;
+    IF NOT FOUND OR v_target_driver_id IS NULL THEN
+      RAISE EXCEPTION 'OFFER_NOT_FOUND' USING ERRCODE = 'P0001';
+    END IF;
+    IF v_target_driver_id = p_actor_user_id THEN
+      RAISE EXCEPTION 'CANNOT_ACCEPT_OWN_OFFER' USING ERRCODE = 'P0001';
+    END IF;
+
+    PERFORM membership.user_id
+    FROM public.user_role_memberships AS membership
+    WHERE (membership.user_id = p_actor_user_id AND membership.role = 'shipper')
+       OR (membership.user_id = v_target_driver_id AND membership.role = 'driver')
+    ORDER BY membership.user_id, membership.role
     FOR UPDATE;
-    IF NOT FOUND THEN
+
+    IF NOT EXISTS (
+      SELECT 1 FROM public.user_role_memberships AS membership
+      WHERE membership.user_id = p_actor_user_id
+        AND membership.role = 'shipper'
+        AND membership.status = 'active'
+    ) THEN
       RAISE EXCEPTION 'SHIPPER_ROLE_REQUIRED' USING ERRCODE = 'P0001';
+    END IF;
+    IF NOT EXISTS (
+      SELECT 1 FROM public.user_role_memberships AS membership
+      WHERE membership.user_id = v_target_driver_id
+        AND membership.role = 'driver'
+        AND membership.status = 'active'
+    ) THEN
+      RAISE EXCEPTION 'DRIVER_ACCOUNT_INACTIVE' USING ERRCODE = 'P0001';
+    END IF;
+
+    PERFORM profile.id
+    FROM public.profiles AS profile
+    WHERE profile.id IN (p_actor_user_id, v_target_driver_id)
+    ORDER BY profile.id
+    FOR UPDATE;
+
+    IF NOT EXISTS (
+      SELECT 1 FROM public.profiles AS profile
+      WHERE profile.id = p_actor_user_id AND profile.status = 'active'
+    ) THEN
+      RAISE EXCEPTION 'ACTIVE_ACCOUNT_REQUIRED' USING ERRCODE = 'P0001';
+    END IF;
+    IF NOT EXISTS (
+      SELECT 1 FROM public.profiles AS profile
+      WHERE profile.id = v_target_driver_id AND profile.status = 'active'
+    ) THEN
+      RAISE EXCEPTION 'DRIVER_ACCOUNT_INACTIVE' USING ERRCODE = 'P0001';
     END IF;
     v_role := 'shipper';
   ELSE
-    PERFORM 1 FROM public.user_role_memberships AS membership
-    WHERE membership.user_id = p_actor_user_id
-      AND membership.role = 'driver'
-      AND membership.status = 'active'
+    -- All one-party operations follow the same membership -> profile order.
+    IF p_action IN ('create_cargo','update_cargo','cancel_cargo','delete_cargo') THEN
+      PERFORM 1 FROM public.user_role_memberships AS membership
+      WHERE membership.user_id = p_actor_user_id
+        AND membership.role = 'shipper'
+        AND membership.status = 'active'
+      FOR UPDATE;
+      IF NOT FOUND THEN
+        RAISE EXCEPTION 'SHIPPER_ROLE_REQUIRED' USING ERRCODE = 'P0001';
+      END IF;
+      v_role := 'shipper';
+    ELSE
+      PERFORM 1 FROM public.user_role_memberships AS membership
+      WHERE membership.user_id = p_actor_user_id
+        AND membership.role = 'driver'
+        AND membership.status = 'active'
+      FOR UPDATE;
+      IF NOT FOUND THEN
+        RAISE EXCEPTION 'DRIVER_ROLE_REQUIRED' USING ERRCODE = 'P0001';
+      END IF;
+      v_role := 'driver';
+    END IF;
+
+    PERFORM 1 FROM public.profiles AS profile
+    WHERE profile.id = p_actor_user_id AND profile.status = 'active'
     FOR UPDATE;
     IF NOT FOUND THEN
-      RAISE EXCEPTION 'DRIVER_ROLE_REQUIRED' USING ERRCODE = 'P0001';
+      RAISE EXCEPTION 'ACTIVE_ACCOUNT_REQUIRED' USING ERRCODE = 'P0001';
     END IF;
-    v_role := 'driver';
-  END IF;
-
-  PERFORM 1 FROM public.profiles AS profile
-  WHERE profile.id = p_actor_user_id AND profile.status = 'active'
-  FOR UPDATE;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'ACTIVE_ACCOUNT_REQUIRED' USING ERRCODE = 'P0001';
   END IF;
 
   INSERT INTO private.operation_idempotency (
@@ -1064,6 +1132,9 @@ BEGIN
     WHERE offer.id = v_offer_id
     FOR UPDATE;
     IF NOT FOUND THEN RAISE EXCEPTION 'OFFER_NOT_FOUND' USING ERRCODE = 'P0001'; END IF;
+    IF v_offer.driver_id IS DISTINCT FROM v_target_driver_id THEN
+      RAISE EXCEPTION 'OFFER_DRIVER_CHANGED_RETRY' USING ERRCODE = '40001';
+    END IF;
 
     SELECT cargo.* INTO v_cargo FROM public.cargo AS cargo
     WHERE cargo.id = v_offer.cargo_id AND cargo.shipper_id = p_actor_user_id
@@ -1082,12 +1153,6 @@ BEGIN
     FOR UPDATE;
     IF NOT FOUND THEN
       RAISE EXCEPTION 'OFFER_VEHICLE_NOT_APPROVED' USING ERRCODE = 'P0001';
-    END IF;
-    IF NOT EXISTS (
-      SELECT 1 FROM public.profiles AS driver
-      WHERE driver.id = v_offer.driver_id AND driver.status = 'active'
-    ) OR NOT private.has_active_user_role(v_offer.driver_id, 'driver') THEN
-      RAISE EXCEPTION 'DRIVER_ACCOUNT_INACTIVE' USING ERRCODE = 'P0001';
     END IF;
     IF EXISTS (SELECT 1 FROM public.shipments AS shipment WHERE shipment.cargo_id = v_cargo.id) THEN
       RAISE EXCEPTION 'CARGO_ALREADY_HAS_SHIPMENT' USING ERRCODE = 'P0001';
