@@ -3,6 +3,23 @@
 ALTER TABLE public.cargo
   ADD COLUMN IF NOT EXISTS accept_offers boolean NOT NULL DEFAULT false;
 
+-- The legacy Production schema has this private-to-the-server idempotency table;
+-- create it on fresh installs as well, with no direct client access.
+CREATE TABLE IF NOT EXISTS public.idempotency_records (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  actor_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  operation_name text NOT NULL,
+  idempotency_key uuid NOT NULL,
+  payload_hash text NOT NULL,
+  response jsonb,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (actor_id, operation_name, idempotency_key)
+);
+
+ALTER TABLE public.idempotency_records ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.idempotency_records FROM PUBLIC, anon, authenticated;
+GRANT ALL ON TABLE public.idempotency_records TO service_role;
+
 -- Additive and backward-compatible. This migration is source-controlled only; do not
 -- apply it to Supabase Production without separate explicit deployment approval.
 
