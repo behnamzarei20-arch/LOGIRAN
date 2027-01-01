@@ -1184,7 +1184,7 @@
 - برای اجرای harness، فقط runner موجود scripts/test-supabase-migrations.sh یک فراخوانی به اسکریپت جدید اضافه کرد؛ تعریف Workflow موجود تغییر نکرده است. trigger و fixture فقط در PostgreSQL موقت CI ساخته می‌شوند و جزو Migrationها یا محیط Production نیستند.
 - محدودیت شواهد: آزمون جدید یک هم‌پوشانی کنترل‌شده در سطح READ COMMITTED است؛ اثبات نبود تمام چرخه‌های deadlock، آزمون همه isolation levelها، بررسی کامل trigger/FK/helperهای ضمنی، آزمون revoke/delete-reinsert یا تأیید single-writer و سازگاری Production نیست. نتیجه هر مورد خارج از این probe همچنان باز / اثبات‌نشده است.
 - این خط وضعیت اولیه پیش از پایان CI بود؛ نتیجه نهایی اجرا در بخش بعدی ثبت شده است.
-- مرز ایمنی: هیچ Migration/تغییر کد اجرایی در این مرحله، تغییر main، تغییر شاخه‌های #278/#279، Merge، deploy، اتصال آزمایشی یا تغییر داده/تنظیمات Supabase Production انجام نشده است. PR #283 باید Draft و باز بماند.
+- مرز ایمنی: هیچ Migration یا تغییر کد اجرایی محصول انجام نشده؛ تغییرات این مرحله فقط تست SQL، harness دو نشست، فراخوانی harness از runner موجود و مستندات شاخه کاری هستند. main و شاخه‌های #278/#279 تغییر نکردند؛ Merge، deploy، اتصال آزمایشی یا تغییر داده/تنظیمات Supabase Production انجام نشده است. PR #283 باید Draft و باز بماند.
 
 ### نتیجه اجرای CI و آزمون دو نشست CON-04 / CON-05 — 2027-01-01
 
