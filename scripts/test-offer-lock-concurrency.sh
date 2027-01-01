@@ -103,7 +103,6 @@ SQL
     return 1
   fi
   holder_db_pid="$(grep -E '^[0-9]+$' "$log" | head -n 1)"
-  echo "$holder_db_pid"
 }
 
 wait_for_blocker() {
@@ -132,7 +131,6 @@ wait_for_blocker() {
     echo "$label was not blocked by the expected vehicle-holder session" >&2
     return 1
   fi
-  echo "$worker_pid"
 }
 
 assert_relation_lock() {
@@ -162,7 +160,8 @@ assert_relation_lock() {
 
 run_create_offer_case() {
   local holder_pid worker_pid
-  start_vehicle_holder con05-create\n  holder_pid="$holder_db_pid"
+  start_vehicle_holder con05-create
+  holder_pid="$holder_db_pid"
   PGAPPNAME="con05-create-worker" psql -X -v ON_ERROR_STOP=1 -v VERBOSITY=verbose -qAt -c "
     SET lock_timeout='7s';
     SET statement_timeout='10s';
@@ -173,7 +172,8 @@ run_create_offer_case() {
     );
   " >"$tmp_dir/create-worker.log" 2>&1 &
   worker_shell_pid=$!
-  wait_for_blocker con05-create-worker "$holder_pid" "CON-05 create_offer"\n  worker_pid="$worker_db_pid"
+  wait_for_blocker con05-create-worker "$holder_pid" "CON-05 create_offer"
+  worker_pid="$worker_db_pid"
   assert_relation_lock "$worker_pid" cargo "CON-05 create_offer"
   wait "$holder_shell_pid"
   holder_shell_pid=""
@@ -188,7 +188,8 @@ run_create_offer_case() {
 
 run_accept_offer_case() {
   local holder_pid worker_pid
-  start_vehicle_holder con04-accept\n  holder_pid="$holder_db_pid"
+  start_vehicle_holder con04-accept
+  holder_pid="$holder_db_pid"
   PGAPPNAME="con04-accept-worker" psql -X -v ON_ERROR_STOP=1 -v VERBOSITY=verbose -qAt -c "
     SET lock_timeout='7s';
     SET statement_timeout='10s';
@@ -198,7 +199,8 @@ run_accept_offer_case() {
     );
   " >"$tmp_dir/accept-worker.log" 2>&1 &
   worker_shell_pid=$!
-  wait_for_blocker con04-accept-worker "$holder_pid" "CON-04 accept_offer"\n  worker_pid="$worker_db_pid"
+  wait_for_blocker con04-accept-worker "$holder_pid" "CON-04 accept_offer"
+  worker_pid="$worker_db_pid"
   assert_relation_lock "$worker_pid" offers "CON-04 accept_offer"
   assert_relation_lock "$worker_pid" cargo "CON-04 accept_offer"
   wait "$holder_shell_pid"
