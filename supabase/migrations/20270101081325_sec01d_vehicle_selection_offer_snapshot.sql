@@ -1083,8 +1083,8 @@ BEGIN
     END IF;
     IF NOT EXISTS (
       SELECT 1 FROM public.profiles AS driver
-      WHERE driver.id = v_offer.driver_id AND driver.role = 'driver' AND driver.status = 'active'
-    ) THEN
+      WHERE driver.id = v_offer.driver_id AND driver.status = 'active'
+    ) OR NOT private.has_active_user_role(v_offer.driver_id, 'driver') THEN
       RAISE EXCEPTION 'DRIVER_ACCOUNT_INACTIVE' USING ERRCODE = 'P0001';
     END IF;
     IF EXISTS (SELECT 1 FROM public.shipments AS shipment WHERE shipment.cargo_id = v_cargo.id) THEN
