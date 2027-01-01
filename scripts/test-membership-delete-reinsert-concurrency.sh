@@ -19,7 +19,7 @@ for ISO in "READ COMMITTED" "REPEATABLE READ" "SERIALIZABLE"; do
   A=$!; READY=0
   for n in $(seq 1 100); do N=$(psql -X -qAt -c "SELECT count(*) FROM pg_stat_activity WHERE application_name='con03b-a-$TAG' AND wait_event='PgSleep'"); [ "$N" = 1 ] && READY=1 && break; sleep .05; done
   [ "$READY" = 1 ] || { cat "$D/a-$TAG"; exit 1; }
-  PGAPPNAME="con03b-b-$TAG" psql -X -v ON_ERROR_STOP=1 -v VERBOSITY=verbose -c "BEGIN; SELECT writes FROM public.test_con03b_guard WHERE id='$G'; DELETE FROM public.user_role_memberships WHERE user_id='$U' AND role='driver'; INSERT INTO public.user_role_memberships(user_id,role,status) VALUES('$U','driver','active'); COMMIT;" >"$D/b-$TAG" 2>&1 &
+  PGAPPNAME="con03b-b-$TAG" psql -X -v ON_ERROR_STOP=1 -v VERBOSITY=verbose -c "BEGIN ISOLATION LEVEL $ISO; SELECT writes FROM public.test_con03b_guard WHERE id='$G'; DELETE FROM public.user_role_memberships WHERE user_id='$U' AND role='driver'; INSERT INTO public.user_role_memberships(user_id,role,status) VALUES('$U','driver','active'); COMMIT;" >"$D/b-$TAG" 2>&1 &
   B=$!; set +e; wait "$B"; BR=$?; B=; wait "$A"; AR=$?; A=; set -e
   AS=$(grep -Eo 'ERROR: [0-9A-Z]{5}' "$D/a-$TAG" | head -1 | awk '{print $2}' || true)
   BS=$(grep -Eo 'ERROR: [0-9A-Z]{5}' "$D/b-$TAG" | head -1 | awk '{print $2}' || true)
