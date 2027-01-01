@@ -933,3 +933,15 @@
 - هیچ PR، Merge، Migration، deploy، تغییر داده، secret، config یا اقدام دیگری در Supabase Production با این ثبت مجاز یا انجام نشده است.
 - تغییرات این بسته فقط در شاخه `docs/concurrency-locking-cutover-drafts` قرار می‌گیرند تا بازبینی شوند؛ ادغام در `main` مرحله‌ای جداگانه و نیازمند تأیید صریح است.
 
+
+
+### ثبت نهایی بسته اسناد قفل‌گذاری و Production — 2027-01-01
+
+- سه سند در مسیرهای مرجع زیر در همین شاخه ثبت و از GitHub دوباره خوانده شدند:
+  - `docs/locking/01_GLOBAL_LOCK_MATRIX.md`
+  - `docs/locking/02_MULTI_TRANSACTION_TEST_PLAN.md`
+  - `docs/locking/03_PRODUCTION_COMPATIBILITY.md`
+- نسخه نهایی ماتریس، دو شاخه مستقل را صریح می‌کند: **CON-03A** برای رقابت ساخت اولیه و `handle_new_user` (فقدان profile/membership، `ON CONFLICT DO NOTHING` و درج هم‌زمان)؛ **CON-03B** برای delete/re-insert عضویت با کلید `(user_id, role)`.
+- سند تست نیز به همین تفکیک اصلاح شد؛ مشخصات سه سطح isolation و سناریوی کلید غایب به CON-03B متصل است. هیچ‌یک از این تست‌ها در این ثبت به‌عنوان اجراشده معرفی نمی‌شود.
+- اسناد در وضعیت پیش‌نویس باقی می‌مانند؛ ارجاعات کد نیازمند تطبیق با diff زنده‌اند و همه concurrency/Production claims تا حصول شواهد واقعی باز / اثبات‌نشده هستند.
+- این ثبت فقط مستندسازی در شاخه مستقل است؛ PR، Merge، اجرای تست، Migration، deploy یا هر تغییر Supabase Production انجام یا مجاز نشده است.
