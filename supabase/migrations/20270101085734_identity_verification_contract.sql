@@ -477,6 +477,9 @@ BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'logiran_owner') THEN
     EXECUTE 'GRANT USAGE ON SCHEMA private TO logiran_owner';
     EXECUTE 'GRANT EXECUTE ON FUNCTION private.has_admin_permission(text) TO logiran_owner';
+    EXECUTE 'GRANT USAGE ON SCHEMA auth TO logiran_owner';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION auth.uid() TO logiran_owner';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION auth.jwt() TO logiran_owner';
     EXECUTE 'ALTER FUNCTION public.submit_identity_verification(uuid,text,text,text,text,text) OWNER TO logiran_owner';
     EXECUTE 'ALTER FUNCTION public.review_identity_verification(uuid,text,text) OWNER TO logiran_owner';
   END IF;
