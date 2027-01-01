@@ -28,6 +28,30 @@ BEGIN
 END;
 $idempotency_owner_grant$;
 
+-- Preserve the Production vehicle-review audit trail on fresh installs too.
+CREATE TABLE IF NOT EXISTS public.vehicle_verification_events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  vehicle_id uuid NOT NULL REFERENCES public.vehicles(id) ON DELETE RESTRICT,
+  driver_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
+  status_from text,
+  status_to text NOT NULL CHECK (status_to IN ('pending_verification','active','inactive')),
+  actor_id uuid REFERENCES auth.users(id) ON DELETE RESTRICT,
+  note text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.vehicle_verification_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.vehicle_verification_events FORCE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.vehicle_verification_events FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE public.vehicle_verification_events TO authenticated;
+GRANT ALL ON TABLE public.vehicle_verification_events TO service_role;
+DO $vehicle_history_owner_grant$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'logiran_owner') THEN
+    EXECUTE 'GRANT ALL ON TABLE public.vehicle_verification_events TO logiran_owner';
+  END IF;
+END;
+$vehicle_history_owner_grant$;
+
 -- Additive and backward-compatible. This migration is source-controlled only; do not
 -- apply it to Supabase Production without separate explicit deployment approval.
 
@@ -297,7 +321,6 @@ AS $permission$
             WHEN 'support.manage' THEN membership.staff_role = 'support'
             WHEN 'finance.read' THEN membership.staff_role = 'finance'
             WHEN 'operations.read' THEN membership.staff_role = 'operations'
-            WHEN 'operations.manage' THEN membership.staff_role = 'operations'
             WHEN 'technical.read' THEN membership.staff_role = 'technical'
             WHEN 'analytics.identity.read' THEN membership.staff_role = 'identity'
             WHEN 'analytics.support.read' THEN membership.staff_role = 'support'
@@ -310,6 +333,19 @@ AS $permission$
     );
 $permission$;
 GRANT EXECUTE ON FUNCTION private.has_admin_permission(text) TO authenticated, service_role;
+
+DROP POLICY IF EXISTS vehicle_verification_events_read_own_or_admin ON public.vehicle_verification_events;
+CREATE POLICY vehicle_verification_events_read_own_or_admin
+  ON public.vehicle_verification_events FOR SELECT TO authenticated
+  USING (driver_id = auth.uid() OR private.has_admin_permission('vehicle.review'));
+DROP POLICY IF EXISTS logiran_owner_access ON public.vehicle_verification_events;
+DO $vehicle_history_owner_policy$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'logiran_owner') THEN
+    EXECUTE 'CREATE POLICY logiran_owner_access ON public.vehicle_verification_events FOR ALL TO logiran_owner USING (true) WITH CHECK (true)';
+  END IF;
+END;
+$vehicle_history_owner_policy$;
 DO $permission_owner_grant$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'logiran_owner') THEN
@@ -612,6 +648,7 @@ DECLARE
   v_event_key text;
   v_route_changed boolean := false;
   v_route_version integer;
+  v_agreed_price numeric(14,0);
   v_result jsonb;
 BEGIN
   IF p_actor_user_id IS NULL
@@ -1004,12 +1041,23 @@ BEGIN
       RAISE EXCEPTION 'CARGO_ALREADY_HAS_SHIPMENT' USING ERRCODE = 'P0001';
     END IF;
 
+    -- Preserve Production's per-ton pricing behavior without requiring the
+    -- optional legacy price_mode column in fresh source-controlled installs.
+    v_agreed_price := CASE
+      WHEN to_jsonb(v_cargo)->>'price_mode' = 'تنی'
+        THEN round(v_offer.offered_price_toman * v_cargo.weight_kg / 1000)
+      ELSE v_offer.offered_price_toman
+    END;
+
     INSERT INTO public.shipments (
       cargo_id, shipper_id, driver_id, offer_id, vehicle_id,
       agreed_price_toman, commission_rate, commission_amount, status
     ) VALUES (
       v_cargo.id, p_actor_user_id, v_offer.driver_id, v_offer.id, v_offer.vehicle_id,
-      v_offer.offered_price_toman, v_offer.commission_rate, v_offer.commission_amount, 'created'
+      v_agreed_price,
+      coalesce(v_offer.commission_rate, 0),
+      round(v_agreed_price * coalesce(v_offer.commission_rate, 0) / 100),
+      'created'
     ) RETURNING id INTO v_shipment_id;
 
     UPDATE public.offers SET status = 'accepted' WHERE id = v_offer.id;
