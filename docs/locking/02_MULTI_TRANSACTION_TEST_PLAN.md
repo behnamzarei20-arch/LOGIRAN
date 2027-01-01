@@ -25,8 +25,8 @@ SQLSTATEها جداگانه ثبت شوند: `40001` serialization failure؛ `40
 | CON-02 | LM-01, LM-02, L-03 | A عضویت را revoke/deactivate کند؛ B عملیات shipment/cargo را اجرا کند | مجوز ابطال‌شده پذیرفته نشود؛ audit/event با نتیجه سازگار | طراحی‌شده؛ اجرا نشده |
 | CON-03A | LM-07, L-03 | چند session مستقل اجرای هم‌زمان `handle_new_user` را روی fixture تازه/فاقد profile یا membership رقابت دهند؛ `ON CONFLICT DO NOTHING`، lookup و درج event/membership با barrier و ثبت نتیجه آزموده شود | فقدان ردیف مجوز ندهد؛ conflict موجب state ناقص/ناسازگار نشود؛ نتیجه هر اجرا و SQLSTATE ثبت شود | باز / اثبات‌نشده |
 | CON-03B | LM-01, LM-07, L-03 | دو session مستقل روی `(user_id, role)`؛ حذف و درج مجدد همان کلید در رقابت با lookup مجوز RPC | در هر isolation level ردیف غایب/revoked مجوز ندهد؛ نتیجه و SQLSTATE ثبت شود | باز / اثبات‌نشده |
-| CON-04 | LM-03, LM-04, L-01 | `accept_offer` برای صاحب کالا و راننده؛ دو تراکنش با ترتیب actorها معکوس | ابتدا membershipها سپس profiles قفل شوند؛ بدون deadlock ناخواسته | طراحی‌شده؛ اجرا نشده |
-| CON-05 | LM-03, LM-04 | `public.create_offer` legacy در برابر `accept_offer` جدید؛ barrier روی vehicle/cargo | آزمون فقط رفتار گذار و احتمال deadlock را در محیط ایزوله بررسی می‌کند؛ **به‌هیچ‌وجه مجوز فعال‌بودن هم‌زمان دو نویسنده نیست**. در مسیر عادی فقط یک writer فعال می‌ماند؛ single-writer پابرجاست | باز / اثبات‌نشده |
+| CON-04 | LM-03, LM-04, L-01 | `accept_offer` برای صاحب کالا و راننده؛ دو تراکنش با ترتیب actorها معکوس | اجرای محدود موجود فقط یک هم‌پوشانی با legacy `create_offer` در `READ COMMITTED` را پوشش می‌دهد؛ قفل دو فاز راننده طرف مقابل هنوز اثبات نشده؛ شاخه‌های actor معکوس بازند | شاهد محدود run `53167387186`؛ پوشش کامل CON-04 باز / آزمون‌نشده |
+| CON-05 | LM-03, LM-04 | `public.create_offer` legacy در برابر `accept_offer` جدید؛ barrier روی vehicle/cargo | اجرای کنترل‌شده یک overlap را در `READ COMMITTED` مشاهده کرد؛ این نتیجه نبود همه deadlockها یا مجوز فعال‌بودن هم‌زمان دو writer نیست. در مسیر عادی فقط یک writer فعال می‌ماند؛ single-writer پابرجاست | یک اجرای محدود run `53167387186` موفق؛ پوشش کامل CON-05 و single-writer همچنان باز |
 | CON-06 | LM-04 | revoke راننده یا صاحب کالا هم‌زمان با `accept_offer` | عملیات پس از ابطال رد شود؛ shipment/offer تکراری یا نیمه‌کاره ایجاد نشود | طراحی‌شده؛ اجرا نشده |
 | CON-07 | LM-05 | تغییر active vehicle هم‌زمان با create/accept offer | snapshot و ownership معتبر؛ مطابق سیاست انتخاب وسیله؛ بدون deadlock ناخواسته | طراحی‌شده؛ اجرا نشده |
 | CON-08 | LM-06 | revoke/تعلیق مجوز ادمین هم‌زمان با `review_vehicle` | پس از ابطال، review جدید مجاز نباشد؛ SEC-02A پوشش داده شود | باز / اثبات‌نشده |
@@ -53,6 +53,18 @@ SQLSTATEها جداگانه ثبت شوند: `40001` serialization failure؛ `40
 - اتصال‌های مستقل واقعی؛ `pg_sleep` به‌تنهایی barrier یا اثبات انتظار نیست.
 - بررسی `EXPLAIN` و در صورت نیاز `EXPLAIN (ANALYZE, BUFFERS)` در محیط ایزوله؛ خروجی به‌تنهایی ترتیب واقعی قفل را ثابت نمی‌کند.
 - ثبت نسخه PostgreSQL، isolation level، schema/migration baseline و seed data برای هر نتیجه.
+
+
+## 5-A) نتیجه اجرای محدود CON-04/CON-05 — GitHub Actions run 53167387186
+
+- **اتصال دقیق شواهد:** run `53167387186`، نتیجه موفق سه job، و سطح ایزولیشن `READ COMMITTED` به کد آزموده‌شده در PR #283 با SHA دقیق `0032d7ffce2be6bf0860a995e5e51f1e1265ec9f` متصل‌اند. این SHA مرجع کد اجرای تست است؛ نه SHA یا commit مستندات این شاخه.
+- harness دو اتصال مستقل، مسیر legacy `public.create_offer` و مسیر server-side `execute_cargo_operation(accept_offer)` را در PostgreSQL موقت GitHub Actions با barrier کنترل‌شده هم‌پوشان کرد.
+- مشاهده‌گر `pg_stat_activity` و `pg_blocking_pids()`، backend مسدودکننده مورد انتظار را ثبت کرد. جلسه A در barrier پس از قفل‌های cargo، driver_profiles و vehicles متوقف بود؛ جلسه B در مسیر پذیرش روی vehicle منتظر ماند و در زمان انتظار قفل‌های RowShareLock روی offers و cargo داشت. پس از آزادشدن barrier هر دو RPC تکمیل شدند.
+- در همین اجرای کنترل‌شده هیچ‌یک از SQLSTATEهای `40P01`، `55P03`، `57014` یا `40001` مشاهده نشد.
+- این نتیجه فقط یک هم‌پوشانی کنترل‌شده در `READ COMMITTED` را توصیف می‌کند؛ اثبات نبود تمام چرخه‌های deadlock، تضمین ترتیب سراسری همه قفل‌ها، پوشش سطوح isolation دیگر یا تأیید سازگاری Production نیست.
+- **تفکیک commitها:** هر commit بعدی در شاخه `docs/concurrency-locking-cutover-drafts` صرفاً ثبت/تحديث مستندات و دفتر وظایف است؛ مستندات جدیدتر، تغییر کد آزموده‌شده یا اجرای مجدد SHA فوق محسوب نمی‌شوند. هیچ کد محصول، Migration، Edge Function، تست اجرایی محصول یا Workflow در این شاخه تغییر نمی‌کند.
+- **موارد باز:** L-01/L-02 برای membership و profile راننده طرف مقابل در `accept_offer` اثبات نشده؛ ریسک قفل/ابطال مجوز ادمین در `review_vehicle` (LM-06 / CON-08 / SEC-02A) باز است. CON-03A/CON-03B، `REPEATABLE READ`، `SERIALIZABLE` و شاخه‌های معکوس همچنان باز/آزمون‌نشده‌اند. single-writer و سازگاری Production نیز با این اجرا تعیین تکلیف نمی‌شوند.
+- CI موفق، این موارد باز را نمی‌بندد و مجوز Merge، cutover یا تغییر Production نیست.
 
 ## 6) سطح ایزولیشن و delete/re-insert — مشخصات اجرایی CON-03B
 **هدف:** ردیف `public.user_role_memberships` با کلید یکتای `(user_id, role)` که RPC برای احراز مجوز به آن متکی است. مقادیر از fixture ایزوله گرفته شوند؛ شناسه Production ممنوع. اگر diff زنده جدول/کلید دیگری نشان داد، پیش از اجرا مشخصات و دلیل تغییر ثبت شود.
