@@ -1135,3 +1135,13 @@
 - **تفکیک محیط‌ها:** آزمون در sandbox یا محیط غیر Production انجام شود. هیچ Migration، تغییر Secret، تنظیم، تراکنش یا داده‌ای در Supabase Production بدون درخواست صریح کاربر انجام نشود.
 - **معیار بستن هر مورد:** مستندات API و قرارداد، هزینه و مجوز، طرح امنیت و حریم خصوصی، آزمون‌های موفق/ناموفق و بازیابی، پایش، روش پشتیبان/تعویض و تأیید مستقل آماده باشد؛ صرف برقراری یک درخواست موفق کافی نیست.
 
+### تجمیع و تأیید CI بسته SEC-01C — 2027-01-01
+
+- PRهای قدیمی و زنجیره‌ای #276 و #277 با PR مستقل #280 جایگزین شدند؛ هر دو PR قدیمی بدون ادغام بسته شدند تا فقط یک مسیر بازبینی برای همین تغییرات باقی بماند.
+- PR #280 از شاخه جاری `main` ساخته شده و 20 فایل تغییر دارد؛ مقایسه head نشان می‌دهد 20 commit جلو و صفر commit عقب است.
+- CI روی head `47af90907f3dc468f2b13ca7142f3114bc644442` موفق شد: `postgres-migration-test`، `production-baseline-upgrade-test`، `edge-function-contract-tests` و `validate`. اجراها: [53111048672](https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/53111048672) و [53111048671](https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/53111048671).
+- PR #280 همچنان Draft و ادغام‌نشده است. موفقیت CI، آمادگی انتشار یا اثبات کامل رفتار در Production را نشان نمی‌دهد؛ تست ارتقای Production از snapshot هدفمند و پاک‌سازی‌شده استفاده می‌کند.
+- مانع انتشار باقی‌مانده: در snapshot خواندنی Production، `private.root_authorities` و `private.admin_memberships` خالی‌اند؛ عضویت عمومی legacy به‌صورت خودکار به اختیار خصوصی تبدیل نمی‌شود. مسیر مجاز ایجاد root authority و آزمون end-to-end با هویت واقعی هنوز باید پیش از cutover به‌صورت جداگانه و با مجوز صریح انجام شود.
+- تابع `shipment-operations` هنوز در Production deploy نشده و client cutover انجام نشده است. سیاست‌های legacy و تابع قدیمی `transition_shipment` تا هماهنگی انتشار باقی می‌مانند؛ در نتیجه SEC-01C از نظر کد و CI آماده بازبینی است، اما اعمال امنیتی آن در Production تکمیل‌شده محسوب نمی‌شود.
+- هیچ Migration، SQL write، Edge deployment، تغییر Secret/تنظیمات، Storage mutation یا تغییر داده‌ای در Supabase Production انجام نشده است.
+- PR: https://github.com/behnamzarei20-arch/LOGIRAN/pull/280
