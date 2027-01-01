@@ -53,6 +53,19 @@ INSERT INTO public.cargo (
    'SEC-01D second heavy cargo','Tehran','Karaj','general',10000,'truck_heavy',CURRENT_DATE,'open',true)
 ON CONFLICT (id) DO NOTHING;
 
+-- Exercise Production per-ton pricing when the legacy column is present.
+DO $sec01d_price_mode_fixture$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'cargo' AND column_name = 'price_mode'
+  ) THEN
+    EXECUTE 'UPDATE public.cargo SET price_mode = $1 WHERE id = $2'
+      USING 'تنی', '10000000-0000-4000-8000-000000000021'::uuid;
+  END IF;
+END;
+$sec01d_price_mode_fixture$;
+
 INSERT INTO public.commission_settings (rate_percent, is_active)
 VALUES (5, true);
 
@@ -148,7 +161,14 @@ BEGIN
     WHERE shipment.offer_id = v_offer
       AND shipment.vehicle_id = '10000000-0000-4000-8000-000000000012'
       AND shipment.commission_rate IS NOT DISTINCT FROM offer.commission_rate
-      AND shipment.commission_amount IS NOT DISTINCT FROM offer.commission_amount
+      AND shipment.agreed_price_toman = CASE
+        WHEN to_jsonb(cargo)->>'price_mode' = 'تنی'
+          THEN round(offer.offered_price_toman * cargo.weight_kg / 1000)
+        ELSE offer.offered_price_toman
+      END
+      AND shipment.commission_amount = round(
+        shipment.agreed_price_toman * coalesce(offer.commission_rate, 0) / 100
+      )
   ) OR NOT EXISTS (
     SELECT 1 FROM public.offers
     WHERE id = v_offer
@@ -245,6 +265,15 @@ BEGIN
     WHERE driver_id='10000000-0000-4000-8000-000000000001' AND is_active
   ) THEN
     RAISE EXCEPTION 'VEHICLE_REVIEW_LEFT_AN_ACTIVE_SELECTION';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.vehicle_verification_events
+    WHERE vehicle_id='10000000-0000-4000-8000-000000000012'
+      AND driver_id='10000000-0000-4000-8000-000000000001'
+      AND actor_id='10000000-0000-4000-8000-000000000004'
+      AND status_from='active' AND status_to='inactive'
+  ) THEN
+    RAISE EXCEPTION 'VEHICLE_REVIEW_HISTORY_EVENT_MISSING';
   END IF;
   PERFORM set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
   BEGIN
