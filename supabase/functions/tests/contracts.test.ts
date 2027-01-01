@@ -52,6 +52,22 @@ Deno.test("app events cannot carry search or location fields", () => {
   }, "web"), "APP_EVENT_FIELDS_INVALID");
 });
 
+Deno.test("create_offer never accepts a client-selected vehicle", () => {
+  const offer = parseCargoOperation({
+    action: "create_offer",
+    cargo_id: "00000000-0000-4000-8000-000000000021",
+    offered_price_toman: 4500000,
+    message: "ready",
+  });
+  assert(offer.action === "create_offer", "create offer action mismatch");
+  assertThrows(() => parseCargoOperation({
+    action: "create_offer",
+    cargo_id: "00000000-0000-4000-8000-000000000021",
+    vehicle_id: "10000000-0000-4000-8000-000000000012",
+    offered_price_toman: 4500000,
+  }), "CARGO_FIELDS_INVALID");
+});
+
 Deno.test("cargo payload rejects unknown fields and requires canonical route keys", () => {
   const create = parseCargoOperation({
     action: "create_cargo",

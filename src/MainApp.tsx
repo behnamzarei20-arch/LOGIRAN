@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { WindowPullToRefresh } from '@/components/WindowPullToRefresh';
 import { Button } from '@/components/ui/Button';
+import { DriverVehiclesPage } from '@/components/DriverVehiclesPage';
 import { RulesContent } from '@/components/RulesContent';
 import { Card, CardBody } from '@/components/ui/Card';
 import { useAuth } from '@/contexts/AuthContext';
@@ -271,7 +272,7 @@ function FacelessAvatar({ className = 'h-16 w-16' }: { className?: string }) {
 }
 
 export function MainApp() {
-  const { profile, session, signOut } = useAuth();
+  const { profile, session, signOut, isDemoMode } = useAuth();
   // A full browser refresh always starts at the home page, regardless of the current section or URL hash.
   const [page, setPage] = useState<Page>('home');
   // Keep the selected main tab independently from the leaf page. Nested pages
@@ -1035,14 +1036,13 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
       { title:'دعوت از دوستان', icon:Share2, action:inviteFriends, tone:'text-[#D97706]' },
       { title:'خروج از حساب کاربری', icon:LogOut, action:()=>setShowLogoutConfirm(true), tone:'text-[#D92D3A]' },
     ];
-    const vehicleSaved = Boolean(window.localStorage.getItem('bbberah_vehicle_v1'));
     const identityLabel = identityVerified ? 'تأیید شده' : identityRejected ? 'نیازمند اصلاح' : identityPending ? 'در انتظار بررسی' : 'تأیید نشده';
     const identityTone = identityVerified ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : identityRejected ? 'border-red-200 bg-red-50 text-red-700' : identityPending ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-gray-200 bg-gray-100 text-gray-700';
     const renderMenuCard = (item: typeof wideItems[number] | typeof compactItems[number], compact=false) => {
       const Icon=item.icon;
       const isWide = !compact;
-      const status = item.title === 'احراز هویت' ? identityLabel : item.title === 'خودروی من' ? (vehicleSaved ? 'ثبت شده' : 'ثبت نشده') : item.title === 'اشتراک' ? 'خرید بسته' : '';
-      const statusTone = item.title === 'احراز هویت' ? identityTone : item.title === 'خودروی من' ? (vehicleSaved ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-gray-200 bg-gray-100 text-gray-600') : item.title === 'اشتراک' ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-blue-100 bg-blue-50 text-blue-700';
+      const status = item.title === 'احراز هویت' ? identityLabel : item.title === 'خودروی من' ? 'مدیریت ناوگان' : item.title === 'اشتراک' ? 'خرید بسته' : '';
+      const statusTone = item.title === 'احراز هویت' ? identityTone : item.title === 'خودروی من' ? 'border-blue-100 bg-blue-50 text-blue-700' : item.title === 'اشتراک' ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-blue-100 bg-blue-50 text-blue-700';
       return <button key={item.title} type="button" onClick={item.action} className={`flex h-[72px] min-h-[72px] w-full min-w-0 items-center rounded-xl border border-[#D9E2EC] bg-white px-3 text-[#032E5C] shadow-sm transition-colors hover:border-[#032E5C]/35 hover:bg-[#F7F9FC] active:scale-[0.99] ${isWide ? 'justify-between text-right' : 'justify-center gap-2 text-center'} text-[18px]`}>
         {isWide ? <>
           <span className="flex min-w-0 items-center gap-2 text-right">
@@ -2509,7 +2509,7 @@ const ProfilePage = () => <div className="space-y-3">
       <WindowPullToRefresh enabled={(page === 'search' && searchSubmitted) || page === 'nearby' || page === 'nearby-results' || page === 'frequent-route'} onRefresh={refreshLoadCards} onRefreshRejected={() => notify('به‌روزرسانی کارت‌های بار انجام نشد.')} shiftListOnPull={false} accentColor="#1677E8">
       <div>
         {pendingContactLoadId && page!=='contact-report' && <button type="button" onClick={()=>{const load=loads.find(l=>l.id===pendingContactLoadId); if(load){setSelected(load);go('contact-report');}}} className="w-full mb-4 rounded-lg border-2 border-amber-200 bg-amber-50 p-4 text-right text-amber-900 shadow-sm"><b className="block">⚠️ این بار هنوز تعیین تکلیف نشده است</b><span className="block text-xs font-bold mt-1">نتیجه تماس را ثبت کنید تا این یادآوری بسته شود.</span></button>}
-        {page==='home' ? <HomePage/> : page==='search' ? <SearchPage/> : page==='profile' ? <AccountHome/> : page==='features' ? SimplePage() : page==='cargo-detail' ? <DetailPage/> : page==='publisher-loads' || page==='destination-loads' ? SimplePage() : page==='offer-detail' ? <OfferDetailPage/> : page==='verification-intro' ? <VerificationIntroPage/> : page==='verification' ? <VerificationPage/> : page==='vehicle-dashboard' ? SimplePage() : page==='vehicle-select' ? SimplePage() : page==='vehicle' ? SimplePage() : page==='vehicle-loader' ? SimplePage() : page==='trailer-select' ? SimplePage() : page==='jooft-usage' ? SimplePage() : page==='jooft-feature' ? SimplePage() : page==='tak-usage' ? SimplePage() : page==='tak-feature' ? SimplePage() : page==='komionet-usage' ? SimplePage() : page==='komionet-feature' ? SimplePage() : page==='van-usage' ? SimplePage() : page==='van-feature' ? SimplePage() : page==='flatbed-size' ? SimplePage() : page==='report' ? <ViolationReportPage/> : page==='origin-select' ? <LocationSelectPage mode="origin"/> : page==='destination-select' ? <LocationSelectPage mode="destination"/> : page==='nearby-destination-select' ? <LocationSelectPage mode="nearby-destination"/> : page==='nearby-results' ? <NearbyResultsPage/> : page==='destination-all' ? <AllDestinationCitiesPage/> : page==='frequent-route' ? <FrequentRoutePage/> : page==='contact-report' ? <ContactReportPage/> : SimplePage()}
+        {page==='home' ? <HomePage/> : page==='search' ? <SearchPage/> : page==='profile' ? <AccountHome/> : page==='features' ? SimplePage() : page==='cargo-detail' ? <DetailPage/> : page==='publisher-loads' || page==='destination-loads' ? SimplePage() : page==='offer-detail' ? <OfferDetailPage/> : page==='verification-intro' ? <VerificationIntroPage/> : page==='verification' ? <VerificationPage/> : page==='vehicle-dashboard' ? <DriverVehiclesPage userId={session?.user.id ?? null} isDemoMode={isDemoMode}/> : page==='vehicle-select' ? SimplePage() : page==='vehicle' ? SimplePage() : page==='vehicle-loader' ? SimplePage() : page==='trailer-select' ? SimplePage() : page==='jooft-usage' ? SimplePage() : page==='jooft-feature' ? SimplePage() : page==='tak-usage' ? SimplePage() : page==='tak-feature' ? SimplePage() : page==='komionet-usage' ? SimplePage() : page==='komionet-feature' ? SimplePage() : page==='van-usage' ? SimplePage() : page==='van-feature' ? SimplePage() : page==='flatbed-size' ? SimplePage() : page==='report' ? <ViolationReportPage/> : page==='origin-select' ? <LocationSelectPage mode="origin"/> : page==='destination-select' ? <LocationSelectPage mode="destination"/> : page==='nearby-destination-select' ? <LocationSelectPage mode="nearby-destination"/> : page==='nearby-results' ? <NearbyResultsPage/> : page==='destination-all' ? <AllDestinationCitiesPage/> : page==='frequent-route' ? <FrequentRoutePage/> : page==='contact-report' ? <ContactReportPage/> : SimplePage()}
       </div>
       </WindowPullToRefresh>
     </main>

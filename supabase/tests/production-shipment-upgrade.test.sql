@@ -245,3 +245,27 @@ END;
 $$;
 
 SELECT 'Production snapshot shipment upgrade compatibility tests passed.' AS result;
+
+-- SEC-01D: the legacy offer created by the Production RPC fixture is backfilled
+-- from the exact linked vehicle row; the migration must not invent unavailable data.
+DO $vehicle_offer_snapshot_backfill$
+DECLARE
+  v_snapshot jsonb;
+BEGIN
+  SELECT offer.vehicle_snapshot
+    INTO v_snapshot
+  FROM public.offers AS offer
+  JOIN public.cargo AS cargo ON cargo.id = offer.cargo_id
+  WHERE cargo.title = 'Cargo for regression'
+    AND offer.driver_id = '00000000-0000-0000-0000-000000000004'
+  ORDER BY offer.created_at DESC
+  LIMIT 1;
+
+  IF v_snapshot IS NULL
+    OR v_snapshot ->> 'plate_number' <> 'TEST-PLATE-01'
+    OR v_snapshot ->> 'vehicle_type' <> 'truck_medium'
+    OR v_snapshot ->> 'legacy_backfill' <> 'true' THEN
+    RAISE EXCEPTION 'PRODUCTION_LEGACY_OFFER_VEHICLE_SNAPSHOT_BACKFILL_FAILED';
+  END IF;
+END;
+$vehicle_offer_snapshot_backfill$;

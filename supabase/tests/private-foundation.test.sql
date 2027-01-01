@@ -14,6 +14,25 @@ INSERT INTO public.user_role_memberships (user_id, role, status)
 VALUES ('00000000-0000-0000-0000-000000000101', 'shipper', 'active')
 ON CONFLICT (user_id, role) DO NOTHING;
 
+-- The driver used by the offer RPC regression has a verified profile and one
+-- explicitly selected approved vehicle.
+INSERT INTO public.driver_profiles (user_id, verification_status)
+VALUES ('00000000-0000-0000-0000-000000000101','verified')
+ON CONFLICT (user_id) DO UPDATE SET verification_status = 'verified';
+
+INSERT INTO public.vehicles (
+  id, driver_id, plate_number, vehicle_type, capacity_kg, status, is_active
+) VALUES (
+  '00000000-0000-0000-0000-000000000201',
+  '00000000-0000-0000-0000-000000000101',
+  'RPC-DRIVER-101',
+  'truck_medium',
+  5000,
+  'active',
+  true
+)
+ON CONFLICT (id) DO NOTHING;
+
 DO $$
 BEGIN
   IF NOT EXISTS (
