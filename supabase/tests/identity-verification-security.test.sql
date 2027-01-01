@@ -94,7 +94,7 @@ BEGIN
   PERFORM public.review_identity_verification(
     current_setting('test.identity_submission_id')::uuid,
     'needs_correction',
-    'Please upload a clearer document.'
+    'Internal reviewer-only note.'
   );
 END;
 $$;
@@ -108,7 +108,7 @@ BEGIN
     SELECT 1 FROM public.identity_verification_submissions
     WHERE id = v_submission_id
       AND status = 'needs_correction'
-      AND reviewer_note = 'Please upload a clearer document.'
+      AND reviewer_note = 'Internal reviewer-only note.'
       AND reviewed_by = '10000000-0000-4000-8000-000000000302'
   ) THEN
     RAISE EXCEPTION 'IDENTITY_REVIEW_RESULT_NOT_PERSISTED';
@@ -272,6 +272,15 @@ BEGIN
       AND policyname IN ('identity_docs_upload_own_folder', 'identity_docs_read_owner_or_admin')
   ) THEN
     RAISE EXCEPTION 'IDENTITY_STORAGE_CLIENT_POLICIES_STILL_PRESENT';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'identity_verification_submissions'
+      AND column_name IN ('national_id', 'national_id_number', 'national_id_raw')
+  ) THEN
+    RAISE EXCEPTION 'RAW_NATIONAL_ID_COLUMN_PRESENT';
   END IF;
 END;
 $$;
