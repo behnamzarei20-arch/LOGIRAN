@@ -1223,3 +1223,15 @@
 - دو Actor با operation/key یکسان در نشست‌های مستقل و barrier هم‌زمان claim/effect/complete می‌کنند؛ جداسازی ردیف‌ها، اثرها و replay هر Actor بررسی می‌شود.
 - fixture مستقل پیشنهادی است؛ موفقیت آن اثبات نمی‌کند Migrationهای main، execute_cargo_operation، RPCهای legacy یا Production همین semantics را دارند.
 - پذیرش نهایی منوط به CI کامل سبز و ثبت شواهد واقعی run است. PR #282/#283 باید Draft/Open/Unmerged بمانند؛ main، شاخه‌های #278/#279، Migration محصول، Secrets و Production بدون تغییر؛ SEC-02A مسدود/اثبات‌نشده.
+
+
+### نتیجه CI هارنس idempotency تقویت‌شده — 2027-01-01
+
+- Commit کد و تست: `33a7fc3d1985071254256294e5f116ff912883fd`؛ اجرای GitHub Actions: `53195210927`، workflow `Validate Supabase migration chain`، نتیجه نهایی `success`.
+- هر سه job موفق شدند: `postgres-migration-test`، `production-baseline-upgrade-test` و `edge-function-contract-tests`.
+- شواهد job PostgreSQL موقت: `IDEM-02 canonical JSON SHA-256 + mismatch processing/completed: PASS`؛ `IDEM-03 rollback atomicity + no false completion: PASS`؛ `IDEM-04 monotonic fencing + stale renew/complete/effect rejection: PASS`؛ `IDEM-01 deterministic overlap + one domain effect + completed replay: PASS`؛ `Two-actor concurrent overlap + separate domain effects + stable independent replay: PASS`؛ و `All isolated idempotency contract scenarios passed.`
+- اجرای CI روی PostgreSQL موقت انجام شد. این fixture قرارداد پیشنهادی مستقل است و هیچ اثباتی درباره هم‌ترازی Migrationهای محصول یا رفتار Supabase Production ارائه نمی‌کند.
+- PR #283 پس از اجرا `Open / Draft / Unmerged` با head برابر commit آزموده‌شده باقی ماند؛ PR #282 نیز `Open / Draft / Unmerged` ماند. هیچ Merge/Rebase انجام نشد.
+- دفتر وظایف در همین شاخه پس از CI ثبت شد؛ این تغییر مستنداتی پس از commit آزموده‌شده است و کد/تست را تغییر نمی‌دهد. هیچ تغییری در main، شاخه‌های #278/#279، Migration محصول، Secrets یا Supabase Production انجام نشد؛ SEC-02A همچنان مسدود/اثبات‌نشده است.
+- لینک CI: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/53195210927
+- لینک commit کد/تست: https://github.com/behnamzarei20-arch/LOGIRAN/commit/33a7fc3d1985071254256294e5f116ff912883fd
