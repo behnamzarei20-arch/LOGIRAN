@@ -27,3 +27,5 @@ echo 'Running CON-04/CON-05 two-session offer lock probes on disposable PostgreS
 bash scripts/test-offer-lock-concurrency.sh
 echo 'Running L-01/L-02 two-session accept authorization race probes on disposable PostgreSQL'
 bash scripts/test-accept-offer-authorization-concurrency.sh
+echo 'Running isolated IDEM-01..04 and two-actor idempotency contract tests on disposable PostgreSQL'
+bash scripts/test-idempotency-contract.sh
