@@ -1036,14 +1036,13 @@ offers:'پیشنهادهای من', 'offer-detail':'جزئیات پیشنهاد'
       { title:'دعوت از دوستان', icon:Share2, action:inviteFriends, tone:'text-[#D97706]' },
       { title:'خروج از حساب کاربری', icon:LogOut, action:()=>setShowLogoutConfirm(true), tone:'text-[#D92D3A]' },
     ];
-    const vehicleSaved = Boolean(window.localStorage.getItem('bbberah_vehicle_v1'));
     const identityLabel = identityVerified ? 'تأیید شده' : identityRejected ? 'نیازمند اصلاح' : identityPending ? 'در انتظار بررسی' : 'تأیید نشده';
     const identityTone = identityVerified ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : identityRejected ? 'border-red-200 bg-red-50 text-red-700' : identityPending ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-gray-200 bg-gray-100 text-gray-700';
     const renderMenuCard = (item: typeof wideItems[number] | typeof compactItems[number], compact=false) => {
       const Icon=item.icon;
       const isWide = !compact;
-      const status = item.title === 'احراز هویت' ? identityLabel : item.title === 'خودروی من' ? (vehicleSaved ? 'ثبت شده' : 'ثبت نشده') : item.title === 'اشتراک' ? 'خرید بسته' : '';
-      const statusTone = item.title === 'احراز هویت' ? identityTone : item.title === 'خودروی من' ? (vehicleSaved ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-gray-200 bg-gray-100 text-gray-600') : item.title === 'اشتراک' ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-blue-100 bg-blue-50 text-blue-700';
+      const status = item.title === 'احراز هویت' ? identityLabel : item.title === 'خودروی من' ? 'مدیریت ناوگان' : item.title === 'اشتراک' ? 'خرید بسته' : '';
+      const statusTone = item.title === 'احراز هویت' ? identityTone : item.title === 'خودروی من' ? 'border-blue-100 bg-blue-50 text-blue-700' : item.title === 'اشتراک' ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-blue-100 bg-blue-50 text-blue-700';
       return <button key={item.title} type="button" onClick={item.action} className={`flex h-[72px] min-h-[72px] w-full min-w-0 items-center rounded-xl border border-[#D9E2EC] bg-white px-3 text-[#032E5C] shadow-sm transition-colors hover:border-[#032E5C]/35 hover:bg-[#F7F9FC] active:scale-[0.99] ${isWide ? 'justify-between text-right' : 'justify-center gap-2 text-center'} text-[18px]`}>
         {isWide ? <>
           <span className="flex min-w-0 items-center gap-2 text-right">
