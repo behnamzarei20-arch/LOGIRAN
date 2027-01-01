@@ -290,13 +290,7 @@ DECLARE
   v_driver_id uuid;
   v_driver_verified boolean;
 BEGIN
-  IF v_actor IS NULL THEN
-    RAISE EXCEPTION 'ADMIN_REQUIRED' USING ERRCODE = '42501';
-  END IF;
-  PERFORM 1 FROM public.user_role_memberships
-  WHERE user_id = v_actor AND role = 'admin' AND status = 'active'
-  FOR UPDATE;
-  IF NOT FOUND THEN
+  IF v_actor IS NULL OR NOT private.has_admin_permission('vehicle.review') THEN
     RAISE EXCEPTION 'ADMIN_REQUIRED' USING ERRCODE = '42501';
   END IF;
   PERFORM 1 FROM public.profiles
