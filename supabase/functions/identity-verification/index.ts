@@ -310,7 +310,7 @@ async function signedFile(auth: Awaited<ReturnType<typeof authenticate>>, body: 
   const path = fileKind === "identity_document" ? submission.identity_document_path : submission.face_photo_path;
   const { error: auditError } = await admin.from("identity_verification_access_events").insert({
     submission_id: submissionId,
-    actor_id: userId,
+    actor_id: auth.userId,
     file_kind: fileKind,
     request_id: request.headers.get("x-request-id")?.slice(0, 128) ?? null,
   });
