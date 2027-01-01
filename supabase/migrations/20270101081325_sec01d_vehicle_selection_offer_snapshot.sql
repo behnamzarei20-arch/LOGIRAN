@@ -1,4 +1,8 @@
 -- SEC-01D: enforce one driver-selected approved vehicle and preserve offer-time snapshots.
+-- Production already has this legacy switch; ensure fresh installs expose the same contract.
+ALTER TABLE public.cargo
+  ADD COLUMN IF NOT EXISTS accept_offers boolean NOT NULL DEFAULT false;
+
 -- Additive and backward-compatible. This migration is source-controlled only; do not
 -- apply it to Supabase Production without separate explicit deployment approval.
 
