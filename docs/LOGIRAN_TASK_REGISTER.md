@@ -945,3 +945,12 @@
 - سند تست نیز به همین تفکیک اصلاح شد؛ مشخصات سه سطح isolation و سناریوی کلید غایب به CON-03B متصل است. هیچ‌یک از این تست‌ها در این ثبت به‌عنوان اجراشده معرفی نمی‌شود.
 - اسناد در وضعیت پیش‌نویس باقی می‌مانند؛ ارجاعات کد نیازمند تطبیق با diff زنده‌اند و همه concurrency/Production claims تا حصول شواهد واقعی باز / اثبات‌نشده هستند.
 - این ثبت فقط مستندسازی در شاخه مستقل است؛ PR، Merge، اجرای تست، Migration، deploy یا هر تغییر Supabase Production انجام یا مجاز نشده است.
+
+
+### بازنگری طرح تست چندتراکنشی — 2027-01-01
+
+- نسخه ارسالی جدید در `docs/locking/02_MULTI_TRANSACTION_TEST_PLAN.md` جایگزین نسخه قبلی شد.
+- تفکیک CON-03A (رقابت ساخت اولیه و اجرای هم‌زمان `handle_new_user`) از CON-03B (delete/re-insert عضویت) با جزئیات اجرایی مستقل ثبت شد.
+- CON-03B شامل توالی دو session، شاخه معکوس، سه سطح isolation، SQLSTATEها و شاخه phantom/کلید غایب است؛ CON-03A شامل fixture فاقد profile/membership، رقابت `ON CONFLICT DO NOTHING` و بررسی profile/membership/event است.
+- timeoutهای harness همچنان پیشنهادی و کالیبره‌نشده‌اند. تمام تست‌ها اجرا‌نشده و **باز / اثبات‌نشده** هستند تا شواهد PostgreSQL موقت ثبت شود.
+- فقط فایل مستندات و این دفتر در شاخه `docs/concurrency-locking-cutover-drafts` تغییر کرده‌اند؛ main، PRها و Supabase Production تغییر نکرده‌اند.
