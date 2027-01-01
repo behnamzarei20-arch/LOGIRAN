@@ -108,8 +108,11 @@ export function projectIdentityStatus(
 
 export function statusForIdentityError(message: string): number {
   if (message === "AUTHENTICATION_REQUIRED") return 401;
-  if (message === "ACTIVE_ROLE_REQUIRED" || message === "ADMIN_REQUIRED") return 403;
+  if (message === "ACTIVE_ROLE_REQUIRED" || message === "ADMIN_REQUIRED" ||
+      message === "CORS_ORIGIN_NOT_ALLOWED") return 403;
+  if (message === "IDENTITY_SUBMISSION_NOT_FOUND") return 404;
   if (message === "IDENTITY_SUBMISSION_ALREADY_PENDING" || message === "NATIONAL_ID_ALREADY_USED") return 409;
+  if (message === "ACTION_INVALID") return 400;
   if (message === "RATE_LIMIT_EXCEEDED") return 429;
   if (message === "FILE_SIZE_INVALID" || message === "FILE_TYPE_NOT_ALLOWED" ||
       message === "NATIONAL_ID_INVALID" || message.endsWith("_INVALID")) return 400;
