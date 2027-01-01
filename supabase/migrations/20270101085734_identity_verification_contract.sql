@@ -314,7 +314,11 @@ BEGIN
     UPDATE public.driver_profiles
     SET verification_status =
           CASE WHEN p_status = 'verified' THEN 'verified' ELSE 'rejected' END,
-        verification_note = p_reviewer_note
+        verification_note = CASE
+          WHEN p_status = 'needs_correction' THEN 'مدارک ارسالی نیازمند اصلاح هستند.'
+          WHEN p_status = 'rejected' THEN 'احراز هویت تأیید نشد.'
+          ELSE NULL
+        END
     WHERE user_id = v_submission.user_id;
     IF NOT FOUND THEN
       RAISE EXCEPTION 'DRIVER_PROFILE_NOT_FOUND' USING ERRCODE = 'P0002';
@@ -323,7 +327,11 @@ BEGIN
     UPDATE public.shipper_profiles
     SET verification_status =
           CASE WHEN p_status = 'verified' THEN 'verified' ELSE 'rejected' END,
-        verification_note = p_reviewer_note
+        verification_note = CASE
+          WHEN p_status = 'needs_correction' THEN 'مدارک ارسالی نیازمند اصلاح هستند.'
+          WHEN p_status = 'rejected' THEN 'احراز هویت تأیید نشد.'
+          ELSE NULL
+        END
     WHERE user_id = v_submission.user_id;
     IF NOT FOUND THEN
       RAISE EXCEPTION 'SHIPPER_PROFILE_NOT_FOUND' USING ERRCODE = 'P0002';
