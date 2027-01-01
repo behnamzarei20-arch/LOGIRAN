@@ -1145,3 +1145,21 @@
 - تابع `shipment-operations` هنوز در Production deploy نشده و client cutover انجام نشده است. سیاست‌های legacy و تابع قدیمی `transition_shipment` تا هماهنگی انتشار باقی می‌مانند؛ در نتیجه SEC-01C از نظر کد و CI آماده بازبینی است، اما اعمال امنیتی آن در Production تکمیل‌شده محسوب نمی‌شود.
 - هیچ Migration، SQL write، Edge deployment، تغییر Secret/تنظیمات، Storage mutation یا تغییر داده‌ای در Supabase Production انجام نشده است.
 - PR: https://github.com/behnamzarei20-arch/LOGIRAN/pull/280
+
+## SEC-01D — اجرای کنترل انتخاب خودرو و snapshot پیشنهاد — 2027-01-01
+
+- PR: https://github.com/behnamzarei20-arch/LOGIRAN/pull/281
+- شاخه: `work/sec-01d-vehicle-selection`؛ پایه PR، شاخه تجمیع SEC-01C یعنی `work/sec-01c-consolidated` است. PR #281 باید پس از بازبینی/تعیین تکلیف #280 بررسی شود و هنوز Draft است.
+- Migration رسمی `20270101081325_sec01d_vehicle_selection_offer_snapshot.sql` با Supabase CLI 3.8.0 در workflow محدود به شاخه تولید شد؛ workflow موقت bootstrap پس از تولید فایل حذف شده است.
+- `vehicles.is_active` از وضعیت تأیید `vehicles.status` جدا شد؛ انتخاب قبلی در صورت وجود حفظ می‌شود و در غیر این صورت برای داده‌های قدیمی، قدیمی‌ترین خودروی تأییدشده به‌صورت قطعی انتخاب می‌شود. partial unique index و CHECK constraint حداکثر یک خودروی فعال و فقط از میان خودروهای تأییدشده را تضمین می‌کنند.
+- RPC جدید `set_active_vehicle` با idempotency، مالکیت خودرو، عضویت فعال راننده، حساب فعال و احراز راننده را کنترل می‌کند. replay یک idempotency key قدیمی انتخاب فعلی را برنمی‌گرداند.
+- هر دو مسیر legacy یعنی `public.create_offer` و مرز server-side یعنی `public.execute_cargo_operation` فقط از خودروی فعال انتخاب‌شده استفاده می‌کنند؛ ارسال `vehicle_id` از payload پذیرفته نمی‌شود. نوع و ظرفیت خودرو در سمت سرور بررسی می‌شود.
+- هر پیشنهاد snapshot تغییرناپذیر از پلاک، نوع، ظرفیت و ابعاد خودرو در لحظه ثبت دارد. پیشنهادهای قدیمی از ردیف خودروی موجود backfill می‌شوند؛ اگر منبع تاریخی در دسترس نباشد، نبود snapshot واقعی صریح ثبت می‌شود. تغییر انتخاب بعدی، snapshot پیشنهاد قبلی را تغییر نمی‌دهد؛ پذیرش پیشنهاد به خودروی اصلی تا وقتی تأیید آن معتبر است متصل می‌ماند.
+- `review_vehicle` با غیرفعال‌شدن خودرو، انتخاب فعال آن را نیز پاک می‌کند و اختیار بازبینی را از مدل عمومی admin به `private.has_admin_permission('vehicle.review')` منتقل می‌کند؛ دسترسی برای root authority و نقش operations تعریف شده است. تمام mappingهای قبلی helper خصوصی، از جمله `operations.manage` و مجوزهای analytics، حفظ شده‌اند.
+- جدول audit `vehicle_verification_events` در زنجیره Migration موجود شد؛ خواندن برای راننده صاحب پرونده و operations/root، نوشتن فقط از مسیر سرور و رویدادها append-only هستند. جدول `public.idempotency_records` و ستون legacy `cargo.accept_offers` نیز برای همسان‌سازی fresh install با قرارداد Production پوشش داده شدند؛ کلاینت دسترسی مستقیم به idempotency records ندارد.
+- مجوز INSERT/UPDATE/DELETE مستقیم authenticated روی `vehicles` و `offers` لغو و مسیرهای RPC امن حفظ شدند.
+- تست‌های fresh-install و Production-baseline اضافه/به‌روزرسانی شدند: backfill پیشنهادهای legacy، انتخاب/تعویض خودرو، idempotency، مالکیت، رد خودروی pending، ناسازگاری نوع/ظرفیت، رد پیشنهاد بدون خودروی انتخاب‌شده، snapshot و audit تغییرناپذیر، پذیرش پیشنهاد پس از تعویض انتخاب، مجوز private reviewer و ACLهای مستقیم.
+- CI روی head `21159b8f7a326958c460d1c36020d3966e0f3329` موفق شد: `postgres-migration-test`، `production-baseline-upgrade-test` و `edge-function-contract-tests` همگی success؛ run: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/53115264078
+- **مرز تکمیل SEC-01D:** backend/schema/RPC و تست‌های ارتقا موفق‌اند؛ اما UI واقعی انتخاب خودرو هنوز به RPC متصل نشده است. صفحه فعلی خودرو در Driver PWA هنوز demo/local-state است. تا اتصال فهرست خودروهای واقعی و کنترل فعال‌سازی در UI و تست end-to-end آن، SEC-01D کاملاً بسته محسوب نمی‌شود.
+- PR #281 mergeable است اما Draft و ادغام‌نشده باقی می‌ماند؛ به‌دلیل وابستگی به #280، به‌صورت مستقل روی main ادغام نشود.
+- هیچ Migration، SQL write، Edge deployment، تغییر Secret/تنظیمات، Storage mutation یا داده‌ای در Supabase Production انجام نشده است.
