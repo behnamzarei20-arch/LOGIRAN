@@ -869,6 +869,246 @@
 - کامیت ادغام: https://github.com/behnamzarei20-arch/LOGIRAN/commit/ed318af7999385bca068f601b3a35293c9f4c5b5
 - CI: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52918802701 و https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52918802736
 
+
+## SEC-01C — پیاده‌سازی انتقال وضعیت Shipment (شاخه توسعه) — 2026-12-31
+
+**مبنای کار:** دفتر مرکزی وظایف از شاخه main با blob `2be4f4716e490d271b94e88a905d628f52beb153` و راهنمای مهارت Supabase دوباره خوانده شد. دامنه، همان SEC-01C تأییدشده در گفت‌وگو است. این بسته فقط در شاخه توسعه نوشته می‌شود؛ هیچ تغییر Production مجاز یا انجام نشده است.
+
+### یافته‌های مبنایی
+- مسیر execute_cargo_operation در main، هنگام پذیرش پیشنهاد، Shipment را با وضعیت اولیه created می‌سازد؛ بنابراین نخستین انتقال معتبر راننده created → accepted است.
+- private.operation_idempotency دارای کلید یکتای (operation_name, idempotency_key)، actor، request hash و state/result است؛ RPC جدید از همین سازوکار استفاده می‌کند.
+- private.has_admin_permission(text) بر auth.uid() تکیه دارد؛ RPC فراخوانی‌شده با service_role نباید از آن برای تشخیص actor استفاده کند. مجوز root و عضویت فعال operations در خود RPC با p_actor_user_id بررسی می‌شود و mapping مجوز operations.manage نیز اضافه شده است.
+- جست‌وجوی call-siteها helperهای قدیمی updateShipmentStatus، createShipmentEvent و createNotification را بدون مصرف‌کننده بیرونی قابل مشاهده نشان داد؛ مسیر write مستقیم غیراتمیک حذف و wrapper سروری جایگزین شده است. getUnreadNotificationCount حفظ شده است.
+- سابقه ممیزی Production در همین دفتر نشان می‌دهد schema و lineage واقعی Production با main یکسان نیست و برخی schemaهای خصوصی main در Production غایب‌اند؛ بنابراین این Migration تا طراحی reconcile/upgrade سازگار، برای Production قابل اجرا تلقی نمی‌شود.
+
+### تغییرات شاخه work/sec-01c-shipment-operations
+- supabase/migrations/20261231070824_shipment_operations.sql: RPC اتمیک public.execute_shipment_transition، قفل ردیف Shipment، idempotency، بررسی actor/profile/membership، انتقال‌های مجاز، به‌روزرسانی cargo، event و notification و audit برای لغو پس از pickup؛ revoke دسترسی‌های مستقیم authenticated برای write روی shipments/events/notifications.
+- supabase/functions/shipment-operations/index.ts: Edge Function احراز bearer JWT و فراخوانی RPC با service_role.
+- supabase/functions/_shared/shipment-contract.ts: اعتبارسنجی UUID، action و اندازه reason.
+- supabase/functions/_shared/runtime.ts: افزودن authenticateActiveUser بدون تغییر semantics تابع authenticateAccount.
+- supabase/functions/tests/contracts.test.ts: تست قرارداد Shipment.
+- supabase/tests/shipment-transition.test.sql: تست چرخه کامل، replay idempotency، نقش نامجاز، لغو پیش از pickup، محدودیت لغو پس از pickup، دلیل اجباری، audit، notifications و ACL.
+- scripts/test-supabase-migrations.sh: افزودن تست SQL جدید به runner.
+- .github/workflows/supabase-migration-check.yml: افزودن Edge Function جدید به type-check.
+- supabase/config.toml: verify_jwt = true برای endpoint جدید.
+- src/lib/api.ts: حذف write مستقیم قدیمی و افزودن wrapper transitionShipmentStatus.
+
+### قواعد انتقال پیاده‌شده
+- راننده: created → accepted → picked_up → in_transit → delivered.
+- صاحب کالا: delivered → completed.
+- طرف حمل فقط پیش از pickup می‌تواند لغو کند؛ پس از pickup فقط root فعال یا operations فعال مجاز با دلیل حداقل ۸ نویسه می‌تواند لغو کند.
+- هر انتقال در یک transaction شامل status، cargo، event و notification است؛ replay همان idempotency key نتیجه تکراری برمی‌گرداند.
+- داده و عملیات Production، Migration history و deploy تغییر نکرده‌اند.
+
+### وضعیت آزمون و مانع
+- در زمان ثبت اولیه این بخش، CI هنوز اجرا نشده بود؛ نتیجه نهایی در زیربخش «نتیجه CI و اصلاح آزمون SEC-01C» ثبت شده است.
+- به علت عدم دسترسی محیط اجرا به شبکه GitHub، clone محلی و اجرای مستقیم Deno/PostgreSQL در این محیط ممکن نشد؛ اعتبارسنجی نهایی باید از CI واقعی PR انجام شود.
+- ریسک باز: تطبیق رفتار RPC و ACLهای Migration با schema واقعی Production جداگانه لازم است؛ این PR صرفاً source-main/harness را پوشش می‌دهد و مجوز deploy نیست.
+- شاخه توسعه: work/sec-01c-shipment-operations.
+
+
+### نتیجه CI و اصلاح آزمون SEC-01C — 2026-12-31
+
+- اجرای نخست PR #276 با run شماره 52928047044: job قراردادهای Edge موفق شد؛ job PostgreSQL به‌درستی Migrationها را اعمال کرد اما assertion تعداد اعلان‌های لغو را اشتباه برابر ۲ انتظار داشت، درحالی‌که دو اعلان قبلی accept/picked_up نیز برای همان Shipment وجود داشت. این خطای fixture/test بود، نه شکست تراکنش RPC.
+- تست اصلاح شد تا چهار اعلان مورد انتظار (accept، pickup و دو اعلان لغو ادمین) را بررسی کند؛ هیچ منطق Production یا Migration برای عبور صوری از تست تغییر نکرد.
+- اجرای دوم روی head کد `123a127843c467d8774919740bcfc4538b0f2dc9` با run `52928224509` کاملاً موفق شد: `edge-function-contract-tests` و `postgres-migration-test` هر دو success؛ لاگ runner پیام `SEC-01C shipment transition tests passed` را ثبت کرد. تست upgrade از pre-membership snapshot و تست legacy admin/user RPC نیز موفق شدند.
+- بررسی کامل کیفیت PR با run `52928224503` نیز success شد: TypeScript typecheck، Deno admin analytics typecheck، catalogue validation، ESLint، production build با demo disabled و بررسی نبود demo credentials همگی موفق.
+- لینک‌ها: [CI مهاجرت و Shipment](https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52928224509) · [کیفیت و Build](https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52928224503) · [اجرای نخست و علت اصلاح](https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52928047044).
+- این CIها فقط PostgreSQL موقت GitHub Actions را هدف گرفتند؛ هیچ Migration، deploy، secret update یا data/config mutation در Supabase Production انجام نشده است.
+- PR #276 همچنان Draft و ادغام‌نشده است؛ موفقیت CI مجوز Merge یا Production deployment نیست.
+
+
+### سخت‌سازی تکمیلی پس از بازبینی RPCهای قدیمی — 2026-12-31
+
+- بازبینی دوباره Migration پایه نشان داد public.create_notification و public.create_shipment_event هر دو SECURITY DEFINER هستند و بدنه آن‌ها actor/گیرنده/مشارکت را اعتبارسنجی نمی‌کند؛ محدودکردن table INSERT به‌تنهایی این مسیرهای RPC را نمی‌بست.
+- Migration SEC-01C اکنون EXECUTE هر دو تابع قدیمی را از PUBLIC، anon، authenticated و service_role لغو می‌کند. این توابع call-site فعال در main نداشتند و wrapperهای قدیمی حذف شده‌اند؛ مسیر جدید صرفاً execute_shipment_transition است.
+- تست SQL اکنون نبود EXECUTE برای هر چهار نقش روی هر دو RPC قدیمی را assert می‌کند.
+- اجرای نهایی روی کد head `2cfa47c6cb466d531505827dacfd4896b77006a2` با موفقیت کامل پایان یافت: [Migration/PostgreSQL/Edge tests run 52928577163](https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52928577163). هر دو job موفق شدند؛ fresh migration chain، SEC-01C shipment transition tests، pre-membership upgrade و legacy admin/user RPC regression همگی success شدند.
+- هنگام ثبت اولیه این بخش، بررسی TypeScript/ESLint/build/demo-disabled در run `52928577190` هنوز در حال اجرا بود؛ نتیجه نهایی در bullet بعدی تصحیح شده است.
+- این hardening و همه تست‌ها فقط در شاخه توسعه و PostgreSQL موقت CI اجرا شده‌اند؛ Supabase Production همچنان بدون تغییر است.
+
+- نتیجه نهایی run `52928577190` نیز **success** شد: Deno admin analytics typecheck، TypeScript typecheck، catalogue validation، ESLint، production build با demo disabled و scan نبود demo credentials همگی موفق شدند. بنابراین هر دو workflow روی کد head فوق موفق‌اند.
+
+
+## ممیزی سازگاری SEC-01C با Supabase Production — فقط خواندنی — 2026-12-31
+
+**دامنه و ایمنی:** پروژه Supabase با نام LOGIRAN و ref `xbqqbybxipmbfifluixy` فقط با `list_projects`، `list_migrations`، `list_edge_functions` و SELECT از کاتالوگ‌های PostgreSQL بررسی شد. هیچ INSERT/UPDATE/DELETE، DDL، Migration، deploy، secret یا تنظیمی اجرا نشد.
+
+### نتیجه قطعی: Migration فعلی SEC-01C با Production سازگار نیست و نباید deploy شود
+
+1. **تاریخچه Migration متفاوت است.** Production فقط ۱۰ migration ثبت‌شده دارد؛ آخرین نسخه `20261217075502` است. Migrationهای پایه main از جمله `20261226100000_create_private_analytics_foundation.sql`، `20261226100100_create_private_operations_foundation.sql`، `20261226100200_server_write_boundary.sql` و `20261230101000_provision_and_authorize_role_memberships.sql` در تاریخچه Production وجود ندارند.
+2. **کل schema خصوصی در Production وجود ندارد.** فهرست schemaها شامل `auth`, `extensions`, `graphql`, `graphql_public`, `public`, `realtime`, `storage`, `supabase_migrations`, `vault` است و `private` غایب است. در نتیجه `private.admin_memberships`, `private.root_authorities`, `private.admin_audit_events`, `private.operation_idempotency`, `private.has_active_user_role(uuid,text)` و `private.has_admin_permission(text)` همگی غایب‌اند؛ RPC جدید SEC-01C به این اشیا وابسته است و در ابتدای اجرا به schema/function/table ناموجود می‌رسد.
+3. **دو REVOKE در Migration به RPCهای ناموجود اشاره می‌کنند.** Production فاقد `public.create_notification(uuid,text,text,text,uuid)` و `public.create_shipment_event(uuid,text,text,text,text,uuid)` است. بنابراین این دستورات در Migration فعلی نیز بدون اصلاح امضای واقعی/guard وجود تابع، خطا می‌دهند.
+4. **مدل idempotency دو lineage متفاوت دارد.** Production دارای `public.idempotency_records` با کلید `(actor_id, operation_name, idempotency_key)` و idempotency مبتنی بر UUID/payload hash/response است؛ `private.operation_idempotency` با کلید متنی، request hash و state/result در Production وجود ندارد. این دو ساختار معادل نیستند و نباید جایگزین یکدیگر فرض شوند.
+5. **مدل ادمین متفاوت است.** Production از `public.has_active_role('admin')` و عضویت عمومی admin استفاده می‌کند؛ مدل main/SEC-01C به `private.admin_memberships` و `private.root_authorities` متکی است. هر دو جدول خصوصی و هر دو helper در Production غایب‌اند. مهاجرت هویت/اختیارات ادمین باید جداگانه طراحی شود؛ هیچ ادمینی را خودکار به root یا operations تبدیل نکن.
+6. **چرخه پذیرش Shipment متفاوت است.** بدنه زنده `public.accept_offer(uuid,uuid)` در Production هنگام قبول پیشنهاد، Shipment را مستقیماً با status=`accepted` می‌سازد و رویداد `accepted` ثبت می‌کند. مسیر main که مبنای Migration فعلی است Shipment را با status=`created` ایجاد می‌کند و RPC جدید action=`accept` فقط `created → accepted` را می‌پذیرد. پس action پذیرش SEC-01C با جریان واقعی Production سازگار نیست؛ قبل از تغییر باید قرارداد قبول پیشنهاد و Shipmentهای موجود تعیین تکلیف شود.
+7. **یک مسیر قدیمی حساس هنوز فعال است.** Production تابع `public.transition_shipment(uuid,text,text,uuid)` را با `SECURITY DEFINER` و EXECUTE برای `authenticated` و `service_role` دارد. Migration SEC-01C فعلی آن را revoke/retire نمی‌کند؛ در نتیجه حتی پس از فراهم‌کردن پیش‌نیازهای private، RPC قدیمی همچنان یک مسیر موازی تغییر وضعیت خواهد بود و باید در طراحی اصلاح شود.
+8. **بخش‌هایی از schema حمل هم‌خوان‌اند.** Production ستون‌های اصلی `shipments` شامل cargo/shipper/driver/offer/vehicle/status/timestamps/confirmation/cancellation را دارد؛ status check هر هفت مقدار `created, accepted, picked_up, in_transit, delivered, completed, cancelled` را می‌پذیرد. `shipment_events` نیز eventهای accepted/picked_up/in_transit/delivered/completed/cancelled را می‌پذیرد و notifications انواع status/pickup/delivery مورد استفاده را دارد. این هم‌خوانی جزئی، کمبود زیرساخت خصوصی یا تفاوت lifecycle را رفع نمی‌کند.
+9. **ACL جدولی فعلی Production از برخی جهات از Migration جدید محدودتر است.** کاتالوگ مجوزها نشان می‌دهد authenticated در حال حاضر UPDATE روی shipments و INSERT روی shipment_events/notifications ندارد؛ SELECT دارد. بااین‌حال RLS policyهای INSERT/UPDATE وجود دارند و RPC قدیمی SECURITY DEFINER قابل اجراست. تغییر ACL باید بر مبنای privilege واقعی و role ownership بازطراحی شود، نه با فرض اینکه وضعیت Production عین main است.
+10. **Edge Functions مستقر:** فقط `identity-verification` در فهرست ACTIVE با `verify_jwt=true` مشاهده شد؛ `shipment-operations` در Production مستقر نیست.
+
+### طبقه‌بندی نتیجه
+- `BLOCKER`: private schema و وابستگی‌های اصلی غایب؛ RPCهای هدف REVOKE غایب؛ lifecycle accept متفاوت؛ RPC قدیمی transition فعال؛ migration history عقب‌تر از main.
+- `MATCH/PARTIAL`: ستون‌ها و checkهای اصلی Shipment/Event/Notification تا حدی با نیاز انتقال وضعیت هم‌خوان‌اند؛ authenticated مستقیم مجوزهای write جدولی موردنظر را ندارد.
+- **تصمیم:** Migration فعلی `20261231070824_shipment_operations.sql` فقط برای زنجیره main و PostgreSQL موقت CI معتبر است؛ برای Production قابل اجرا نیست. هیچ تغییری روی Production انجام نشده است.
+
+### گام طراحی بعدی (هنوز اجرا نشده)
+قبل از هر کد یا Migration جدید، یک طرح سازگاری مستقل لازم است:
+- انتخاب baseline واقعی Production و تثبیت snapshot/schema inventory؛
+- تصمیم صریح درباره مهاجرت مرحله‌ای private foundation و idempotency، بدون overwrite کردن `public.idempotency_records`؛
+- تعریف نگاشت امن ادمین‌های موجود به staff/root فقط با تأیید مالک و بدون ارتقای خودکار؛
+- یکسان‌سازی پذیرش پیشنهاد و وضعیت اولیه Shipment با حفظ رکوردهای موجود؛
+- retire کردن `public.transition_shipment` فقط پس از جایگزینی و تست مسیر جدید؛
+- تطبیق امضا/ACL RPCهای واقعاً موجود و نوشتن تست upgrade از snapshot Production؛
+- بررسی Edge Function و client release order تا هیچ کلاینتی پیش از deploy امن، endpoint غایب را فراخوانی نکند.
+
+این مرحله فقط ممیزی خواندنی است؛ هر تغییر schema، Migration، Edge deploy یا data backfill نیازمند شرح فایل‌به‌فایل و تأیید صریح جداگانه است.
+
+
+## SEC-01C — پل سازگاری خط مبنای Production و آزمون ارتقا — 2026-12-31
+
+**مبنای تازه:** ممیزی فقط‌خواندنی روی پروژه Supabase با ref `xbqqbybxipmbfifluixy` تکرار شد. هیچ SQL تغییردهنده، Migration، deploy، secret یا تنظیمی در Production اجرا نشد.
+
+### یافته‌های تکمیلی از کاتالوگ زنده
+- `public.user_role_memberships` در Production با ساختار قدیمی‌تر وجود دارد: `id uuid` کلید اصلی، یکتایی `(user_id, role)`، نقش‌های `driver/shipper/admin`، وضعیت‌های `active/suspended/revoked` و ستون‌های `granted_by/created_at`. ستون‌های مورد انتظار Migration main یعنی `granted_at/updated_at` در این snapshot وجود نداشتند.
+- `public.user_role_membership_events` در Production دارای `id uuid`، `membership_id` اجباری، `user_id`، `role`، `action` اجباری، `actor_id` و `created_at` است؛ ستون‌های lineage جدید یعنی `event_type`، `actor_user_id`، `source`، `reason_code`، `idempotency_key` و `occurred_at` وجود نداشتند.
+- `public.idempotency_records` دارای `id uuid`، `actor_id`، `operation_name`، `idempotency_key uuid`، `payload_hash`، `response` و `created_at` است. این جدول و کلید UUID آن باید حفظ شود.
+- تابع Production `public.accept_offer(uuid,uuid)` Shipment را مستقیماً با وضعیت `accepted` می‌سازد و رکورد idempotency را در `public.idempotency_records` ذخیره می‌کند.
+- تابع `public.transition_shipment(uuid,text,text,uuid)` همچنان مسیر legacy با `SECURITY DEFINER` و مجوز اجرای authenticated/service_role است؛ در این بسته عمداً قطع نشده، چون cutover باید پس از هماهنگی کلاینت و endpoint جدید انجام شود.
+
+### تغییرات شاخه `work/sec-01c-prod-compat`
+- `supabase/migrations/20261230100000_create_user_role_memberships.sql`: پل افزایشی برای ستون‌های قدیمی عضویت و رویداد اضافه شد. `granted_at/updated_at` به جدول عضویت افزوده می‌شوند؛ ستون‌های جدید رویداد افزوده و از `action/actor_id/created_at` به‌صورت قابل‌ردیابی backfill می‌شوند. `membership_id/action` قدیمی حذف نمی‌شوند، اما برای درج رویدادهای جدید nullable می‌شوند. شناسه‌ها و تاریخچه قدیمی حفظ می‌شوند.
+- `supabase/migrations/20261231070824_shipment_operations.sql`: REVOKE توابع کمکی قدیمی فقط در صورت وجود امضای دقیق تابع اجرا می‌شود؛ نبودن آن‌ها در Production دیگر باعث شکست Migration نمی‌شود.
+- fixtureهای `production-legacy-admin-authorization.test.sql` و `production-legacy-user-rpcs.test.sql` به ساختار مشاهده‌شده Production نزدیک‌تر شدند؛ شامل شناسه UUID رویدادها، زمان‌ها، کلید اصلی/یکتایی عضویت و ستون‌های پروفایل.
+- `scripts/test-production-shipment-upgrade.sh` و `supabase/tests/production-shipment-upgrade.test.sql` افزوده شدند. این تست‌ها در دیتابیس موقت مستقل، snapshot ساختاری پاک‌سازی‌شده را می‌سازند و migrationهای پس از آخرین نسخه مشاهده‌شده Production یعنی `20261217075502` را به ترتیب اجرا می‌کنند.
+- Workflow یک job مستقل PostgreSQL 17 برای اجرای این آزمون اضافه کرده است.
+- آزمون سازگاری بررسی می‌کند: حفظ idempotency قدیمی، عدم ارتقای خودکار ادمین عمومی به root/operations، حفظ Shipmentهای موجود با وضعیت accepted، انتقال accepted → picked_up، replay idempotency، رد پذیرش دوباره، و حفظ مسیر legacy تا cutover برنامه‌ریزی‌شده.
+
+### مرز ایمنی و وضعیت
+- این fixture یک snapshot ساختاریِ هدفمند از جداول/RPCهای مرتبط و actorهای مصنوعی است، نه dump کامل کل schema Production؛ داده یا شناسهٔ کاربر Production در آن کپی نشده است.
+- تغییر Migrationهای فوق فقط در شاخه توسعه و برای lineageای است که در Production هنوز اعمال نشده‌اند؛ هیچ Migration تاریخی اعمال‌شده در Production بازنویسی نشده است.
+- CI روی commit `31d11827ff2bf9c7f54e902626acb143b5abc5c1` با موفقیت کامل شد: `postgres-migration-test`، `edge-function-contract-tests` و `production-baseline-upgrade-test` هر سه سبز هستند. گزارش: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52934339135 . این نتیجه فقط fixture ساختاری هدفمند را اعتبارسنجی می‌کند و dump کامل Production یا مجوز deploy نیست.
+- هیچ Migration، deploy، تغییر ACL، داده یا تنظیمی در Supabase Production اجرا نشده است.
+- `public.transition_shipment` فعلاً فعال باقی می‌ماند؛ غیرفعال‌سازی آن یک مرحله cutover جداگانه پس از rollout کلاینت/Edge و آزمون rollback است.
+- شاخه: `work/sec-01c-prod-compat`؛ این شاخه روی شاخه SEC-01C سوار است و باید ابتدا بازبینی/ادغام شود تا تغییرات آن وارد PR اصلی SEC-01C شوند.
+
+
+### یافتهٔ مسدودکنندهٔ تکمیلی: پروفایل و trigger ثبت‌نام Production — 2026-12-31
+
+**بررسی read-only تازه روی Supabase Production** با project ref `xbqqbybxipmbfifluixy` انجام شد؛ فقط کاتالوگ و شمارش‌های تجمیعی خوانده شدند.
+
+- جدول `public.profiles` در Production ستون‌های `id, phone, full_name, avatar_url, status, city, created_at, updated_at` دارد و **ستون `role` ندارد**. تعداد رکوردهای profiles در snapshot برابر صفر بود.
+- در Production هیچ trigger کاربری روی `auth.users` وجود ندارد؛ فقط trigger به‌روزرسانی زمان در `public.profiles` مشاهده شد.
+- تعداد ردیف‌های `public.user_role_memberships` و `public.user_role_membership_events` نیز صفر است.
+- در Production روی `public.user_role_membership_events` هیچ trigger غیرسیستمی وجود ندارد؛ بنابراین backfill فعلی قبل از ساخت append-only trigger با مانع trigger قدیمی مواجه نمی‌شود.
+- روی `public.shipments(cargo_id)` از قبل unique index با نام `shipments_cargo_id_key` وجود دارد و duplicate cargo_id در snapshot مشاهده نشد؛ guard شاخه برای جلوگیری از ساخت ایندکس تکراری لازم است.
+
+**مانع تازه و قطعی برای ارتقا:** Migration `20261226100400_harden_phone_auth_profile_provisioning.sql` تابع `public.handle_new_user()` را طوری تعریف می‌کند که در `profiles.role` درج کند، اما ستون را اضافه نمی‌کند و trigger روی `auth.users` نیز نمی‌سازد. Migration `20261230100000_create_user_role_memberships.sql` نیز در backfill و شمارش legacy admin/pending به `profiles.role` ارجاع می‌دهد. چون Production این ستون را ندارد، زنجیرهٔ فعلی برای Production سازگار نیست؛ حتی اگر تست CI فعلی سبز باشد.
+
+**علت کشف‌نشدن در CI فعلی:** fixture رگرسیون `production-legacy-admin-authorization.test.sql` ستون `role` را از ابتدا به جدول مصنوعی profiles اضافه می‌کند و runner همان fixture را قبل از Migrationها اجرا می‌کند؛ بنابراین تفاوت واقعی Production را پنهان می‌کند. fixture همچنین نبود trigger روی `auth.users` را بازنمایی نمی‌کند.
+
+**گام اصلاحی لازم پیش از هر merge/deploy:**
+1. طراحی سازگار و افزایشی برای افزودن `profiles.role` بدون انتساب خودکار نقش نادرست به پروفایل‌های قدیمی؛ در صورت نبود منبع نقش معتبر، ارتقا باید fail-closed شود.
+2. ایجاد و تست trigger `auth.users` برای `handle_new_user`، با بررسی اینکه trigger تکراری/متعارض ساخته نشود.
+3. اصلاح fixture و runner تا ابتدا ساختار واقعی Production (بدون ستون role و بدون trigger ثبت‌نام) را بسازند؛ سپس Migrationها را اعمال و ایجاد ستون، تابع و trigger را تست کنند.
+4. تست درج Auth user مصنوعی، ایجاد profile، نقش مجاز، عدم اعتماد به `raw_user_meta_data` و حفظ رفتار کاربران قدیمی.
+5. اجرای مجدد CI PostgreSQL 17 و بازبینی PR.
+
+**وضعیت ایمنی:** فقط SELECT کاتالوگ و شمارش‌های تجمیعی اجرا شد. هیچ کاربر/پروفایل واقعی خوانده یا کپی نشد؛ هیچ SQL تغییردهنده، Migration، deploy، secret یا تنظیم Production اجرا نشد. PRهای #276 و #277 همچنان باید باز و ادغام‌نشده بمانند تا این blocker برطرف شود.
+
+
+### تکمیل بستهٔ سازگاری پروفایل و ثبت‌نام در Production snapshot — 2026-12-31
+
+**دامنهٔ تأییدشده اجرا شد** روی شاخهٔ مستقل `work/sec-01c-prod-compat`؛ هیچ تغییری در Supabase Production انجام نشد.
+
+#### تغییرات
+- `supabase/migrations/20261226100000_create_private_analytics_foundation.sql`: ستون `profiles.role` پیش از ساخت triggerهای وابسته، به‌صورت nullable و با constraint مقادیر مجاز `driver/shipper/admin` افزوده می‌شود. برای ردیف‌های قدیمی مقداردهی یا حدس نقش انجام نمی‌شود.
+- `supabase/migrations/20261230100000_create_user_role_memberships.sql`: backfill فقط profileهایی را در نظر می‌گیرد که نقش معتبر و صریح driver/shipper دارند. گزارش preflight تعداد عضویت‌های عمومی admin قدیمی را از خود جدول memberships می‌شمارد و آن‌ها را بدون ارتقای خودکار به private root/operations حفظ می‌کند.
+- `supabase/migrations/20261230101000_provision_and_authorize_role_memberships.sql`: trigger ثبت‌نام `auth.users` فقط در صورت نبود trigger موجود برای `public.handle_new_user()` نصب می‌شود. اگر trigger موجود از نوع دیگری، غیرفعال، یا تکراری باشد، Migration با خطای روشن متوقف می‌شود؛ triggerهای نامرتبط حذف یا جایگزین نمی‌شوند.
+- نقش ثبت‌نام فقط از `raw_app_meta_data` سروری و با allowlist driver/shipper گرفته می‌شود؛ نقش‌های غیرمجاز مانند admin به driver پیش‌فرض محدود می‌شوند. `raw_user_meta_data.role` مبنای اعطای نقش نیست.
+- `supabase/tests/production-legacy-admin-authorization.test.sql`: fixture پایهٔ Production دیگر ستون `profiles.role` ندارد؛ ردیف‌های admin فقط در مدل legacy membership ثبت می‌شوند.
+- فایل جدید `supabase/tests/production-profile-preflight.test.sql`: پیش از Migrationها نبود ستون role و نبود trigger روی auth.users را assert می‌کند.
+- `scripts/test-production-shipment-upgrade.sh`: preflight جدید را پیش از اجرای Migrationهای پس از Production head اجرا می‌کند.
+- `supabase/tests/production-shipment-upgrade.test.sql`: حفظ null بودن role پروفایل قدیمی، وجود دقیقاً یک trigger فعال AFTER INSERT، ایجاد membership برای driver/shipper از app metadata، نادیده‌گرفتن role دستکاری‌شده در user metadata و رد اعطای admin هنگام signup را آزمایش می‌کند.
+
+#### اصلاح در مسیر تست
+- اجرای اولیه روی commit `d240c5bc0db715d2d8091d7c2a218c240c2184c2` به‌درستی شکست خورد: Migration پایهٔ analytics پیش از Migration عضویت‌ها، trigger `BEFORE UPDATE OF role` می‌ساخت و ستون هنوز وجود نداشت.
+- بر اساس همین شاهد، افزودن nullable role به ابتدای Migration پایهٔ `20261226100000` منتقل شد و افزودن تکراری از Migration عضویت‌ها حذف شد.
+- اجرای نهایی روی code head `7be6f9af70270a16e60e03f798ac889da04e8510` با موفقیت کامل پایان یافت:
+  - run `52938462318`: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52938462318
+  - `production-baseline-upgrade-test`: success؛ ساختار بدون role/trigger را پیش از Migrationها بررسی کرد، تمام Migrationهای پس از `20261217075502` را به ترتیب اعمال کرد و تست‌های signup/role و shipment را گذراند.
+  - `postgres-migration-test`: success.
+  - `edge-function-contract-tests`: success.
+  - لاگ preflight تعداد دو عضویت عمومی admin مصنوعی را حفظ‌شده و بدون ارتقای خودکار به private admin گزارش کرد.
+- اجرای ناموفق قبلی `52937976724` به‌عنوان سابقهٔ اصلاح‌شده ثبت می‌شود؛ نتیجهٔ معتبر نهایی run `52938462318` است.
+
+#### مرز اطمینان و ایمنی
+- این آزمون، snapshot ساختاری هدفمند و داده‌های کاملاً مصنوعی است؛ dump کامل Production یا اثبات تمام رفتارهای زنده نیست.
+- صفر بودن ردیف‌های Production در snapshot قبلی profiles/memberships همچنان محدودیت شواهد داده‌ای است؛ تست ثبت‌نام با actorهای مصنوعی انجام شد.
+- هیچ SQL write/DDL، Migration، deploy، secret/config یا data mutation در Supabase Production اجرا نشده است.
+- PR #277 همچنان Draft، باز و ادغام‌نشده است و PR #276 نیز نباید تا بازبینی combined diff و تعیین تکلیف موانع باقی‌مانده ادغام شود.
+- کامیت code head تست‌شده: https://github.com/behnamzarei20-arch/LOGIRAN/commit/7be6f9af70270a16e60e03f798ac889da04e8510
+
+### اصلاح بازبینی Migration عضویت‌ها — 2026-12-31
+
+**دامنهٔ تأییدشده:** فقط سه فایل روی شاخهٔ مستقل `work/sec-01c-prod-compat`؛ بدون merge و بدون هرگونه تغییر در Supabase Production.
+
+- در `supabase/migrations/20261230100000_create_user_role_memberships.sql` شرط backfill اکنون `actor_user_id IS NULL` را نیز پوشش می‌دهد؛ بنابراین مقدار actor legacy حتی وقتی سایر lineage fields از قبل پر شده‌اند، از قلم نمی‌افتد.
+- پاک‌سازی خاموش `reason_code` نامعتبر حذف شد. Migration اکنون پیش از ادامه، وجود مقدار خارج از بازهٔ ۱ تا ۸۰ را با خطای روشن اعلام می‌کند و دادهٔ تاریخی را تغییر/تهی نمی‌کند؛ رفع دادهٔ ناسازگار باید آگاهانه و پیش از ارتقا انجام شود.
+- `supabase/tests/production-shipment-upgrade.test.sql` تطبیق actor legacy را assert می‌کند و رد مقدار `reason_code` خارج از constraint را می‌آزماید.
+- محدودیت آزمون: این تست fixture پس از Migration، رفتار backfill و constraint نهایی را می‌سنجد؛ اجرای واقعی Migration روی یک دیتابیس جداگانه با رکورد reason_code نامعتبر در این بستهٔ سه‌فایلی شبیه‌سازی نشده است. برای اثبات end-to-end شکست خود Migration در برابر دادهٔ ناسازگار، باید runner/fixture جداگانه‌ای در بسته‌ای مستقل اضافه شود.
+- معیار پذیرش نهایی: CI روی head تازهٔ این شاخه موفق باشد؛ PRهای #276 و #277 باز و ادغام‌نشده باقی بمانند؛ هیچ SQL/DDL/Migration/deploy در Production اجرا نشود.
+- نتیجهٔ CI پس از اصلاح: run [52940021446](https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52940021446) روی head `2e3028b989acfead8ef376c5a4f0f57021bd1ff1` با نتیجهٔ `success` کامل شد؛ هر سه job یعنی `postgres-migration-test`، `edge-function-contract-tests` و `production-baseline-upgrade-test` موفق شدند. این CI کد اصلاح‌شده را روی PostgreSQL موقت و fixture هدفمند Production آزمود، نه روی Supabase Production.
+
+### آزمون منفی واقعی Migration برای reason_code تاریخی نامعتبر — 2026-12-31
+
+**دامنهٔ تأییدشده:** فقط سه فایل روی شاخهٔ `work/sec-01c-prod-compat`؛ بدون تغییر Migration اصلی، بدون merge و بدون هرگونه تغییر در Supabase Production.
+
+- فایل جدید `supabase/tests/production-membership-invalid-reason-code.fixture.sql` یک دیتابیس آزمایشی مستقل با schema قدیمی عضویت و یک رویداد تاریخی دارای `reason_code` با طول ۸۱ می‌سازد؛ داده‌ها کاملاً مصنوعی‌اند.
+- `scripts/test-production-shipment-upgrade.sh` پس از سناریوی مثبت، دیتابیس موقت دوم می‌سازد و فقط Migration پل عضویت `20261230100000_create_user_role_memberships.sql` را روی fixture منفی اجرا می‌کند.
+- runner موفقیت ناخواستهٔ Migration را رد می‌کند؛ همچنین صرف هر خطای عمومی را کافی نمی‌داند و باید متن دقیق guard مورد انتظار را در خروجی ببیند.
+- پس از رد Migration، runner مقدار تاریخی `reason_code` را دوباره می‌خواند و برابری دقیق آن با مقدار اولیه را assert می‌کند؛ بنابراین حذف/تهی‌سازی یا تغییر مقدار پذیرفته نمی‌شود.
+- دیتابیس منفی نیز با trap پاک‌سازی می‌شود؛ اجرای runner همچنان فقط با `LOGIRAN_TEST_DISPOSABLE_DB=1` مجاز است.
+- معیار پذیرش: اجرای CI کامل روی head جدید موفق باشد؛ PRهای #276 و #277 باز و ادغام‌نشده بمانند؛ هیچ SQL/DDL/Migration/deploy در Supabase Production اجرا نشود.
+- نتیجهٔ CI: run [52943234279](https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52943234279) روی head `76fbe76cc080f783dc2a0ee18cf785795b7584f1` با نتیجهٔ `success` کامل شد. هر سه job یعنی `production-baseline-upgrade-test`، `postgres-migration-test` و `edge-function-contract-tests` موفق شدند؛ job ارتقای Production baseline شامل اجرای runner با دیتابیس منفی مستقل نیز موفق شد.
+- آزمون فقط در PostgreSQL موقت GitHub Actions اجرا می‌شود و به‌تنهایی سازگاری کامل با Production زنده را اثبات نمی‌کند.
+
+
+
+### بازبینی یکپارچهٔ PRهای SEC-01C و موانع پیش از ادغام — 2026-12-31
+
+این بازبینی از وضعیت شاخهٔ اصلی و دو PR انجام شد. نتیجه، ثبت موانع و ترتیب ادامه است؛ به‌هیچ‌وجه مجوز Merge، انتشار یا تغییر Production محسوب نمی‌شود.
+
+#### وضعیت PR و شواهد CI
+- PR #276: https://github.com/behnamzarei20-arch/LOGIRAN/pull/276 — آخرین وضعیت بازبینی‌شده: open، Draft، unmerged؛ head برابر `bd5825cfd88cc5b6915f8fa164ca16da41106158`.
+- PR #277: https://github.com/behnamzarei20-arch/LOGIRAN/pull/277 — آخرین وضعیت بازبینی‌شده: open، Draft، unmerged؛ head برابر `f895869fb916e0846aca3d8e7ad888cc030b1369` و base برابر شاخهٔ `work/sec-01c-shipment-operations`. بنابراین #277 یک PR زنجیره‌ای روی #276 است و نباید مستقل یا مستقیم به main ادغام شود.
+- CIهای مشاهده‌شده:
+  - PR #276، Migration و تست‌های PostgreSQL: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52931158241 — success روی head ثبت‌شدهٔ #276.
+  - PR #276، کنترل‌های کیفیت: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52931158234 — success روی head ثبت‌شدهٔ #276.
+  - PR #277، ارتقای baseline و تست‌های مرتبط: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/52943234279 — success؛ کد تست‌شده head برابر `76fbe76cc080f783dc2a0ee18cf785795b7584f1` بود و پس از آن تغییر docs-only به head فعلی `f895869...` اضافه شده است.
+- سبز بودن CIها فقط نتایج همان headها و fixtureهای تست‌شده را ثابت می‌کند؛ به معنی آمادگی ادغام یا اثبات کامل رفتار Production نیست.
+
+#### موانع و یافته‌های بازبینی
+1. **مسیر تغییر وضعیت legacy هنوز فعال است.** در Production تابع `public.transition_shipment(uuid,text,text,uuid)` با `SECURITY DEFINER` و EXECUTE برای `authenticated` و `service_role` باقی است. PR #277 عمداً آن را تا cutover حفظ می‌کند؛ بنابراین مسیر موازی قدیمی هنوز وجود دارد و قواعد مسیر جدید را الزاماً enforce نمی‌کند. غیرفعال‌سازی باید فقط در بستهٔ cutover هماهنگ، پس از اتصال و rollout کلاینت/Edge، آزمون rollback و تأیید مستقل انجام شود.
+2. **API جدید هنوز به رابط‌های کاربری متصل نیست.** جست‌وجوی مخزن برای `transitionShipmentStatus(` فقط تعریف wrapper در `src/lib/api.ts` را نشان داد و call-site فعالی در UI اپ راننده یا صاحب کالا پیدا نشد. در نتیجه endpoint جدید و wrapper فعلاً به‌تنهایی چرخهٔ عملیاتی UI را کامل نمی‌کنند. پیش از ادغام باید مسیرهای واقعی UI، وضعیت‌های مجاز، مدیریت خطا و idempotency/retry در کلاینت طراحی و جداگانه بازبینی شوند.
+3. **Provisioning ادمین‌های عملیات/root تعیین تکلیف نشده است.** مدل Production از `public.has_active_role('admin')` و عضویت‌های عمومی قدیمی استفاده می‌کند؛ مدل جدید به `private.admin_memberships` و `private.root_authorities` متکی است. هیچ ارتقای خودکار ادمین قدیمی انجام نمی‌شود که تصمیم ایمنی درستی است، اما مسیر provisioning صریح، مورد تأیید مالک و قابل ممیزی برای `operations.manage` و root هنوز تعریف/اثبات نشده است. تا آن زمان لغو پس از pickup توسط ادمین عملیات در Production قابل اتکا و اثبات‌شده نیست؛ هیچ کاربر قدیمی نباید خودکار ارتقا یابد.
+4. **fixture سازگاری Production کامل نیست.** آزمون ارتقای Production یک snapshot ساختاری هدفمند با actorهای مصنوعی است، نه dump کامل schema زنده. CI سبز، triggerها، ownershipها، تمام ACL/RLS policyها، constraintها، indexها، توابع و داده‌های واقعی Production را به‌طور کامل پوشش نمی‌دهد. پیش از انتشار باید تفاوت‌های باقیمانده با inventory زنده به‌صورت read-only بررسی و fixture بر اساس شواهد تکمیل شود.
+5. **قرارداد پذیرش Shipment در Production با baseline کد متفاوت است.** تابع زندهٔ `public.accept_offer(uuid,uuid)` Shipment را مستقیماً با status برابر `accepted` می‌سازد؛ baseline main مورد استفادهٔ PR #276 از وضعیت `created` و انتقال `created → accepted` استفاده می‌کند. مسیر cutover باید این تفاوت را صریحاً حل کند تا پذیرش دوباره یا انتقال نامعتبر ایجاد نشود.
+6. **وضعیت زیرساخت Production همچنان با زنجیرهٔ main متفاوت است.** inventory قبلی نشان داده بود migration history Production تا `20261217075502` است، schema `private` و foundationهای موردنیاز در آن snapshot وجود نداشتند و Edge Function جدید `shipment-operations` نیز deploy نشده بود. این شواهد باید پیش از هر طرح انتشار دوباره read-only تازه‌سازی شوند؛ هیچ‌کدام مجوز اجرای Migration یا deploy نیستند.
+
+#### ترتیب پیشنهادی ادامه
+1. ابتدا قرارداد lifecycle پذیرش و انتقال را با رفتار واقعی Production هم‌راستا کنیم؛ به‌ویژه وضعیت اولیهٔ Shipment و idempotency.
+2. بستهٔ جداگانه و دقیق برای اتصال UI راننده و صاحب کالا به wrapper جدید تهیه کنیم؛ پیش از اجرا فایل‌ها، call-siteها، حالات UI، اثرات جانبی و تست‌های لازم را مشخص و تأیید صریح بگیریم.
+3. مسیر provisioning محدود و ممیزی‌پذیر برای ادمین عملیات/root طراحی شود؛ بدون ارتقای خودکار عضویت‌های قدیمی و با تست مثبت/منفی.
+4. inventory read-only و fixture ارتقای Production تکمیل شود تا اختلاف‌های schema، trigger، ACL/RLS، ownership و RPCها تا حد قابل دفاع پوشش داده شوند.
+5. پس از rollout هماهنگ endpoint و کلاینت و وجود راه بازگشت آزموده‌شده، برای retire کردن RPC قدیمی یک بستهٔ مستقل با scope و تأیید جداگانه ارائه شود.
+6. سپس combined diff، ترتیب PRهای زنجیره‌ای، CI تازه روی head نهایی و وضعیت تعارض/قابلیت ادغام دوباره بررسی شود. هیچ Merge خودکار انجام نشود.
+
+#### مرز ایمنی
+- در این بازبینی فقط GitHub و شواهد read-only قبلی بررسی شدند؛ هیچ فایل کد، Migration یا تنظیمی تغییر نکرده است.
+- هیچ SQL write/DDL، Migration، deploy، secret/config update یا data mutation در Supabase Production انجام نشده است.
+- PRهای #276 و #277 باز، Draft و ادغام‌نشده باقی می‌مانند تا موانع فوق تعیین تکلیف و برای هر بستهٔ اجرایی scope دقیق جداگانه تأیید شود.
+
 ## اتصال‌ها و سرویس‌های موردنیاز آینده
 
 > این بخش برای ثبت وابستگی‌های بیرونی و اتصال‌هایی است که در مراحل بعدی محصول لازم می‌شوند. ثبت هر مورد به معنی انتخاب قطعی تأمین‌کننده، خرید سرویس، دریافت مجوز، فعال‌سازی یا اجازه تغییر Production نیست. اصل فعلی این است که ساخت هسته محصول متوقف نماند و نقاط اتصال لازم تا حد امکان با معماری امن و قابل توسعه پیش‌بینی شوند. هر اتصال اجرایی باید پیش از شروع، دامنه، فایل‌ها/زیرساخت‌های درگیر، هزینه، قرارداد، حریم خصوصی، روش آزمون و اثرات جانبی مشخص و تأیید شود.
