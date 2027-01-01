@@ -390,5 +390,34 @@ BEGIN
 END;
 $$;
 
+
+-- Regression guard: the legacy create_offer RPC must use the same resource
+-- order as the server operation path: cargo -> driver profile -> vehicle.
+DO $offer_lock_order$
+DECLARE
+  v_definition text := pg_get_functiondef(
+    'public.create_offer(uuid,numeric,text,uuid)'::regprocedure
+  );
+  v_cargo_lock integer;
+  v_driver_lock integer;
+  v_vehicle_lock integer;
+BEGIN
+  v_cargo_lock := strpos(v_definition, 'FROM public.cargo');
+  v_cargo_lock := strpos(substring(v_definition FROM v_cargo_lock), 'FOR UPDATE')
+    + v_cargo_lock - 1;
+  v_driver_lock := strpos(v_definition, 'FROM public.driver_profiles');
+  v_driver_lock := strpos(substring(v_definition FROM v_driver_lock), 'FOR UPDATE')
+    + v_driver_lock - 1;
+  v_vehicle_lock := strpos(v_definition, 'FROM public.vehicles');
+  v_vehicle_lock := strpos(substring(v_definition FROM v_vehicle_lock), 'FOR UPDATE')
+    + v_vehicle_lock - 1;
+
+  IF v_cargo_lock <= 0 OR v_driver_lock <= 0 OR v_vehicle_lock <= 0
+    OR NOT (v_cargo_lock < v_driver_lock AND v_driver_lock < v_vehicle_lock) THEN
+    RAISE EXCEPTION 'CREATE_OFFER_LOCK_ORDER_MUST_BE_CARGO_DRIVER_PROFILE_VEHICLE';
+  END IF;
+END;
+$offer_lock_order$;
+
 ROLLBACK;
 RESET ALL;
