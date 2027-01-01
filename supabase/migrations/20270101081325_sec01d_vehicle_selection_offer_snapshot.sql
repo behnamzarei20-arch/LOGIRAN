@@ -310,6 +310,14 @@ AS $permission$
     );
 $permission$;
 GRANT EXECUTE ON FUNCTION private.has_admin_permission(text) TO authenticated, service_role;
+DO $permission_owner_grant$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'logiran_owner') THEN
+    GRANT USAGE ON SCHEMA private TO logiran_owner;
+    GRANT EXECUTE ON FUNCTION private.has_admin_permission(text) TO logiran_owner;
+  END IF;
+END;
+$permission_owner_grant$;
 
 CREATE OR REPLACE FUNCTION public.review_vehicle(
   p_vehicle_id uuid,
