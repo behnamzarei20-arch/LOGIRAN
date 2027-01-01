@@ -444,6 +444,10 @@ DECLARE
   v_accept_vehicle_start integer;
   v_driver_membership_lock integer;
   v_driver_profile_lock integer;
+  v_driver_profile_query text;
+  v_review_definition text := pg_get_functiondef(
+    'public.review_vehicle(uuid,text,text)'::regprocedure
+  );
   v_admin_membership_lock integer;
 BEGIN
   v_create_start := strpos(v_definition, 'IF p_action = ''create_offer'' THEN');
@@ -490,8 +494,11 @@ BEGIN
   v_driver_membership_lock := strpos(v_accept_body,
     'membership.user_id = v_offer.driver_id');
   v_driver_profile_lock := strpos(v_accept_body,
-    'driver.id = v_offer.driver_id');
-  IF v_driver_membership_lock = 0 OR v_driver_profile_lock = 0 THEN
+    'FROM public.profiles AS driver');
+  v_driver_profile_query := substring(v_accept_body FROM v_driver_profile_lock FOR
+    strpos(substring(v_accept_body FROM v_driver_profile_lock), ';'));
+  IF v_driver_membership_lock = 0 OR v_driver_profile_lock = 0
+    OR position('FOR UPDATE' IN v_driver_profile_query) = 0 THEN
     RAISE NOTICE 'CON-04 L-01/L-02 OPEN: accept_offer validates target driver membership/profile without explicit target-driver row locks; no authorization-lock conformance is claimed';
   ELSE
     RAISE NOTICE 'CON-04 L-01/L-02 target-driver lock clauses found; verify their order and post-lock revalidation in the independent design review';
@@ -499,8 +506,8 @@ BEGIN
 
   -- SEC-02A remains a separate authorization race: has_admin_permission()
   -- is checked before profile/vehicle locks; this diagnostic is not a fix.
-  v_admin_membership_lock := strpos(v_definition,
-    'admin_memberships AS membership');
+  v_admin_membership_lock := strpos(v_review_definition,
+    'FROM private.admin_memberships');
   IF v_admin_membership_lock = 0 THEN
     RAISE NOTICE 'SEC-02A OPEN: review_vehicle admin-membership serialization is outside this test-only change';
   END IF;
