@@ -1,10 +1,11 @@
 # LOGIRAN — یادداشت انطباق Production و طرح Cutover/Rollback
-
 نسخه: پیش‌نویس مرجع طراحی — 2027-01-01  
 وضعیت: **یادداشت طراحی؛ inventory و اجرای Production تأیید نشده؛ مجوز تغییر Production نیست**
 
-## 2-A) وضعیت CI روی SHAهای ثبت‌شده PRها (بررسی خواندنی)
+## 1) هدف و محدودیت
+این سند موانع سازگاری و گزینه‌های cutover را ثبت می‌کند. تمام بررسی‌های Production باید خواندنی و مبتنی بر inventory مجاز باشد. این سند هیچ مجوزی برای Migration، deploy، Edge Function، تغییر secret/config/data یا هر mutation در Supabase Production ایجاد نمی‌کند.
 
+## 2-A) وضعیت CI روی SHAهای ثبت‌شده PRها (بررسی خواندنی)
 نتایج ثبت‌شده در بررسی قبلی برای SHAهای زیر گزارش شده‌اند. زمان دقیق اجرای هر workflow در شواهد نگهداری‌شده این بسته ثبت نشده است؛ بنابراین زمان زیر به‌عنوان زمان تأیید تازه یا زمان اجرای GitHub Actions جا زده نمی‌شود.
 
 | PR | SHA بررسی‌شده | Workflowهای موفق مشاهده‌شده | تعداد run موفق ثبت‌شده | زمان بررسی دقیق | وضعیت |
@@ -15,9 +16,6 @@
 | #279 | `a05198dc96b9f30f8da7eb80f8087e640ba39a25` | Validate isolated admin preview source؛ Validate Supabase migration chain | 2 | در شواهد قبلی ثبت نشده؛ نیازمند refresh | موفق روی SHA ثبت‌شده؛ باز / اثبات‌نشده برای HEAD فعلی و آمادگی انتشار |
 
 **قید تازگی و دامنه:** این جدول فقط موفقیت workflowهای گزارش‌شده روی SHAهای مشخص‌شده را ثبت می‌کند. HEAD فعلی هر PR و زمان اجرای تازه هنوز تأیید نشده است. برای تکمیل فراداده باید GitHub Actions هر SHA/HEAD دوباره خوانده و timestamp واقعی run ثبت شود. این نتایج concurrency، صحت ترتیب قفل، سازگاری Production یا آمادگی انتشار را اثبات نمی‌کنند.
-
-## 1) هدف و محدودیت
-این سند موانع سازگاری و گزینه‌های cutover را ثبت می‌کند. تمام بررسی‌های Production باید خواندنی و مبتنی بر inventory مجاز باشد. این سند هیچ مجوزی برای Migration، deploy، Edge Function، تغییر secret/config/data یا هر mutation در Supabase Production ایجاد نمی‌کند.
 
 ## 2) وضعیت/موانع گزارش‌شده در بررسی قبلی
 موارد زیر از snapshot و بررسی‌های قبلی گزارش شده‌اند و پیش از هر تصمیم انتشار باید با inventory تازه و مجاز تطبیق داده شوند:
@@ -85,7 +83,7 @@
 ## 6) PROD-04 — Idempotency، خطا و in-flight requests
 - mapping میان legacy و new idempotency باید بر اساس actor، key، payload hash، entity و نتیجه تعریف شود؛ صرف تبدیل نوع key کافی نیست.
 - replay با payload یکسان و reuse با payload متفاوت تست شود.
-- تکلیف state `processing`، retry، timeout و recovery روشن باشد.
+- تکلیف state `processing`، retry، timeout و recovery روشن شود.
 - rollback نباید رکورد نیمه‌کاره یا اثر دامنه‌ای تکراری ایجاد کند.
 - قبل از تغییر مسیر، درخواست‌های in-flight باید drain یا به‌شکل امن تکمیل/رد شوند؛ حذف یا تغییر ناگهانی مسیر در حال اجرا ممنوع است.
 - خطاهای `40P01`، `55P03` و `57014` در telemetry تفکیک شوند.
@@ -116,7 +114,7 @@ CI سبز به‌تنهایی هیچ‌یک از دروازه‌های سازگ�
 
 ## 9) ارجاع متقابل و معیار شواهد
 - PROD-01/PROD-02 ↔ LM-03/LM-04 و CON-04/CON-05.
-- PROD-03 ↔ L-01/L-02/L-03 و CON-01/CON-02/CON-03/CON-08/CON-09؛ CON-03 در سند دوم کلید هدف، ترتیب دو session، انتظارهای سه سطح ایزولیشن و SQLSTATEهای قابل تفکیک را تعریف می‌کند.
+- PROD-03 ↔ L-01/L-02/L-03 و CON-01/CON-02/CON-03A/CON-03B/CON-08/CON-09؛ CON-03B در سند دوم کلید هدف، ترتیب دو session، انتظارهای سه سطح ایزولیشن و SQLSTATEهای قابل تفکیک را تعریف می‌کند.
 - PROD-04 ↔ IDEM-01 تا IDEM-04 و ISO-01 تا ISO-03.
 - هر شرط cutover/rollback باید به تست قابل اجرا و شواهد سازگاری داده متصل باشد.
 - موارد فاقد inventory تازه یا بازتولید در PostgreSQL ایزوله با برچسب **باز / اثبات‌نشده** باقی بمانند.
