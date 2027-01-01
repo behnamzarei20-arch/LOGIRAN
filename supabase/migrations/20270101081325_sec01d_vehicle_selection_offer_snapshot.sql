@@ -141,7 +141,7 @@ SECURITY DEFINER
 SET search_path = ''
 AS $$
 DECLARE
-  v_actor uuid := public.logiran_request_uid();
+  v_actor uuid := auth.uid();
   v_vehicle public.vehicles%ROWTYPE;
   v_vehicle_id uuid;
   v_payload_hash text;
@@ -291,7 +291,7 @@ SECURITY DEFINER
 SET search_path = ''
 AS $$
 DECLARE
-  v_actor uuid := public.logiran_request_uid();
+  v_actor uuid := auth.uid();
   v_vehicle public.vehicles%ROWTYPE;
   v_driver_id uuid;
   v_driver_verified boolean;
@@ -360,7 +360,7 @@ SECURITY DEFINER
 SET search_path = ''
 AS $$
 DECLARE
-  v_actor uuid := public.logiran_request_uid();
+  v_actor uuid := auth.uid();
   v_cargo public.cargo%ROWTYPE;
   v_vehicle public.vehicles%ROWTYPE;
   v_offer_id uuid;
