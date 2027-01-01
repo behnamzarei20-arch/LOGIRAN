@@ -116,7 +116,7 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION private.prevent_identity_audit_mutation()
-  FROM PUBLIC, anon, authenticated, service_role, logiran_owner;
+  FROM PUBLIC, anon, authenticated, service_role;
 
 DROP TRIGGER IF EXISTS identity_verification_events_append_only
   ON public.identity_verification_events;
@@ -388,7 +388,7 @@ CREATE TABLE IF NOT EXISTS private.identity_verification_rate_limits (
 ALTER TABLE private.identity_verification_rate_limits ENABLE ROW LEVEL SECURITY;
 ALTER TABLE private.identity_verification_rate_limits FORCE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE private.identity_verification_rate_limits
-  FROM PUBLIC, anon, authenticated, service_role, logiran_owner;
+  FROM PUBLIC, anon, authenticated, service_role;
 
 CREATE OR REPLACE FUNCTION private.consume_identity_verification_rate_limit(
   p_user_id uuid,
@@ -478,7 +478,7 @@ GRANT EXECUTE ON FUNCTION public.consume_identity_verification_rate_limit(uuid,t
   TO service_role;
 
 REVOKE ALL ON FUNCTION private.consume_identity_verification_rate_limit(uuid,text,integer,integer)
-  FROM PUBLIC, anon, authenticated, service_role, logiran_owner;
+  FROM PUBLIC, anon, authenticated, service_role;
 
 DO $identity_function_owner$
 BEGIN
