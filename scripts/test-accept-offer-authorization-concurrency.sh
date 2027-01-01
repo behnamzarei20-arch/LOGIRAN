@@ -306,42 +306,32 @@ psql -X -v ON_ERROR_STOP=1 -c "
 " >/dev/null
 
 # Replay must return duplicate=true and preserve exactly one shipment and an
-# accepted offer. The NOTICE explicitly records successful SQLSTATE 00000.
-psql -X -v ON_ERROR_STOP=1 <<SQL
-DO $replay$
-DECLARE
-  v_first jsonb;
-  v_replay jsonb;
-  v_offer_status text;
-  v_cargo_status text;
-  v_shipment_count integer;
-BEGIN
-  v_first := public.execute_cargo_operation(
+# accepted offer. Keep the SQLSTATE visible in the test log.
+first_result="$(psql -X -qAt -v ON_ERROR_STOP=1 -c "
+  SELECT public.execute_cargo_operation(
     '$shipper','accept_offer','l02-replay-key',repeat('c',64),
     jsonb_build_object('offer_id','$offer_snapshot')
   );
-  v_replay := public.execute_cargo_operation(
+")"
+replay_result="$(psql -X -qAt -v ON_ERROR_STOP=1 -c "
+  SELECT public.execute_cargo_operation(
     '$shipper','accept_offer','l02-replay-key',repeat('c',64),
     jsonb_build_object('offer_id','$offer_snapshot')
   );
-  SELECT offer.status, cargo.status INTO v_offer_status, v_cargo_status
+")"
+state="$(psql -X -qAt -c "
+  SELECT offer.status || '|' || cargo.status || '|' ||
+    (SELECT count(*) FROM public.shipments WHERE offer_id=offer.id)
   FROM public.offers AS offer JOIN public.cargo AS cargo ON cargo.id=offer.cargo_id
   WHERE offer.id='$offer_snapshot';
-  SELECT count(*) INTO v_shipment_count
-  FROM public.shipments WHERE offer_id='$offer_snapshot';
-  IF coalesce((v_first->>'duplicate')::boolean,true)
-    OR coalesce((v_replay->>'duplicate')::boolean,false) IS NOT TRUE
-    OR v_offer_status <> 'accepted'
-    OR v_cargo_status <> 'assigned'
-    OR v_shipment_count <> 1 THEN
-    RAISE EXCEPTION 'L02_REPLAY_FINAL_STATE_INVALID first=% replay=% offer=% cargo=% shipments=%',
-      v_first, v_replay, v_offer_status, v_cargo_status, v_shipment_count;
-  END IF;
-  RAISE NOTICE 'L-02 replay result=success SQLSTATE=00000 duplicate=true offer_status=% cargo_status=% shipment_count=%',
-    v_offer_status, v_cargo_status, v_shipment_count;
-END;
-$replay$;
-SQL
+")"
+if [[ "$first_result" != *'"duplicate": false'* ]] ||
+   [[ "$replay_result" != *'"duplicate": true'* ]] ||
+   [[ "$state" != "accepted|assigned|1" ]]; then
+  echo "L-02 replay assertion failed: first=$first_result replay=$replay_result final=$state" >&2
+  exit 1
+fi
+echo "L-02 replay result=success SQLSTATE=00000 duplicate=true final=$state"
 
 echo "L-01/L-02 two-session authorization concurrency tests passed."
 echo "Observed expected SQLSTATEs: revoke-first P0001; changed-driver snapshot 40001; successful accept/replay 00000."
