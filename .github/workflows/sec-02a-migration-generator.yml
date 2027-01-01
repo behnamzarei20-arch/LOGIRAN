@@ -1,7 +1,9 @@
 name: Generate SEC-02A migration
 
 on:
-  workflow_dispatch:
+  push:
+    branches:
+      - work/sec-02a-identity-verification
 
 permissions:
   contents: write
