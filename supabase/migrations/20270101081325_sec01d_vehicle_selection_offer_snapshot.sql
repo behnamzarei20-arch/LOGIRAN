@@ -261,6 +261,7 @@ AS $permission$
             WHEN 'support.manage' THEN membership.staff_role = 'support'
             WHEN 'finance.read' THEN membership.staff_role = 'finance'
             WHEN 'operations.read' THEN membership.staff_role = 'operations'
+            WHEN 'operations.manage' THEN membership.staff_role = 'operations'
             WHEN 'technical.read' THEN membership.staff_role = 'technical'
             WHEN 'analytics.identity.read' THEN membership.staff_role = 'identity'
             WHEN 'analytics.support.read' THEN membership.staff_role = 'support'
