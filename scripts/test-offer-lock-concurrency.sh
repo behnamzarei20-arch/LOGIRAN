@@ -126,6 +126,7 @@ wait_for_blocker() {
   fi
   local worker_pid="${info%%|*}"
   local blockers="${info#*|}"
+  worker_db_pid="$worker_pid"
   echo "$label blocked pid=$worker_pid blocker_pids=$blockers"
   if [[ ",$blockers," != *",$expected_holder,"* ]]; then
     echo "$label was not blocked by the expected vehicle-holder session" >&2
