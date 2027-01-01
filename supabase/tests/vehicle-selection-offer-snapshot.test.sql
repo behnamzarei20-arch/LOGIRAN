@@ -211,6 +211,17 @@ BEGIN
     '10000000-0000-4000-8000-000000000012',
     '70000000-0000-4000-8000-000000000017'
   );
+  -- A public driver membership must not grant vehicle-review authority.
+  BEGIN
+    PERFORM public.review_vehicle(
+      '10000000-0000-4000-8000-000000000012',
+      'inactive',
+      'unauthorized reviewer test'
+    );
+    RAISE EXCEPTION 'TEST_EXPECTED_ADMIN_REQUIRED';
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    IF SQLERRM <> 'ADMIN_REQUIRED' THEN RAISE; END IF;
+  END;
   PERFORM set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',false);
   PERFORM public.review_vehicle(
     '10000000-0000-4000-8000-000000000012',
