@@ -78,6 +78,7 @@ DECLARE
   v_replay uuid;
   v_offer uuid;
   v_accept jsonb;
+  v_accept_replay jsonb;
 BEGIN
   v_first := public.set_active_vehicle(
     '10000000-0000-4000-8000-000000000011',
@@ -199,6 +200,28 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'ACCEPTED_OFFER_DID_NOT_RETAIN_ORIGINAL_VEHICLE';
   END IF;
+
+  -- A completed replay must be distinguished from an error and must not
+  -- create a second shipment or alter the accepted offer/cargo state.
+  v_accept_replay := public.execute_cargo_operation(
+    '10000000-0000-4000-8000-000000000003',
+    'accept_offer',
+    'sec01d-accept-original-vehicle',
+    repeat('e',64),
+    jsonb_build_object('offer_id',v_offer)
+  );
+  IF coalesce((v_accept_replay->>'duplicate')::boolean,false) IS NOT TRUE
+    OR (SELECT count(*) FROM public.shipments WHERE offer_id = v_offer) <> 1
+    OR NOT EXISTS (
+      SELECT 1 FROM public.offers WHERE id = v_offer AND status = 'accepted'
+    )
+    OR NOT EXISTS (
+      SELECT 1 FROM public.cargo WHERE id = '10000000-0000-4000-8000-000000000021'
+        AND status = 'assigned'
+    ) THEN
+    RAISE EXCEPTION 'ACCEPT_OFFER_IDEMPOTENCY_REPLAY_FINAL_STATE_INVALID';
+  END IF;
+  RAISE NOTICE 'CON-04 replay result=success SQLSTATE=00000 duplicate=true shipment_count=1 offer_status=accepted';
 
   PERFORM set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
   -- The function must not silently select another registered vehicle to match
@@ -389,6 +412,181 @@ BEGIN
   END IF;
 END;
 $$;
+
+
+-- Regression guards: verify real row-lock clauses and their order, not
+-- merely the textual order of table references.
+DO $offer_lock_order$
+DECLARE
+  v_definition text := pg_get_functiondef(
+    'public.create_offer(uuid,numeric,text,uuid)'::regprocedure
+  );
+  v_cargo_start integer;
+  v_driver_start integer;
+  v_vehicle_start integer;
+  v_cargo_query text;
+  v_driver_query text;
+  v_vehicle_query text;
+BEGIN
+  v_cargo_start := strpos(v_definition,
+    'FROM public.cargo' || chr(10) || '  WHERE id = p_cargo_id' || chr(10) || '  FOR UPDATE');
+  v_driver_start := strpos(v_definition, 'FROM public.driver_profiles');
+  v_vehicle_start := strpos(v_definition, 'FROM public.vehicles');
+
+  v_cargo_query := substring(v_definition FROM v_cargo_start FOR
+    strpos(substring(v_definition FROM v_cargo_start), ';'));
+  v_driver_query := substring(v_definition FROM v_driver_start FOR
+    strpos(substring(v_definition FROM v_driver_start), ';'));
+  v_vehicle_query := substring(v_definition FROM v_vehicle_start FOR
+    strpos(substring(v_definition FROM v_vehicle_start), ';'));
+
+  IF v_cargo_start <= 0 OR v_driver_start <= 0 OR v_vehicle_start <= 0
+    OR NOT (v_cargo_start < v_driver_start AND v_driver_start < v_vehicle_start)
+    OR position('FOR UPDATE' IN v_cargo_query) = 0
+    OR position('FOR UPDATE' IN v_driver_query) = 0
+    OR position('FOR UPDATE' IN v_vehicle_query) = 0 THEN
+    RAISE EXCEPTION 'CREATE_OFFER_REQUIRES_CARGO_DRIVER_PROFILE_AND_VEHICLE_ROW_LOCKS_IN_ORDER';
+  END IF;
+END;
+$offer_lock_order$;
+
+DO $operation_offer_lock_order$
+DECLARE
+  v_definition text := pg_get_functiondef(
+    'public.execute_cargo_operation(uuid,text,text,text,jsonb)'::regprocedure
+  );
+  v_create_start integer;
+  v_accept_start integer;
+  v_create_body text;
+  v_accept_body text;
+  v_cargo_start integer;
+  v_driver_start integer;
+  v_vehicle_start integer;
+  v_offer_start integer;
+  v_accept_cargo_start integer;
+  v_accept_vehicle_start integer;
+  v_offer_driver_check integer;
+  v_membership_start integer;
+  v_profile_start integer;
+  v_idempotency_start integer;
+  v_membership_guard text;
+  v_profile_guard text;
+  v_set_definition text := pg_get_functiondef(
+    'public.set_active_vehicle(uuid,uuid)'::regprocedure
+  );
+  v_set_membership_start integer;
+  v_set_profile_start integer;
+  v_set_idempotency_start integer;
+  v_legacy_create_definition text := pg_get_functiondef(
+    'public.create_offer(uuid,numeric,text,uuid)'::regprocedure
+  );
+  v_legacy_membership_start integer;
+  v_legacy_profile_start integer;
+  v_legacy_idempotency_start integer;
+  v_review_definition text := pg_get_functiondef(
+    'public.review_vehicle(uuid,text,text)'::regprocedure
+  );
+  v_admin_membership_lock integer;
+BEGIN
+  v_create_start := strpos(v_definition, 'IF p_action = ''create_offer'' THEN');
+  v_accept_start := strpos(v_definition, 'ELSIF p_action = ''accept_offer'' THEN');
+  IF v_create_start <= 0 OR v_accept_start <= v_create_start THEN
+    RAISE EXCEPTION 'CARGO_OPERATION_OFFER_BRANCHES_NOT_FOUND';
+  END IF;
+
+  v_create_body := substring(v_definition FROM v_create_start FOR v_accept_start - v_create_start);
+  v_cargo_start := strpos(v_create_body, 'FROM public.cargo');
+  v_driver_start := strpos(v_create_body, 'FROM public.driver_profiles');
+  v_vehicle_start := strpos(v_create_body, 'FROM public.vehicles');
+  IF v_cargo_start <= 0 OR v_driver_start <= 0 OR v_vehicle_start <= 0
+    OR NOT (v_cargo_start < v_driver_start AND v_driver_start < v_vehicle_start)
+    OR position('FOR UPDATE' IN substring(v_create_body FROM v_cargo_start FOR
+      strpos(substring(v_create_body FROM v_cargo_start), ';'))) = 0
+    OR position('FOR UPDATE' IN substring(v_create_body FROM v_driver_start FOR
+      strpos(substring(v_create_body FROM v_driver_start), ';'))) = 0
+    OR position('FOR UPDATE' IN substring(v_create_body FROM v_vehicle_start FOR
+      strpos(substring(v_create_body FROM v_vehicle_start), ';'))) = 0 THEN
+    RAISE EXCEPTION 'SERVER_CREATE_OFFER_REQUIRES_CARGO_DRIVER_PROFILE_AND_VEHICLE_ROW_LOCKS_IN_ORDER';
+  END IF;
+
+  v_accept_body := substring(v_definition FROM v_accept_start);
+  v_offer_start := strpos(v_accept_body, 'FROM public.offers');
+  v_accept_cargo_start := strpos(v_accept_body, 'FROM public.cargo');
+  v_accept_vehicle_start := strpos(v_accept_body, 'FROM public.vehicles');
+  v_offer_driver_check := strpos(v_accept_body,
+    'v_offer.driver_id IS DISTINCT FROM v_target_driver_id');
+  IF v_offer_start <= 0 OR v_accept_cargo_start <= 0 OR v_accept_vehicle_start <= 0
+    OR v_offer_driver_check <= v_offer_start
+    OR v_offer_driver_check >= v_accept_cargo_start
+    OR NOT (v_offer_start < v_accept_cargo_start AND v_accept_cargo_start < v_accept_vehicle_start)
+    OR position('FOR UPDATE' IN substring(v_accept_body FROM v_offer_start FOR
+      strpos(substring(v_accept_body FROM v_offer_start), ';'))) = 0
+    OR position('FOR UPDATE' IN substring(v_accept_body FROM v_accept_cargo_start FOR
+      strpos(substring(v_accept_body FROM v_accept_cargo_start), ';'))) = 0
+    OR position('FOR UPDATE' IN substring(v_accept_body FROM v_accept_vehicle_start FOR
+      strpos(substring(v_accept_body FROM v_accept_vehicle_start), ';'))) = 0 THEN
+    RAISE EXCEPTION 'ACCEPT_OFFER_REQUIRES_SNAPSHOT_CHECK_AND_OFFER_CARGO_VEHICLE_ROW_LOCKS_IN_ORDER';
+  END IF;
+
+  -- Both parties must be locked before idempotency: memberships ordered by
+  -- (user_id, role), then profiles ordered by user_id, then the idempotency row.
+  v_membership_start := strpos(v_definition, 'PERFORM membership.user_id');
+  v_profile_start := strpos(v_definition, 'PERFORM profile.id');
+  v_idempotency_start := strpos(v_definition, 'INSERT INTO private.operation_idempotency');
+  IF v_membership_start <= 0 OR v_profile_start <= v_membership_start
+    OR v_idempotency_start <= v_profile_start THEN
+    RAISE EXCEPTION 'ACCEPT_OFFER_PARTICIPANT_LOCKS_MUST_PRECEDE_IDEMPOTENCY';
+  END IF;
+  v_membership_guard := substring(v_definition FROM v_membership_start FOR
+    v_profile_start - v_membership_start);
+  v_profile_guard := substring(v_definition FROM v_profile_start FOR
+    v_idempotency_start - v_profile_start);
+  IF position('membership.user_id = p_actor_user_id' IN v_membership_guard) = 0
+    OR position('membership.user_id = v_target_driver_id' IN v_membership_guard) = 0
+    OR position('membership.role = ''shipper''' IN v_membership_guard) = 0
+    OR position('membership.role = ''driver''' IN v_membership_guard) = 0
+    OR position('ORDER BY membership.user_id, membership.role' IN v_membership_guard) = 0
+    OR position('FOR UPDATE' IN v_membership_guard) = 0
+    OR position('membership.status = ''active''' IN v_membership_guard) = 0
+    OR position('profile.id IN (p_actor_user_id, v_target_driver_id)' IN v_profile_guard) = 0
+    OR position('ORDER BY profile.id' IN v_profile_guard) = 0
+    OR position('FOR UPDATE' IN v_profile_guard) = 0
+    OR position('profile.status = ''active''' IN v_profile_guard) = 0 THEN
+    RAISE EXCEPTION 'ACCEPT_OFFER_REQUIRES_ORDERED_TWO_PARTY_MEMBERSHIP_AND_PROFILE_ROW_LOCKS';
+  END IF;
+
+  -- Legacy idempotency tables must follow the same membership -> profile ->
+  -- idempotency order on both fresh requests and replay paths.
+  v_set_membership_start := strpos(v_set_definition,
+    'PERFORM 1 FROM public.user_role_memberships');
+  v_set_profile_start := strpos(v_set_definition, 'PERFORM 1 FROM public.profiles');
+  v_set_idempotency_start := strpos(v_set_definition,
+    'INSERT INTO public.idempotency_records');
+  IF v_set_membership_start <= 0 OR v_set_profile_start <= v_set_membership_start
+    OR v_set_idempotency_start <= v_set_profile_start THEN
+    RAISE EXCEPTION 'SET_ACTIVE_VEHICLE_IDEMPOTENCY_LOCK_ORDER_INVALID';
+  END IF;
+
+  v_legacy_membership_start := strpos(v_legacy_create_definition,
+    'PERFORM 1 FROM public.user_role_memberships');
+  v_legacy_profile_start := strpos(v_legacy_create_definition,
+    'PERFORM 1 FROM public.profiles');
+  v_legacy_idempotency_start := strpos(v_legacy_create_definition,
+    'INSERT INTO public.idempotency_records');
+  IF v_legacy_membership_start <= 0
+    OR v_legacy_profile_start <= v_legacy_membership_start
+    OR v_legacy_idempotency_start <= v_legacy_profile_start THEN
+    RAISE EXCEPTION 'LEGACY_CREATE_OFFER_IDEMPOTENCY_LOCK_ORDER_INVALID';
+  END IF;
+
+  -- SEC-02A remains a separate authorization race and is not changed here.
+  v_admin_membership_lock := strpos(v_review_definition,
+    'FROM private.admin_memberships');
+  IF v_admin_membership_lock = 0 THEN
+    RAISE NOTICE 'SEC-02A OPEN: review_vehicle admin-membership serialization remains outside this change';
+  END IF;
+END;
+$operation_offer_lock_order$;
 
 ROLLBACK;
 RESET ALL;

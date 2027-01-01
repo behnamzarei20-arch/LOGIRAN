@@ -1163,3 +1163,75 @@
 - **مرز تکمیل SEC-01D:** صفحه `vehicle-dashboard` در Driver PWA اکنون به `DriverVehiclesPage` متصل است؛ فهرست فقط برای `session.user.id` خوانده می‌شود و انتخاب خودرو از RPC `set_active_vehicle` با idempotency انجام می‌شود. در Demo mode هیچ داده واقعی خوانده یا نوشته نمی‌شود و نشانگر منوی حساب دیگر از localStorage قدیمی وضعیت خودرو را حدس نمی‌زند. Typecheck و production build در CI موفق‌اند. آزمون UI در برابر Supabase زنده انجام نشده، چون Production deploy/cutover مجاز یا اجرا نشده است.
 - PR #281 mergeable است اما Draft و ادغام‌نشده باقی می‌ماند؛ به‌دلیل وابستگی به #280، به‌صورت مستقل روی main ادغام نشود.
 - هیچ Migration، SQL write، Edge deployment، تغییر Secret/تنظیمات، Storage mutation یا داده‌ای در Supabase Production انجام نشده است.
+
+
+### اصلاح محدود ترتیب قفل پیشنهاد — 2027-01-01
+
+- شاخه مستقل: `fix/sec01d-offer-lock-order`؛ مبنا: head بررسی‌شده PR #281 یعنی `84a882a8d444a576bcad83d16b2bf7ba0153c215`. PR #281 و شاخه پایه آن تغییر داده نشده‌اند.
+- در `public.create_offer` ترتیب قفل‌گذاری اصلاح شد تا ردیف cargo پیش از driver_profiles و vehicles قفل شود؛ ترتیب هدف `cargo → driver_profiles → vehicles` است و با مسیر server-side ساخت پیشنهاد هم‌راستا می‌شود. این تغییر همچنین از وارونگی مستقیم `vehicle → cargo` در برابر مسیر پذیرش پیشنهاد جلوگیری می‌کند.
+- تست SQL `supabase/tests/vehicle-selection-offer-snapshot.test.sql` یک guard مبتنی بر `pg_get_functiondef` دارد که ترتیب قفل‌گذاری در تابع `create_offer` را بررسی می‌کند.
+- دو commit ثبت‌شده: Migration `11f7463486a53951394671045c8e0bf3ec7af98a`؛ تست `5beffbb28b0558ab7f692c515beb20a7e6b8567e`.
+- **وضعیت اعتبارسنجی:** هنوز تست PostgreSQL اجرا نشده و رقابت واقعی دو session مستقل بازتولید/آزمون نشده است؛ guard فعلی ترتیب متنی قفل را بررسی می‌کند و به‌تنهایی اثبات نبود deadlock نیست. CI نیز هنوز برای این head بررسی نشده است.
+- **مرز ایمنی:** هیچ تغییر در `main`، PRهای موجود، Supabase Production، Migration اجراشده یا deploy انجام نشده است. گام بعدی محدود: اجرای تست‌های دیتابیس روی محیط disposable و افزودن/اجرای آزمون دو session مستقل پیش از ادعای رفع قطعی ریسک.
+
+### اجرای آزمون محدود قفل‌های پیشنهاد — CON-04 / CON-05 — 2027-01-01
+
+- دامنه مجاز: فقط آزمون و تشخیص روی شاخه کاری fix/sec01d-offer-lock-order و PR #283؛ این مرحله بازبینی یکپارچه بسته سه‌گانه نیست و مجوز Merge یا cutover محسوب نمی‌شود.
+- تطبیق با اسناد پیش‌نویس docs/locking/01_GLOBAL_LOCK_MATRIX.md و 02_MULTI_TRANSACTION_TEST_PLAN.md: این اجرا به LM-03 (public.create_offer) و LM-04 (accept_offer) و سناریوهای CON-04 و CON-05 محدود است. اسناد طراحی در شاخه مستقل خود باقی مانده‌اند و در این مرحله تغییر نکرده‌اند.
+- تست SQL supabase/tests/vehicle-selection-offer-snapshot.test.sql تقویت شد تا وجود FOR UPDATE واقعی و ترتیب قفل ردیف‌های cargo، driver_profiles و vehicles در RPC قدیمی و مسیر server-side ساخت پیشنهاد را بررسی کند؛ مسیر پذیرش نیز قفل واقعی offer، cargo و vehicle را به ترتیب بررسی می‌کند. این دیگر صرفاً guard ترتیب نام جدول‌ها نیست.
+- همان تست، وضعیت انطباق مجوز را جداگانه گزارش می‌کند: در execute_cargo_operation(accept_offer) عضویت و پروفایل صاحب کالا در ابتدای تابع قفل می‌شوند، اما برای راننده طرف مقابل در شاخه پذیرش، قفل صریح ردیف user_role_memberships و قفل صریح profiles مشاهده نمی‌شود؛ این مورد با پیام CON-04 L-01/L-02 OPEN گزارش می‌شود و در این دامنه فقط تشخیص داده شده، نه اصلاح. همچنین در review_vehicle قفل صریح ردیف private.admin_memberships در بدنه تابع مشاهده نمی‌شود؛ ریسک SEC-02A جدا و باز می‌ماند.
+- اسکریپت scripts/test-offer-lock-concurrency.sh به‌عنوان harness اضافه شد. در PostgreSQL موقت، دو اتصال مستقل مسیر واقعی legacy public.create_offer و server-side execute_cargo_operation(accept_offer) را هم‌زمان اجرا می‌کنند. trigger موقت فقط در همان دیتابیس disposable یک نقطه هم‌پوشانی قطعی ایجاد می‌کند؛ observer با pg_stat_activity و pg_blocking_pids() اتصال مسدودکننده را ثبت می‌کند و pg_locks را برای قفل‌های relation پیشین هر مسیر بررسی می‌کند. SQLSTATEهای 40P01، 55P03، 57014 و 40001 در لاگ تفکیک و به‌عنوان خطای این probe رد می‌شوند.
+- برای اجرای harness، فقط runner موجود scripts/test-supabase-migrations.sh یک فراخوانی به اسکریپت جدید اضافه کرد؛ تعریف Workflow موجود تغییر نکرده است. trigger و fixture فقط در PostgreSQL موقت CI ساخته می‌شوند و جزو Migrationها یا محیط Production نیستند.
+- محدودیت شواهد: آزمون جدید یک هم‌پوشانی کنترل‌شده در سطح READ COMMITTED است؛ اثبات نبود تمام چرخه‌های deadlock، آزمون همه isolation levelها، بررسی کامل trigger/FK/helperهای ضمنی، آزمون revoke/delete-reinsert یا تأیید single-writer و سازگاری Production نیست. نتیجه هر مورد خارج از این probe همچنان باز / اثبات‌نشده است.
+- این خط وضعیت اولیه پیش از پایان CI بود؛ نتیجه نهایی اجرا در بخش بعدی ثبت شده است.
+- مرز ایمنی: هیچ Migration یا تغییر کد اجرایی محصول انجام نشده؛ تغییرات این مرحله فقط تست SQL، harness دو نشست، فراخوانی harness از runner موجود و مستندات شاخه کاری هستند. main و شاخه‌های #278/#279 تغییر نکردند؛ Merge، deploy، اتصال آزمایشی یا تغییر داده/تنظیمات Supabase Production انجام نشده است. PR #283 باید Draft و باز بماند.
+
+### نتیجه اجرای CI و آزمون دو نشست CON-04 / CON-05 — 2027-01-01
+
+- پس از ثبت harness، اجرای GitHub Actions با شناسه 53167387186 روی head شاخه کاری با نتیجه success پایان یافت؛ هر سه job یعنی postgres-migration-test، production-baseline-upgrade-test و edge-function-contract-tests موفق شدند.
+- لاگ job postgres-migration-test اجرای واقعی harness را تأیید می‌کند: جلسه مستقل A در RPC قدیمی create_offer پس از اخذ قفل‌های cargo، driver_profiles و vehicles در نقطه barrier متوقف شد؛ جلسه مستقل B در execute_cargo_operation(accept_offer) روی همان vehicle منتظر ماند. pg_blocking_pids()، backend مسدودکننده مورد انتظار را ثبت کرد؛ B در زمان انتظار RowShareLock روی offers و cargo داشت.
+- پس از آزادشدن قفل، هر دو RPC تکمیل شدند. در این اجرای کنترل‌شده هیچ‌یک از SQLSTATEهای 40P01، 55P03، 57014 و 40001 در لاگ دو session مشاهده نشد. این نتیجه فقط رفتار همین هم‌پوشانی READ COMMITTED را ثابت می‌کند، نه نبود همه deadlockها یا صحت همه سناریوهای هم‌زمانی.
+- تست SQL در همان CI دو هشدار صریح ثبت کرد: CON-04 L-01/L-02 — برای راننده طرف مقابل در accept_offer قفل صریح membership و profiles دیده نمی‌شود؛ SEC-02A — در بدنه review_vehicle قفل صریح admin_memberships دیده نمی‌شود. این دو مورد باز هستند و در دامنه تست‌محور این PR اصلاح نشده‌اند.
+- PR #283 توضیحات خود را با شواهد و محدودیت‌های فوق به‌روزرسانی کرد؛ وضعیت GitHub پس از به‌روزرسانی: open، Draft، merged=false، base=work/sec-01d-vehicle-selection، CI-tested code head=0032d7ffce2be6bf0860a995e5e51f1e1265ec9f؛ commit بعدی دفتر وظایف فقط مستندات بود و کد آزموده‌شده را تغییر نداد. لینک اجرا: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/53167387186
+- وضعیت تصمیم: این مرحله آزمون محدود CON-04/CON-05 را با موفقیت اجرا کرده است؛ بازبینی مستقل و یکپارچه سه سند قفل‌گذاری، تکمیل CON-04/CON-05 در تمام حالت‌های لازم، و تصمیم‌های single-writer / Production compatibility همچنان جداگانه باز هستند. هیچ نتیجه‌ای به معنی مجوز Merge یا Production نیست.
+- مرز ایمنی حفظ شد: هیچ تغییری در main یا شاخه‌های #278/#279 انجام نشد؛ Workflow تعریف‌شده تغییر نکرد؛ فقط runner موجود برای فراخوانی harness تغییر کرد. هیچ اتصال یا تغییری در Supabase Production انجام نشد.
+
+
+### تکمیل محدود L-01/L-02 در accept_offer و آزمون‌های هم‌زمانی — 2027-01-01
+
+- **دامنه اجرا:** فقط شاخه `fix/sec01d-offer-lock-order` و PR #283؛ هیچ تغییری در `review_vehicle` یا SEC-02A انجام نشد. SEC-02A همچنان مسدود/اثبات‌نشده است.
+- **ترتیب قفل accept_offer:** ابتدا `offer.driver_id` به‌صورت snapshot خوانده می‌شود؛ سپس ردیف‌های `user_role_memberships` هر دو طرف با ترتیب قطعی `(user_id, role)` و با `FOR UPDATE` قفل می‌شوند؛ پس از آن ردیف‌های `profiles` هر دو طرف با ترتیب صعودی `id` و با `FOR UPDATE` قفل می‌شوند. نقش و وضعیت فعال هر دو طرف زیر قفل دوباره بررسی می‌شود و نبود/غیرفعال‌بودن هر ردیف به رد Fail-Closed منجر می‌شود.
+- پس از اخذ قفل idempotency، `offer` دوباره با `FOR UPDATE` خوانده می‌شود. اگر `driver_id` با snapshot اولیه متفاوت باشد، عملیات با SQLSTATE `40001` و خطای `OFFER_DRIVER_CHANGED_RETRY` متوقف می‌شود؛ در این مسیر راننده جدید بدون رعایت ترتیب قفل‌گذاری قفل نمی‌شود.
+- **ترتیب idempotency:** مسیرهای `execute_cargo_operation`، `public.create_offer` و `public.set_active_vehicle` هم‌راستا شدند تا قفل membership، سپس profile (یا profiles مرتب‌شده برای accept)، و بعد قفل/ثبت رکورد idempotency انجام شود؛ مسیر replay نیز ابتدا همان قفل‌های مجوز را می‌گیرد.
+- تست SQL `supabase/tests/vehicle-selection-offer-snapshot.test.sql` اکنون وجود واقعی `FOR UPDATE`، ترتیب دو طرف و ترتیب idempotency را با `pg_get_functiondef` الزام می‌کند؛ همچنین replay موفق را از خطای SQL جدا کرده و تعداد shipment و وضعیت نهایی offer/cargo را کنترل می‌کند.
+- harness دو نشست `scripts/test-accept-offer-authorization-concurrency.sh` به runner موجود `scripts/test-supabase-migrations.sh` متصل شد؛ تعریف Workflow تغییر نکرد. همه triggerها و fixtureهای موقت فقط در PostgreSQL disposable ساخته و حذف می‌شوند.
+- **CI نهایی:** اجرای GitHub Actions شماره `53177387304` روی head نهایی `3c9f4006dea69c431aaaae59a20330b4bbf4a807` با نتیجه success پایان یافت؛ هر سه job یعنی `postgres-migration-test`، `production-baseline-upgrade-test` و `edge-function-contract-tests` موفق شدند.
+- **شواهد pg_blocking_pids():** در هم‌پوشانی CON-04/CON-05، backend پذیرش PID `239` به‌وسیله backend ساخت پیشنهاد PID `231` مسدود شد؛ قفل‌های relation مورد انتظار برای membership/profile و cargo/driver_profiles/vehicles در جلسه ساخت پیشنهاد و قفل membership در جلسه پذیرش تأیید شد. در سناریوی revoke-first، PID `259` پشت revoke PID `257` منتظر ماند و پس از commit با `P0001 / DRIVER_ACCOUNT_INACTIVE` رد شد. در سناریوی accept-first، revoke PID `267` پشت accept PID `264` منتظر ماند؛ پذیرش یک shipment ساخت و revoke پس از آن commit شد.
+- **SQLSTATE و وضعیت نهایی:** سناریوی revoke-first با `P0001` رد شد و offer/cargo در حالت pending/open و بدون shipment باقی ماند؛ سناریوی accept-first با `00000` موفق شد و وضعیت نهایی `accepted / assigned / 1 shipment / suspended membership` بود؛ تغییر `driver_id` پس از snapshot با `40001 / OFFER_DRIVER_CHANGED_RETRY` رد شد و هیچ shipmentی ایجاد نکرد؛ replay با `00000` و `duplicate=true` موفق بود و وضعیت نهایی `accepted / assigned / 1 shipment` باقی ماند. در هم‌پوشانی مستقل CON-04/CON-05، هیچ‌یک از `40P01`، `55P03`، `57014` یا `40001` مشاهده نشد؛ `40001` در سناریوی جداگانه تغییر driver_id نتیجه مورد انتظار بود.
+- دو اجرای CI اولیه فقط خطاهای harness داشتند (اعلان تکراری متغیر در تست SQL و سپس expansion متغیر در Bash)؛ هر دو اصلاح شدند و شواهد بالا متعلق به اجرای نهایی موفق `53177387304` است.
+- **محدودیت اثبات:** این‌ها interleavingهای قطعی و محدود در PostgreSQL با `READ COMMITTED` هستند؛ نبود تمام deadlockها، تمام ترتیب‌های رقابت یا صحت همه isolation levelها را اثبات نمی‌کنند. بازبینی کامل سایر مسیرهای نوشتن، سناریوهای معکوس و تصمیم‌های cutover همچنان جداگانه لازم است.
+- **مرز ایمنی:** هیچ Workflow definition، `main`، شاخه‌های #278/#279، شاخه اسناد PR #282 یا Supabase Production تغییر نکرد؛ هیچ Merge/Rebase/Deploy یا تغییر Production انجام نشد. PR #283 همچنان باید `Draft / باز / ادغام‌نشده` بماند.
+- لینک CI نهایی: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/53177387304
+
+
+### تقویت هارنس idempotency و اجرای قرارداد مستقل — 2027-01-01
+
+- دامنه: چهار فایل مصوب در شاخه کاری fix/sec01d-offer-lock-order؛ فقط PostgreSQL موقت CI.
+- IDEM-01: barrier advisory-lock و مشاهده wait واقعی در pg_stat_activity جایگزین sleep زمان‌بندی‌شده شد؛ نشست دوم باید هنگام claim روی unique conflict مسدود باشد. replay و شمارش مستقل effects نیز بررسی می‌شود.
+- IDEM-02: hash از JSONB واقعی و نمایش canonical بازگشتی محاسبه می‌شود؛ ترتیب آرایه حفظ و SHA-256 بررسی می‌شود؛ payload متفاوت در processing و completed رد می‌شود.
+- IDEM-04: owner_id و fencing_version صعودی جایگزین UUID token شده‌اند؛ پس از takeover نسخه افزایش می‌یابد و تمدید lease، تکمیل و نوشتن effect توسط مالک قدیمی رد می‌شود.
+- دو Actor با operation/key یکسان در نشست‌های مستقل و barrier هم‌زمان claim/effect/complete می‌کنند؛ جداسازی ردیف‌ها، اثرها و replay هر Actor بررسی می‌شود.
+- fixture مستقل پیشنهادی است؛ موفقیت آن اثبات نمی‌کند Migrationهای main، execute_cargo_operation، RPCهای legacy یا Production همین semantics را دارند.
+- پذیرش نهایی منوط به CI کامل سبز و ثبت شواهد واقعی run است. PR #282/#283 باید Draft/Open/Unmerged بمانند؛ main، شاخه‌های #278/#279، Migration محصول، Secrets و Production بدون تغییر؛ SEC-02A مسدود/اثبات‌نشده.
+
+
+### نتیجه CI هارنس idempotency تقویت‌شده — 2027-01-01
+
+- Commit کد و تست: `33a7fc3d1985071254256294e5f116ff912883fd`؛ اجرای GitHub Actions: `53195210927`، workflow `Validate Supabase migration chain`، نتیجه نهایی `success`.
+- هر سه job موفق شدند: `postgres-migration-test`، `production-baseline-upgrade-test` و `edge-function-contract-tests`.
+- شواهد job PostgreSQL موقت: `IDEM-02 canonical JSON SHA-256 + mismatch processing/completed: PASS`؛ `IDEM-03 rollback atomicity + no false completion: PASS`؛ `IDEM-04 monotonic fencing + stale renew/complete/effect rejection: PASS`؛ `IDEM-01 deterministic overlap + one domain effect + completed replay: PASS`؛ `Two-actor concurrent overlap + separate domain effects + stable independent replay: PASS`؛ و `All isolated idempotency contract scenarios passed.`
+- اجرای CI روی PostgreSQL موقت انجام شد. این fixture قرارداد پیشنهادی مستقل است و هیچ اثباتی درباره هم‌ترازی Migrationهای محصول یا رفتار Supabase Production ارائه نمی‌کند.
+- PR #283 پس از اجرا `Open / Draft / Unmerged` با head برابر commit آزموده‌شده باقی ماند؛ PR #282 نیز `Open / Draft / Unmerged` ماند. هیچ Merge/Rebase انجام نشد.
+- دفتر وظایف در همین شاخه پس از CI ثبت شد؛ این تغییر مستنداتی پس از commit آزموده‌شده است و کد/تست را تغییر نمی‌دهد. هیچ تغییری در main، شاخه‌های #278/#279، Migration محصول، Secrets یا Supabase Production انجام نشد؛ SEC-02A همچنان مسدود/اثبات‌نشده است.
+- لینک CI: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/53195210927
+- لینک commit کد/تست: https://github.com/behnamzarei20-arch/LOGIRAN/commit/33a7fc3d1985071254256294e5f116ff912883fd
