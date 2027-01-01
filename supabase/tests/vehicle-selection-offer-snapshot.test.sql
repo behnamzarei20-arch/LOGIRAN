@@ -158,6 +158,7 @@ BEGIN
     SELECT 1
     FROM public.shipments AS shipment
     JOIN public.offers AS offer ON offer.id = shipment.offer_id
+    JOIN public.cargo AS cargo ON cargo.id = offer.cargo_id
     WHERE shipment.offer_id = v_offer
       AND shipment.vehicle_id = '10000000-0000-4000-8000-000000000012'
       AND shipment.commission_rate IS NOT DISTINCT FROM offer.commission_rate
