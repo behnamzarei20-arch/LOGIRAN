@@ -333,12 +333,12 @@ AS $permission$
           AND CASE p_permission
             WHEN 'identity.read' THEN membership.staff_role = 'identity'
             WHEN 'identity.review' THEN membership.staff_role = 'identity'
-            WHEN 'vehicle.review' THEN membership.staff_role = 'operations'
-            WHEN 'operations.manage' THEN membership.staff_role = 'operations'
             WHEN 'support.read' THEN membership.staff_role = 'support'
             WHEN 'support.manage' THEN membership.staff_role = 'support'
             WHEN 'finance.read' THEN membership.staff_role = 'finance'
             WHEN 'operations.read' THEN membership.staff_role = 'operations'
+            WHEN 'operations.manage' THEN membership.staff_role = 'operations'
+            WHEN 'vehicle.review' THEN membership.staff_role = 'operations'
             WHEN 'technical.read' THEN membership.staff_role = 'technical'
             WHEN 'analytics.identity.read' THEN membership.staff_role = 'identity'
             WHEN 'analytics.support.read' THEN membership.staff_role = 'support'
@@ -350,6 +350,7 @@ AS $permission$
       )
     );
 $permission$;
+
 GRANT EXECUTE ON FUNCTION private.has_admin_permission(text) TO authenticated, service_role;
 DROP POLICY IF EXISTS vehicle_verification_events_read_own_or_admin
   ON public.vehicle_verification_events;
