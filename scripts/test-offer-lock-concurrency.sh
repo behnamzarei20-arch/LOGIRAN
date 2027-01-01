@@ -171,11 +171,11 @@ assert_relation_lock() {
   echo "$label confirmed granted RowShareLock on public.$relation"
 }
 
-# Session A executes the legacy RPC and pauses after taking cargo,
-# driver_profiles and vehicle locks. Session B concurrently executes the
-# server-side accept operation and must wait on that same vehicle row while
-# retaining its earlier offer/cargo locks. A third observer reads PostgreSQL
-# lock state; the two business operations themselves use independent sessions.
+# Session A executes the legacy RPC and pauses after taking its driver
+# membership/profile locks plus cargo, driver_profile and vehicle locks.
+# Session B executes accept_offer and must wait on the shared driver membership
+# before acquiring its own profile, idempotency or business-row locks. A third
+# observer reads PostgreSQL lock state; the business operations use independent sessions.
 PGAPPNAME="con05-create-worker" psql -X -v ON_ERROR_STOP=1 -v VERBOSITY=verbose -qAt -c "
   SET lock_timeout='7s';
   SET statement_timeout='10s';
@@ -189,6 +189,8 @@ create_shell_pid=$!
 
 create_backend_pid="$(wait_for_pg_sleep con05-create-worker)"
 echo "CON-05 create_offer backend=$create_backend_pid reached post-lock barrier"
+assert_relation_lock "$create_backend_pid" user_role_memberships "CON-05 create_offer"
+assert_relation_lock "$create_backend_pid" profiles "CON-05 create_offer"
 assert_relation_lock "$create_backend_pid" cargo "CON-05 create_offer"
 assert_relation_lock "$create_backend_pid" driver_profiles "CON-05 create_offer"
 assert_relation_lock "$create_backend_pid" vehicles "CON-05 create_offer"
@@ -205,8 +207,7 @@ accept_shell_pid=$!
 
 wait_for_blocker con04-accept-worker "$create_backend_pid"
 accept_backend_pid="$blocked_backend_pid"
-assert_relation_lock "$accept_backend_pid" offers "CON-04 accept_offer"
-assert_relation_lock "$accept_backend_pid" cargo "CON-04 accept_offer"
+assert_relation_lock "$accept_backend_pid" user_role_memberships "CON-04 accept_offer"
 
 if ! wait "$create_shell_pid"; then
   cat "$tmp_dir/create-worker.log" >&2
