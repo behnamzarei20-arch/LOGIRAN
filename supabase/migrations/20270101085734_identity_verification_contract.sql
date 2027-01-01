@@ -450,7 +450,7 @@ GRANT EXECUTE ON FUNCTION public.submit_identity_verification(uuid,text,text,tex
   TO service_role;
 
 REVOKE ALL ON FUNCTION public.review_identity_verification(uuid,text,text)
-  FROM PUBLIC, anon;
+  FROM PUBLIC, anon, service_role;
 GRANT EXECUTE ON FUNCTION public.review_identity_verification(uuid,text,text)
   TO authenticated;
 
@@ -460,7 +460,7 @@ GRANT EXECUTE ON FUNCTION public.logiran_identity_hmac_secret()
   TO service_role;
 
 REVOKE ALL ON FUNCTION public.identity_verification_admin_authorized()
-  FROM PUBLIC, anon;
+  FROM PUBLIC, anon, service_role;
 GRANT EXECUTE ON FUNCTION public.identity_verification_admin_authorized()
   TO authenticated;
 
