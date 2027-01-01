@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# CON-04/CON-05 focused concurrency probe.
-# Runs only against the disposable PostgreSQL service created by GitHub Actions.
+# CON-04/CON-05: overlap the real legacy create_offer RPC and the
+# server-side accept_offer operation in two independent PostgreSQL sessions.
+# This script is invoked only by the disposable PostgreSQL GitHub Actions job.
 set -euo pipefail
 
 : "${PGHOST:=127.0.0.1}"
@@ -15,13 +16,13 @@ shipper_id="10000000-0000-4000-8000-000000000102"
 vehicle_id="10000000-0000-4000-8000-000000000111"
 cargo_accept_id="10000000-0000-4000-8000-000000000121"
 cargo_create_id="10000000-0000-4000-8000-000000000122"
-offer_id=""
 tmp_dir="$(mktemp -d)"
-holder_shell_pid=""
-worker_shell_pid=""
+create_shell_pid=""
+accept_shell_pid=""
 cleanup() {
-  if [[ -n "$worker_shell_pid" ]]; then kill "$worker_shell_pid" 2>/dev/null || true; fi
-  if [[ -n "$holder_shell_pid" ]]; then kill "$holder_shell_pid" 2>/dev/null || true; fi
+  if [[ -n "$create_shell_pid" ]]; then kill "$create_shell_pid" 2>/dev/null || true; fi
+  if [[ -n "$accept_shell_pid" ]]; then kill "$accept_shell_pid" 2>/dev/null || true; fi
+  psql -X -qAt -c "DROP TRIGGER IF EXISTS test_offer_lock_concurrency_pause ON public.offers; DROP FUNCTION IF EXISTS public.test_offer_lock_concurrency_pause();" >/dev/null 2>&1 || true
   rm -rf "$tmp_dir"
 }
 trap cleanup EXIT
@@ -76,41 +77,52 @@ if [[ ! "$offer_id" =~ ^[0-9a-fA-F-]{36}$ ]]; then
 fi
 echo "CON-04/05 fixture ready; seed offer=$offer_id"
 
-start_vehicle_holder() {
-  local tag="$1"
-  local log="$tmp_dir/$tag-holder.log"
-  PGAPPNAME="${tag}-holder" psql -X -qAt -v ON_ERROR_STOP=1 >"$log" 2>&1 <<SQL &
-BEGIN;
-SELECT pg_backend_pid();
-SELECT id FROM public.vehicles WHERE id='$vehicle_id' FOR UPDATE;
-SELECT 'LOCK_HELD';
-SELECT pg_sleep(5);
-COMMIT;
+# A disposable trigger creates a deterministic overlap point after each RPC
+# has acquired its business-row locks. It is never part of a migration.
+psql -X -v ON_ERROR_STOP=1 <<'SQL'
+CREATE OR REPLACE FUNCTION public.test_offer_lock_concurrency_pause()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $pause$
+BEGIN
+  IF current_setting('application_name', true) IN (
+    'con05-create-worker', 'con04-accept-worker'
+  ) THEN
+    PERFORM pg_sleep(2);
+  END IF;
+  RETURN NEW;
+END;
+$pause$;
+
+CREATE TRIGGER test_offer_lock_concurrency_pause
+BEFORE INSERT OR UPDATE ON public.offers
+FOR EACH ROW EXECUTE FUNCTION public.test_offer_lock_concurrency_pause();
 SQL
-  holder_shell_pid=$!
+
+wait_for_pg_sleep() {
+  local app="$1"
+  local pid=""
   for _ in $(seq 1 50); do
-    if grep -q '^LOCK_HELD$' "$log"; then break; fi
-    if ! kill -0 "$holder_shell_pid" 2>/dev/null; then
-      cat "$log" >&2
-      echo "$tag holder exited before acquiring the vehicle row" >&2
-      return 1
+    pid="$(psql -X -qAt -c "
+      SELECT pid FROM pg_stat_activity
+      WHERE application_name='$app' AND wait_event='PgSleep'
+      ORDER BY query_start DESC LIMIT 1;
+    ")"
+    if [[ -n "$pid" ]]; then
+      echo "$pid"
+      return 0
     fi
     sleep 0.1
   done
-  if ! grep -q '^LOCK_HELD$' "$log"; then
-    cat "$log" >&2
-    echo "$tag holder did not reach the lock barrier" >&2
-    return 1
-  fi
-  holder_db_pid="$(grep -E '^[0-9]+$' "$log" | head -n 1)"
+  echo "$app did not reach the deterministic PgSleep barrier" >&2
+  return 1
 }
 
 wait_for_blocker() {
   local app="$1"
-  local expected_holder="$2"
-  local label="$3"
+  local expected_blocker="$2"
   local info=""
-  for _ in $(seq 1 40); do
+  for _ in $(seq 1 50); do
     info="$(psql -X -qAt -c "
       SELECT pid || '|' || array_to_string(pg_blocking_pids(pid), ',')
       FROM pg_stat_activity
@@ -121,17 +133,17 @@ wait_for_blocker() {
     sleep 0.1
   done
   if [[ -z "$info" ]]; then
-    echo "$label did not expose a lock wait in pg_stat_activity" >&2
+    echo "$app did not expose a lock wait in pg_stat_activity" >&2
     return 1
   fi
-  local worker_pid="${info%%|*}"
+  local pid="${info%%|*}"
   local blockers="${info#*|}"
-  worker_db_pid="$worker_pid"
-  echo "$label blocked pid=$worker_pid blocker_pids=$blockers"
-  if [[ ",$blockers," != *",$expected_holder,"* ]]; then
-    echo "$label was not blocked by the expected vehicle-holder session" >&2
+  echo "$app blocked pid=$pid blocker_pids=$blockers"
+  if [[ ",$blockers," != *",$expected_blocker,"* ]]; then
+    echo "$app was not blocked by expected create_offer backend $expected_blocker" >&2
     return 1
   fi
+  blocked_backend_pid="$pid"
 }
 
 assert_relation_lock() {
@@ -153,70 +165,67 @@ assert_relation_lock() {
     );
   ")"
   if [[ "$found" != "t" ]]; then
-    echo "$label did not hold the expected RowShareLock on public.$relation while waiting for vehicle" >&2
+    echo "$label did not hold granted RowShareLock on public.$relation" >&2
     return 1
   fi
-  echo "$label confirmed granted RowShareLock on public.$relation before vehicle wait"
+  echo "$label confirmed granted RowShareLock on public.$relation"
 }
 
-run_create_offer_case() {
-  local holder_pid worker_pid
-  start_vehicle_holder con05-create
-  holder_pid="$holder_db_pid"
-  PGAPPNAME="con05-create-worker" psql -X -v ON_ERROR_STOP=1 -v VERBOSITY=verbose -qAt -c "
-    SET lock_timeout='7s';
-    SET statement_timeout='10s';
-    SELECT set_config('request.jwt.claim.sub','$driver_id',false);
-    SELECT public.create_offer(
-      '$cargo_create_id', 4600000, 'CON-05 concurrent create',
-      '70000000-0000-4000-8000-000000000122'
-    );
-  " >"$tmp_dir/create-worker.log" 2>&1 &
-  worker_shell_pid=$!
-  wait_for_blocker con05-create-worker "$holder_pid" "CON-05 create_offer"
-  worker_pid="$worker_db_pid"
-  assert_relation_lock "$worker_pid" cargo "CON-05 create_offer"
-  wait "$holder_shell_pid"
-  holder_shell_pid=""
-  if ! wait "$worker_shell_pid"; then cat "$tmp_dir/create-worker.log" >&2; return 1; fi
-  worker_shell_pid=""
-  if grep -E '40P01|55P03|57014|40001' "$tmp_dir/create-worker.log"; then
-    echo "CON-05 create_offer returned a concurrency SQLSTATE; see verbose output above" >&2
-    return 1
+# Session A executes the legacy RPC and pauses after taking cargo,
+# driver_profiles and vehicle locks. Session B concurrently executes the
+# server-side accept operation and must wait on that same vehicle row while
+# retaining its earlier offer/cargo locks. A third observer reads PostgreSQL
+# lock state; the two business operations themselves use independent sessions.
+PGAPPNAME="con05-create-worker" psql -X -v ON_ERROR_STOP=1 -v VERBOSITY=verbose -qAt -c "
+  SET lock_timeout='7s';
+  SET statement_timeout='10s';
+  SELECT set_config('request.jwt.claim.sub','$driver_id',false);
+  SELECT public.create_offer(
+    '$cargo_create_id', 4600000, 'CON-05 concurrent create',
+    '70000000-0000-4000-8000-000000000122'
+  );
+" >"$tmp_dir/create-worker.log" 2>&1 &
+create_shell_pid=$!
+
+create_backend_pid="$(wait_for_pg_sleep con05-create-worker)"
+echo "CON-05 create_offer backend=$create_backend_pid reached post-lock barrier"
+assert_relation_lock "$create_backend_pid" cargo "CON-05 create_offer"
+assert_relation_lock "$create_backend_pid" driver_profiles "CON-05 create_offer"
+assert_relation_lock "$create_backend_pid" vehicles "CON-05 create_offer"
+
+PGAPPNAME="con04-accept-worker" psql -X -v ON_ERROR_STOP=1 -v VERBOSITY=verbose -qAt -c "
+  SET lock_timeout='7s';
+  SET statement_timeout='10s';
+  SELECT public.execute_cargo_operation(
+    '$shipper_id', 'accept_offer', 'con04-accept-offer-key',
+    repeat('a',64), jsonb_build_object('offer_id','$offer_id')
+  );
+" >"$tmp_dir/accept-worker.log" 2>&1 &
+accept_shell_pid=$!
+
+wait_for_blocker con04-accept-worker "$create_backend_pid"
+accept_backend_pid="$blocked_backend_pid"
+assert_relation_lock "$accept_backend_pid" offers "CON-04 accept_offer"
+assert_relation_lock "$accept_backend_pid" cargo "CON-04 accept_offer"
+
+if ! wait "$create_shell_pid"; then
+  cat "$tmp_dir/create-worker.log" >&2
+  exit 1
+fi
+create_shell_pid=""
+if ! wait "$accept_shell_pid"; then
+  cat "$tmp_dir/accept-worker.log" >&2
+  exit 1
+fi
+accept_shell_pid=""
+
+for log in "$tmp_dir/create-worker.log" "$tmp_dir/accept-worker.log"; do
+  if grep -E '40P01|55P03|57014|40001' "$log"; then
+    echo "Unexpected concurrency SQLSTATE detected; verbose PostgreSQL error is shown above" >&2
+    exit 1
   fi
-  echo "CON-05 create_offer completed after vehicle lock release; SQLSTATE=none"
-}
+done
 
-run_accept_offer_case() {
-  local holder_pid worker_pid
-  start_vehicle_holder con04-accept
-  holder_pid="$holder_db_pid"
-  PGAPPNAME="con04-accept-worker" psql -X -v ON_ERROR_STOP=1 -v VERBOSITY=verbose -qAt -c "
-    SET lock_timeout='7s';
-    SET statement_timeout='10s';
-    SELECT public.execute_cargo_operation(
-      '$shipper_id', 'accept_offer', 'con04-accept-offer-key',
-      repeat('a',64), jsonb_build_object('offer_id','$offer_id')
-    );
-  " >"$tmp_dir/accept-worker.log" 2>&1 &
-  worker_shell_pid=$!
-  wait_for_blocker con04-accept-worker "$holder_pid" "CON-04 accept_offer"
-  worker_pid="$worker_db_pid"
-  assert_relation_lock "$worker_pid" offers "CON-04 accept_offer"
-  assert_relation_lock "$worker_pid" cargo "CON-04 accept_offer"
-  wait "$holder_shell_pid"
-  holder_shell_pid=""
-  if ! wait "$worker_shell_pid"; then cat "$tmp_dir/accept-worker.log" >&2; return 1; fi
-  worker_shell_pid=""
-  if grep -E '40P01|55P03|57014|40001' "$tmp_dir/accept-worker.log"; then
-    echo "CON-04 accept_offer returned a concurrency SQLSTATE; see verbose output above" >&2
-    return 1
-  fi
-  echo "CON-04 accept_offer completed after vehicle lock release; SQLSTATE=none"
-}
-
-run_create_offer_case
-run_accept_offer_case
-
-echo "CON-04/CON-05 two-session vehicle-lock probes passed on disposable PostgreSQL."
-echo "Scope: lock acquisition/blocker observation only; this does not prove all deadlock cycles absent, validate all isolation levels, or approve dual writers/Production cutover."
+echo "CON-04/CON-05 real RPC overlap passed: pg_blocking_pids identified the expected vehicle-row blocker."
+echo "Observed SQLSTATEs: no 40P01, 55P03, 57014 or 40001 in either session."
+echo "Limit: this single READ COMMITTED overlap probe does not prove all deadlock cycles absent, validate all isolation levels, or approve dual writers/Production cutover."
