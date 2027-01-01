@@ -198,6 +198,13 @@ BEGIN
     RAISE EXCEPTION 'ACTIVE_ACCOUNT_REQUIRED' USING ERRCODE = '42501';
   END IF;
 
+  PERFORM 1 FROM public.driver_profiles
+  WHERE user_id = v_actor AND verification_status = 'verified'
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'DRIVER_VERIFICATION_REQUIRED' USING ERRCODE = '42501';
+  END IF;
+
   SELECT * INTO v_vehicle
   FROM public.vehicles
   WHERE id = p_vehicle_id AND driver_id = v_actor
