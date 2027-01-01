@@ -47,6 +47,7 @@ done
 
 psql -v ON_ERROR_STOP=1 -f supabase/tests/production-shipment-upgrade.test.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/vehicle-selection-offer-snapshot.test.sql
+psql -v ON_ERROR_STOP=1 -f supabase/tests/identity-verification-security.test.sql
 
 # Negative upgrade test: invalid historical reason_code must stop this migration
 # with the exact guard error, while preserving the original stored value.
