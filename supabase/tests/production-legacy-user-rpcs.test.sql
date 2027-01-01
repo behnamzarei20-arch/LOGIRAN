@@ -49,6 +49,8 @@ ALTER TABLE public.cargo
   ADD COLUMN load_mode text NOT NULL DEFAULT 'دربستی',
   ADD COLUMN price_mode text NOT NULL DEFAULT 'سرویسی',
   ADD COLUMN accept_offers boolean NOT NULL DEFAULT false,
+  ADD COLUMN commission_rate numeric NOT NULL DEFAULT 0,
+  ADD COLUMN commission_amount numeric NOT NULL DEFAULT 0,
   ADD COLUMN is_urgent boolean NOT NULL DEFAULT false;
 
 ALTER TABLE public.vehicles
