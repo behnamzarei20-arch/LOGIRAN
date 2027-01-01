@@ -61,6 +61,7 @@ DECLARE
   v_second uuid;
   v_replay uuid;
   v_offer uuid;
+  v_accept jsonb;
 BEGIN
   v_first := public.set_active_vehicle(
     '10000000-0000-4000-8000-000000000011',
@@ -126,6 +127,30 @@ BEGIN
     RAISE EXCEPTION 'LATER_VEHICLE_SWITCH_CHANGED_EXISTING_OFFER_SNAPSHOT';
   END IF;
 
+  -- The shipper can still accept this pending offer after the driver has
+  -- switched active selection: the offer remains bound to its original,
+  -- still-approved vehicle, not the driver's current selection.
+  PERFORM set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
+  v_accept := public.execute_cargo_operation(
+    '10000000-0000-4000-8000-000000000003',
+    'accept_offer',
+    'sec01d-accept-original-vehicle',
+    repeat('e',64),
+    jsonb_build_object('offer_id',v_offer)
+  );
+  IF NOT EXISTS (
+    SELECT 1 FROM public.shipments
+    WHERE offer_id = v_offer
+      AND vehicle_id = '10000000-0000-4000-8000-000000000012'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM public.offers
+    WHERE id = v_offer
+      AND vehicle_snapshot ->> 'plate_number' = 'SEC01D-HEAVY'
+  ) THEN
+    RAISE EXCEPTION 'ACCEPTED_OFFER_DID_NOT_RETAIN_ORIGINAL_VEHICLE';
+  END IF;
+
+  PERFORM set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
   -- The function must not silently select another registered vehicle to match
   -- cargo requirements; only the driver's currently selected vehicle counts.
   BEGIN
