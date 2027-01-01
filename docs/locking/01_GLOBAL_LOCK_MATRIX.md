@@ -42,14 +42,14 @@
 |---|---|---|---|---|---|
 | LM-01 | `execute_shipment_transition` در #280 | profile و membership بدون قفل؛ سپس idempotency، shipment، cargo | اعمال L-01/L-02 و Fail-Closed؛ نوع قفل membership و profile: پیشنهاد `FOR UPDATE`، نیازمند تطبیق diff زنده | CON-01, CON-02, CON-03 | PROD-03, PROD-04 |
 | LM-02 | `execute_cargo_operation` | در بعضی مسیرها membership/profile پیش از idempotency؛ مسیرهای داخلی متفاوت | تثبیت ترتیب واحد و ثبت قفل‌های تو‌در‌تو؛ نوع قفل membership و profile: پیشنهاد `FOR UPDATE`، نیازمند تطبیق diff زنده | CON-01, CON-02, IDEM-01 | PROD-03 |
-| LM-03 | `public.create_offer` | legacy: idempotency → membership → profile → driver_profile → vehicle → cargo گزارش شد | ترتیب vehicle/cargo با accept می‌تواند معکوس باشد؛ single-writer لازم | CON-04, CON-05 | PROD-01, PROD-02 |
-| LM-04 | `accept_offer` | offer → cargo → vehicle؛ بررسی profile/membership راننده بدون قفل گزارش شد | L-01 برای صاحب کالا و راننده؛ سپس ترتیب سراسری منابع کسب‌وکار | CON-04, CON-05, CON-06 | PROD-01, PROD-03 |
+| LM-03 | `public.create_offer` | legacy: idempotency → membership → profile → driver_profile → vehicle → cargo گزارش شد؛ در run `53167387186` جلسه A پس از قفل‌های cargo، driver_profiles و vehicles در barrier متوقف شد | یک هم‌پوشانی کنترل‌شده با `accept_offer` در `READ COMMITTED` و مشاهده blocker از `pg_blocking_pids()`؛ فقط شاهد محدود LM-03/LM-04، نه اثبات نبود deadlock یا مجوز دو writer هم‌زمان؛ single-writer لازم | CON-04, CON-05 | PROD-01, PROD-02 |
+| LM-04 | `accept_offer` | offer → cargo → vehicle؛ در اجرای محدود، جلسه B روی vehicle منتظر ماند و RowShareLock روی offers و cargo داشت؛ بررسی profile/membership راننده بدون قفل صریح گزارش شده است | اجرای محدود با blocker مشاهده‌شده در `READ COMMITTED`؛ L-01/L-02 برای membership و profile راننده طرف مقابل هنوز اثبات نشده و باز است؛ سپس ترتیب سراسری منابع کسب‌وکار باید جداگانه بررسی شود | CON-04, CON-05, CON-06 | PROD-01, PROD-03 |
 | LM-05 | `set_active_vehicle` | idempotency، membership، profile، driver_profile، vehicle | هم‌راستاسازی ترتیب مجوز و منابع مشترک | CON-07, IDEM-01 | PROD-03 |
-| LM-06 | `review_vehicle` | مجوز ادمین عادی؛ profile ادمین و driver_profile و vehicle قفل‌شده گزارش شد | ریسک مستقل قفل‌نشدن/ابطال مجوز ادمین؛ SEC-02A | CON-08 | PROD-03 |
+| LM-06 | `review_vehicle` | مجوز ادمین عادی؛ profile ادمین و driver_profile و vehicle قفل‌شده گزارش شد؛ قفل صریح membership ادمین در بدنه تابع مشاهده نشده است | ریسک مستقل قفل‌نشدن/ابطال مجوز ادمین همچنان **باز** است؛ LM-06 / CON-08 / SEC-02A در اجرای `53167387186` آزموده/حل نشده‌اند | CON-08 | PROD-03 |
 | LM-07 | `handle_new_user` | profile insert با `ON CONFLICT DO NOTHING`؛ خواندن عادی profile؛ membership/event insert | دو شاخه مستقل: رقابت ساخت اولیه/فقدان ردیف/درج مجدد؛ و delete/re-insert عضویت `(user_id, role)` | CON-03A و CON-03B | PROD-03 |
 | LM-08 | triggers / FK / nested helpers | inventory کامل قفل‌های ضمنی اثبات نشده | inventory کد و SQL؛ موارد نامعلوم باز / اثبات‌نشده | CON-09 | PROD-03 |
 
-**وضعیت شواهد:** ریسک‌ها استنباط‌شده از بررسی قبلی‌اند؛ deadlock یا race چندتراکنشی بازتولید نشده مگر با شواهد جداگانه. موارد فاقد بازتولید زنده **باز / اثبات‌نشده** هستند.
+**وضعیت شواهد:** به‌روزرسانی محدود زیر، تنها شاهد اجرای کنترل‌شده برای LM-03/LM-04 است؛ این شاهد جایگزین ممیزی کامل مسیرها نیست. LM-06 و L-01/L-02 راننده همچنان باز/اثبات‌نشده‌اند. سایر ریسک‌ها و سناریوهای فاقد بازتولید زنده نیز **باز / اثبات‌نشده** هستند.
 
 ## 4) ترتیب قفل منابع کسب‌وکار
 پس از تکمیل دو فاز مجوز، ترتیب منابع دامنه‌ای باید در همه مسیرها یکسان و مستند شود. فهرست زیر فقط موجودیت‌های نیازمند بررسی است، نه ترتیب نهایی مصوب:
@@ -68,6 +68,18 @@
 - L-03 و حذف/درج مجدد ↔ CON-02، CON-03A، CON-03B و CON-09؛ جزئیات سه سطح ایزولیشن در بخش 6 سند دوم؛ شروط Fail-Closed در PROD-03/PROD-04.
 - `create_offer` و `accept_offer` ↔ CON-04/CON-05 و PROD-01/PROD-02.
 - مجوز ادمین `review_vehicle` ↔ CON-08 و SEC-02A.
+
+
+### شواهد اجرای کنترل‌شده PR #283 — GitHub Actions run 53167387186
+
+- **اتصال دقیق شواهد:** run `53167387186`، نتیجه موفق سه job، و سطح ایزولیشن `READ COMMITTED` به کد آزموده‌شده در PR #283 با SHA دقیق `0032d7ffce2be6bf0860a995e5e51f1e1265ec9f` متصل‌اند. این SHA مرجع کد اجرای تست است؛ نه SHA یا commit مستندات این شاخه.
+- harness دو اتصال مستقل، مسیر legacy `public.create_offer` و مسیر server-side `execute_cargo_operation(accept_offer)` را در PostgreSQL موقت GitHub Actions با barrier کنترل‌شده هم‌پوشان کرد.
+- مشاهده‌گر `pg_stat_activity` و `pg_blocking_pids()`، backend مسدودکننده مورد انتظار را ثبت کرد. جلسه A در barrier پس از قفل‌های cargo، driver_profiles و vehicles متوقف بود؛ جلسه B در مسیر پذیرش روی vehicle منتظر ماند و در زمان انتظار قفل‌های RowShareLock روی offers و cargo داشت. پس از آزادشدن barrier هر دو RPC تکمیل شدند.
+- در همین اجرای کنترل‌شده هیچ‌یک از SQLSTATEهای `40P01`، `55P03`، `57014` یا `40001` مشاهده نشد.
+- این نتیجه فقط یک هم‌پوشانی کنترل‌شده در `READ COMMITTED` را توصیف می‌کند؛ اثبات نبود تمام چرخه‌های deadlock، تضمین ترتیب سراسری همه قفل‌ها، پوشش سطوح isolation دیگر یا تأیید سازگاری Production نیست.
+- **تفکیک commitها:** هر commit بعدی در شاخه `docs/concurrency-locking-cutover-drafts` صرفاً ثبت/تحديث مستندات و دفتر وظایف است؛ مستندات جدیدتر، تغییر کد آزموده‌شده یا اجرای مجدد SHA فوق محسوب نمی‌شوند. هیچ کد محصول، Migration، Edge Function، تست اجرایی محصول یا Workflow در این شاخه تغییر نمی‌کند.
+- **موارد باز:** L-01/L-02 برای membership و profile راننده طرف مقابل در `accept_offer` اثبات نشده؛ ریسک قفل/ابطال مجوز ادمین در `review_vehicle` (LM-06 / CON-08 / SEC-02A) باز است. CON-03A/CON-03B، `REPEATABLE READ`، `SERIALIZABLE` و شاخه‌های معکوس همچنان باز/آزمون‌نشده‌اند. single-writer و سازگاری Production نیز با این اجرا تعیین تکلیف نمی‌شوند.
+- CI موفق، این موارد باز را نمی‌بندد و مجوز Merge، cutover یا تغییر Production نیست.
 
 ## 7) موارد باز
 1. تصمیم single-writer برای `public.create_offer`.
