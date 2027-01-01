@@ -21,3 +21,5 @@ psql -v ON_ERROR_STOP=1 -f supabase/tests/shipment-transition.test.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/vehicle-selection-offer-snapshot.test.sql
 echo 'Running CON-04/CON-05 two-session offer lock probes on disposable PostgreSQL'
 bash scripts/test-offer-lock-concurrency.sh
+echo 'Running L-01/L-02 two-session accept authorization race probes on disposable PostgreSQL'
+bash scripts/test-accept-offer-authorization-concurrency.sh
