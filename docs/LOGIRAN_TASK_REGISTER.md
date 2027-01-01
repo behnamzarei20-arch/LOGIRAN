@@ -975,3 +975,17 @@
 - در اسناد `01_GLOBAL_LOCK_MATRIX.md` و `02_MULTI_TRANSACTION_TEST_PLAN.md` شواهد و محدودیت‌ها ثبت شد؛ `03_PRODUCTION_COMPATIBILITY.md` بدون تغییر ماند. SHA کد آزموده‌شده از commitهای مستندات این شاخه جداست؛ commitهای مستنداتی فقط گزارش را ثبت می‌کنند و اجرای مجدد/تغییر کد محسوب نمی‌شوند.
 - فقط دو سند قفل‌گذاری و این دفتر در شاخه مستقل `docs/concurrency-locking-cutover-drafts` به‌روزرسانی شدند. هیچ Migration، RPC، Edge Function، تست اجرایی محصول، Workflow، `main`، PR #283، شاخه‌های #278/#279 یا Supabase Production تغییر نکرد؛ هیچ Merge یا deploy انجام نشد.
 - CI run: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/53167387186 · PR #283: https://github.com/behnamzarei20-arch/LOGIRAN/pull/283 · PR اسناد #282: https://github.com/behnamzarei20-arch/LOGIRAN/pull/282
+
+
+### ثبت شواهد اجرای CON-03A و CON-03B — 2027-01-01
+
+- **CON-03A:** GitHub Actions run `53189918290` روی SHA `14d8406c0c51435281d0f17b0292993f3013d6c3` با هر سه job موفق شد. دو نشست هم‌زمان به barrier رسیدند و وضعیت نهایی `profiles=1`, `membership=1`, `event=1`, `membership_status=active` بود.
+- **CON-03B:** اسکریپت `scripts/test-membership-delete-reinsert-concurrency.sh` در PR #283 و SHA نهایی `58ae51ca195421dac56d1ba69bb327f850c6a248` اضافه شد و از `scripts/test-supabase-migrations.sh` اجرا می‌شود. GitHub Actions run `53190862336` با هر سه job موفق شد؛ اجرا فقط روی PostgreSQL موقت CI بود.
+- **READ COMMITTED:** checker پس از خواندن عضویت فعال، در حالی که نشست دوم عضویت را حذف و با همان کلید مرکب درج مجدد کرد، نوشتن fixture محافظت‌شده را Commit کرد؛ هر دو نشست SQLSTATE `00000` داشتند و وضعیت نهایی یک عضویت فعال بود.
+- **REPEATABLE READ:** همان پنجره بررسی مجوز قدیمی و نوشتن پس از آن بازتولید شد؛ هر دو نشست Commit شدند، وضعیت نهایی یک عضویت فعال بود.
+- **SERIALIZABLE:** با دو نشست در همین سطح و چرخه read/write کنترل‌شده، checker با SQLSTATE `40001` لغو شد؛ نشست جایگزینی Commit شد؛ نوشتن محافظت‌شده انجام نشد و یک عضویت فعال باقی ماند.
+- **ردیف غایب/phantom:** `SELECT ... FOR UPDATE` روی کلید غایب، درج هم‌زمان را متوقف نکرد. پس از ایجاد ردیف، درج مجدد همان کلید مرکب با SQLSTATE `23505` رد شد؛ شمار نهایی عضویت فعال یک بود.
+- **یافته و محدودیت:** helper فعلی `private.has_active_user_role` یک خواندن `EXISTS` است و خودش قفل نمی‌گیرد. تست نشان می‌دهد الگوی بررسی مجوز و سپس نوشتن جدا از آن، در دو سطح `READ COMMITTED` و `REPEATABLE READ` می‌تواند از snapshot قدیمی عبور کند. این شاهد روی fixture مصنوعی است؛ به‌تنهایی اثبات نمی‌کند تمام RPCها/مسیرهای کسب‌وکار همین interleaving را دارند یا راهکار اصلاحی نهایی را تعیین نمی‌کند. بازبینی مسیرهای واقعی و تصمیم درباره قفل/مرز تراکنش همچنان لازم است.
+- دو اجرای میانی CON-03B به علت نقص harness (سطح isolation نامنطبق نشست دوم و سپس parser خروجی verbose برای SQLSTATE) ناموفق شدند؛ هر دو اصلاح و فقط اجرای نهایی `53190862336` مبنای نتیجه است.
+- PR #282 و PR #283 همچنان `Open / Draft / Unmerged` هستند. هیچ Merge/Rebase، تغییر `main`، Migration، deploy، secret/setting mutation یا تغییر Supabase Production انجام نشد.
+- شواهد: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/53189918290 · https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/53190862336 · https://github.com/behnamzarei20-arch/LOGIRAN/pull/283
