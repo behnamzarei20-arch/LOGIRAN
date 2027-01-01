@@ -1212,3 +1212,14 @@
 - **محدودیت اثبات:** این‌ها interleavingهای قطعی و محدود در PostgreSQL با `READ COMMITTED` هستند؛ نبود تمام deadlockها، تمام ترتیب‌های رقابت یا صحت همه isolation levelها را اثبات نمی‌کنند. بازبینی کامل سایر مسیرهای نوشتن، سناریوهای معکوس و تصمیم‌های cutover همچنان جداگانه لازم است.
 - **مرز ایمنی:** هیچ Workflow definition، `main`، شاخه‌های #278/#279، شاخه اسناد PR #282 یا Supabase Production تغییر نکرد؛ هیچ Merge/Rebase/Deploy یا تغییر Production انجام نشد. PR #283 همچنان باید `Draft / باز / ادغام‌نشده` بماند.
 - لینک CI نهایی: https://github.com/behnamzarei20-arch/LOGIRAN/actions/runs/53177387304
+
+
+### تقویت هارنس idempotency و اجرای قرارداد مستقل — 2027-01-01
+
+- دامنه: چهار فایل مصوب در شاخه کاری fix/sec01d-offer-lock-order؛ فقط PostgreSQL موقت CI.
+- IDEM-01: barrier advisory-lock و مشاهده wait واقعی در pg_stat_activity جایگزین sleep زمان‌بندی‌شده شد؛ نشست دوم باید هنگام claim روی unique conflict مسدود باشد. replay و شمارش مستقل effects نیز بررسی می‌شود.
+- IDEM-02: hash از JSONB واقعی و نمایش canonical بازگشتی محاسبه می‌شود؛ ترتیب آرایه حفظ و SHA-256 بررسی می‌شود؛ payload متفاوت در processing و completed رد می‌شود.
+- IDEM-04: owner_id و fencing_version صعودی جایگزین UUID token شده‌اند؛ پس از takeover نسخه افزایش می‌یابد و تمدید lease، تکمیل و نوشتن effect توسط مالک قدیمی رد می‌شود.
+- دو Actor با operation/key یکسان در نشست‌های مستقل و barrier هم‌زمان claim/effect/complete می‌کنند؛ جداسازی ردیف‌ها، اثرها و replay هر Actor بررسی می‌شود.
+- fixture مستقل پیشنهادی است؛ موفقیت آن اثبات نمی‌کند Migrationهای main، execute_cargo_operation، RPCهای legacy یا Production همین semantics را دارند.
+- پذیرش نهایی منوط به CI کامل سبز و ثبت شواهد واقعی run است. PR #282/#283 باید Draft/Open/Unmerged بمانند؛ main، شاخه‌های #278/#279، Migration محصول، Secrets و Production بدون تغییر؛ SEC-02A مسدود/اثبات‌نشده.
