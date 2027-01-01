@@ -21,8 +21,8 @@ for ISO in "READ COMMITTED" "REPEATABLE READ" "SERIALIZABLE"; do
   [ "$READY" = 1 ] || { cat "$D/a-$TAG"; exit 1; }
   PGAPPNAME="con03b-b-$TAG" psql -X -v ON_ERROR_STOP=1 -v VERBOSITY=verbose -c "BEGIN ISOLATION LEVEL $ISO; SELECT writes FROM public.test_con03b_guard WHERE id='$G'; DELETE FROM public.user_role_memberships WHERE user_id='$U' AND role='driver'; INSERT INTO public.user_role_memberships(user_id,role,status) VALUES('$U','driver','active'); COMMIT;" >"$D/b-$TAG" 2>&1 &
   B=$!; set +e; wait "$B"; BR=$?; B=; wait "$A"; AR=$?; A=; set -e
-  AS=$(grep -Eo 'ERROR: [0-9A-Z]{5}' "$D/a-$TAG" | head -1 | awk '{print $2}' || true)
-  BS=$(grep -Eo 'ERROR: [0-9A-Z]{5}' "$D/b-$TAG" | head -1 | awk '{print $2}' || true)
+  AS=$(grep -Eo 'ERROR:[[:space:]]*[0-9A-Z]{5}' "$D/a-$TAG" | head -1 | awk '{print $2}' || true)
+  BS=$(grep -Eo 'ERROR:[[:space:]]*[0-9A-Z]{5}' "$D/b-$TAG" | head -1 | awk '{print $2}' || true)
   [ -n "$AS" ] || AS=00000; [ -n "$BS" ] || BS=00000
   ACTIVE=$(psql -X -qAt -c "SELECT count(*) FROM public.user_role_memberships WHERE user_id='$U' AND role='driver' AND status='active'")
   WRITES=$(psql -X -qAt -c "SELECT writes FROM public.test_con03b_guard WHERE id='$G'")
