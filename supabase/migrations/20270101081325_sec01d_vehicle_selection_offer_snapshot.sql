@@ -261,6 +261,7 @@ AS $permission$
             WHEN 'identity.read' THEN membership.staff_role = 'identity'
             WHEN 'identity.review' THEN membership.staff_role = 'identity'
             WHEN 'vehicle.review' THEN membership.staff_role = 'operations'
+            WHEN 'operations.manage' THEN membership.staff_role = 'operations'
             WHEN 'support.read' THEN membership.staff_role = 'support'
             WHEN 'support.manage' THEN membership.staff_role = 'support'
             WHEN 'finance.read' THEN membership.staff_role = 'finance'
@@ -964,7 +965,7 @@ BEGIN
       agreed_price_toman, commission_rate, commission_amount, status
     ) VALUES (
       v_cargo.id, p_actor_user_id, v_offer.driver_id, v_offer.id, v_offer.vehicle_id,
-      v_offer.offered_price_toman, v_cargo.commission_rate, v_cargo.commission_amount, 'created'
+      v_offer.offered_price_toman, v_offer.commission_rate, v_offer.commission_amount, 'created'
     ) RETURNING id INTO v_shipment_id;
 
     UPDATE public.offers SET status = 'accepted' WHERE id = v_offer.id;
