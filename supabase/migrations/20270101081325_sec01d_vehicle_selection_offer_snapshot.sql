@@ -59,7 +59,8 @@ GRANT ALL ON TABLE public.vehicle_verification_events TO service_role;
 DO $vehicle_history_owner_grant$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'logiran_owner') THEN
-    EXECUTE 'GRANT ALL ON TABLE public.vehicle_verification_events TO logiran_owner';
+    EXECUTE 'REVOKE ALL ON TABLE public.vehicle_verification_events FROM logiran_owner';
+    EXECUTE 'GRANT INSERT ON TABLE public.vehicle_verification_events TO logiran_owner';
   END IF;
 END;
 $vehicle_history_owner_grant$;
