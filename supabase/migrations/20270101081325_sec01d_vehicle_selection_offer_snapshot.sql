@@ -364,12 +364,12 @@ RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $$
 BEGIN
   RAISE EXCEPTION 'VEHICLE_VERIFICATION_EVENT_IMMUTABLE'
     USING ERRCODE = '42501';
 END;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION private.prevent_vehicle_verification_event_mutation()
   FROM PUBLIC, anon, authenticated, service_role;
