@@ -42,12 +42,12 @@ ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.cargo (
   id, shipper_id, title, origin_city, destination_city, cargo_type,
-  weight_kg, required_vehicle_type, status, accept_offers
+  weight_kg, required_vehicle_type, pickup_date, status, accept_offers
 ) VALUES
   ('10000000-0000-4000-8000-000000000021','10000000-0000-4000-8000-000000000003',
-   'SEC-01D heavy cargo','Tehran','Qom','general',10000,'truck_heavy','open',true),
+   'SEC-01D heavy cargo','Tehran','Qom','general',10000,'truck_heavy',CURRENT_DATE,'open',true),
   ('10000000-0000-4000-8000-000000000022','10000000-0000-4000-8000-000000000003',
-   'SEC-01D second heavy cargo','Tehran','Karaj','general',10000,'truck_heavy','open',true)
+   'SEC-01D second heavy cargo','Tehran','Karaj','general',10000,'truck_heavy',CURRENT_DATE,'open',true)
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.commission_settings (rate_percent, is_active)
@@ -197,6 +197,24 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'VEHICLE_REVIEW_DID_NOT_CLEAR_ACTIVE_SELECTION';
   END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.vehicles
+    WHERE driver_id='10000000-0000-4000-8000-000000000001' AND is_active
+  ) THEN
+    RAISE EXCEPTION 'VEHICLE_REVIEW_LEFT_AN_ACTIVE_SELECTION';
+  END IF;
+  PERFORM set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+  BEGIN
+    PERFORM public.create_offer(
+      '10000000-0000-4000-8000-000000000022',
+      4800000,
+      'No active vehicle after review',
+      '70000000-0000-4000-8000-000000000023'
+    );
+    RAISE EXCEPTION 'TEST_EXPECTED_ACTIVE_VEHICLE_REQUIRED_AFTER_REVIEW';
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    IF SQLERRM <> 'ACTIVE_VEHICLE_REQUIRED' THEN RAISE; END IF;
+  END;
 END;
 $$;
 
