@@ -25,6 +25,25 @@ permissions:
 
 jobs:
 
+  app-quality-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: TypeScript typecheck
+        run: npm run typecheck
+      - name: Production build with demo disabled
+        run: npm run build
+        env:
+          VITE_ENABLE_ADMIN_DEMO_DATA: "false"
+
   edge-function-contract-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 10
