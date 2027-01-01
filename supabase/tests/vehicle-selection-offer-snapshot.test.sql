@@ -405,7 +405,8 @@ DECLARE
   v_driver_query text;
   v_vehicle_query text;
 BEGIN
-  v_cargo_start := strpos(v_definition, 'FROM public.cargo');
+  v_cargo_start := strpos(v_definition,
+    'FROM public.cargo' || chr(10) || '  WHERE id = p_cargo_id' || chr(10) || '  FOR UPDATE');
   v_driver_start := strpos(v_definition, 'FROM public.driver_profiles');
   v_vehicle_start := strpos(v_definition, 'FROM public.vehicles');
 
