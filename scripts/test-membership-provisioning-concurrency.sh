@@ -31,10 +31,24 @@ trap cleanup EXIT
 # Seed auth.users without firing the production signup trigger. The fixture
 # table below then invokes the exact same trigger function from two sessions.
 psql -X -v ON_ERROR_STOP=1 <<SQL
-ALTER TABLE auth.users DISABLE TRIGGER logiran_auth_user_signup;
-INSERT INTO auth.users (id, raw_app_meta_data, raw_user_meta_data, phone)
-VALUES ('$user_id','{"role":"driver"}'::jsonb,'{"full_name":"CON-03A race"}'::jsonb,'+989000000031');
-ALTER TABLE auth.users ENABLE TRIGGER logiran_auth_user_signup;
+DO \$seed_auth_user\$
+DECLARE
+  v_trigger_name text;
+BEGIN
+  SELECT trigger_row.tgname INTO v_trigger_name
+  FROM pg_trigger AS trigger_row
+  WHERE trigger_row.tgrelid = 'auth.users'::regclass
+    AND trigger_row.tgfoid = 'public.handle_new_user()'::regprocedure
+    AND NOT trigger_row.tgisinternal;
+  IF v_trigger_name IS NULL THEN
+    RAISE EXCEPTION 'Expected handle_new_user trigger was not found on auth.users';
+  END IF;
+  EXECUTE format('ALTER TABLE auth.users DISABLE TRIGGER %I', v_trigger_name);
+  INSERT INTO auth.users (id, raw_app_meta_data, raw_user_meta_data, phone)
+  VALUES ('$user_id','{"role":"driver"}'::jsonb,'{"full_name":"CON-03A race"}'::jsonb,'+989000000031');
+  EXECUTE format('ALTER TABLE auth.users ENABLE TRIGGER %I', v_trigger_name);
+END;
+\$seed_auth_user\$;
 
 CREATE TABLE public.test_con03a_signup_fixture (
   id uuid NOT NULL,
