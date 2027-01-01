@@ -954,3 +954,13 @@
 - CON-03B شامل توالی دو session، شاخه معکوس، سه سطح isolation، SQLSTATEها و شاخه phantom/کلید غایب است؛ CON-03A شامل fixture فاقد profile/membership، رقابت `ON CONFLICT DO NOTHING` و بررسی profile/membership/event است.
 - timeoutهای harness همچنان پیشنهادی و کالیبره‌نشده‌اند. تمام تست‌ها اجرا‌نشده و **باز / اثبات‌نشده** هستند تا شواهد PostgreSQL موقت ثبت شود.
 - فقط فایل مستندات و این دفتر در شاخه `docs/concurrency-locking-cutover-drafts` تغییر کرده‌اند؛ main، PRها و Supabase Production تغییر نکرده‌اند.
+
+
+### ثبت نسخه نهایی پیش‌نویس انطباق Production و Cutover/Rollback — 2027-01-01
+
+- سند `docs/locking/03_PRODUCTION_COMPATIBILITY.md` با نسخه ارسالی کاربر به‌روزرسانی و در همین شاخه ثبت شد.
+- موارد کلیدی حفظ/ثبت شدند: وضعیت CI تاریخی و محدودیت آن، موانع status و idempotency، دو گزینه پل legacy، الزام single-writer، runbook پیشنهادی feature flag، قرارداد مجوز/قفل، in-flight، دروازه‌های cutover و rollback امن.
+- ارجاعات snapshot و CI همچنان تاریخی و نیازمند refresh هستند؛ هیچ inventory تازه Production یا تأیید HEAD فعلی در این مرحله انجام نشده است.
+- `shipment_write_path`، مقادیر `120s` و `15m` و Success Gateها صرفاً پیشنهادهای تأییدنشده/کالیبره‌نشده‌اند؛ DRI و جانشین تعیین نشده‌اند.
+- تصمیم‌های پل status، mapping idempotency، مسیر `public.create_offer`، feature flag، isolation و runbook نهایی باز مانده‌اند.
+- این ثبت فقط مستندسازی در شاخه `docs/concurrency-locking-cutover-drafts` است؛ هیچ تست، PR، Merge، Migration، deploy یا تغییر Supabase Production انجام یا مجاز نشده است.
