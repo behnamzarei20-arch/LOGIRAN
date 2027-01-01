@@ -148,7 +148,7 @@ DECLARE
   v_saved_hash text;
   v_response jsonb;
 BEGIN
-  IF v_actor IS NULL OR NOT public.has_active_role('driver') THEN
+  IF v_actor IS NULL THEN
     RAISE EXCEPTION 'ACTIVE_DRIVER_ROLE_REQUIRED' USING ERRCODE = '42501';
   END IF;
   IF p_vehicle_id IS NULL OR p_idempotency_key IS NULL THEN
@@ -180,6 +180,12 @@ BEGIN
     IF NOT EXISTS (
       SELECT 1 FROM public.vehicles
       WHERE id = v_vehicle_id AND driver_id = v_actor
+    ) OR NOT EXISTS (
+      SELECT 1 FROM public.user_role_memberships
+      WHERE user_id = v_actor AND role = 'driver' AND status = 'active'
+    ) OR NOT EXISTS (
+      SELECT 1 FROM public.profiles
+      WHERE id = v_actor AND status = 'active'
     ) THEN
       RAISE EXCEPTION 'IDEMPOTENCY_REPLAY_FORBIDDEN' USING ERRCODE = '42501';
     END IF;
@@ -369,7 +375,7 @@ DECLARE
   v_saved_hash text;
   v_response jsonb;
 BEGIN
-  IF v_actor IS NULL OR NOT public.has_active_role('driver') THEN
+  IF v_actor IS NULL THEN
     RAISE EXCEPTION 'ACTIVE_DRIVER_ROLE_REQUIRED' USING ERRCODE = '42501';
   END IF;
   IF p_idempotency_key IS NULL THEN
@@ -411,8 +417,13 @@ BEGIN
     END IF;
 
     v_offer_id := (v_response ->> 'offer_id')::uuid;
-    IF NOT public.has_active_role('driver')
-      OR NOT EXISTS (
+    IF NOT EXISTS (
+        SELECT 1 FROM public.user_role_memberships
+        WHERE user_id = v_actor AND role = 'driver' AND status = 'active'
+      ) OR NOT EXISTS (
+        SELECT 1 FROM public.profiles
+        WHERE id = v_actor AND status = 'active'
+      ) OR NOT EXISTS (
         SELECT 1 FROM public.offers
         WHERE id = v_offer_id AND driver_id = v_actor
       ) THEN
